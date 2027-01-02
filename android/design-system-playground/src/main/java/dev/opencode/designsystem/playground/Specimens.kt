@@ -46,7 +46,7 @@ internal fun SettingSection(
     val style = DSTheme.style
     val settings = style.settings(component)
     val spec = settings.first { it.key == key }.spec
-    val shown = values ?: spec.options.ifEmpty { style.catalog.settingTypes[spec.type].orEmpty() }
+    val shown = values ?: DrawnWords.of(component, key, spec.options).ifEmpty { style.catalog.settingTypes[spec.type].orEmpty() }
     val needed = spec.needs.filter { (name, fits) -> settings.first { it.key == name }.value !in fits }.mapValues { it.value.first() }
     Block("setting: $key", hint) {
         shown.forEach { value ->

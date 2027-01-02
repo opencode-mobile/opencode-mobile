@@ -22,6 +22,7 @@ const FILL_ROLE = { bg: "bg", surface: "surface", raised: "surfaceRaised", sunke
 /** What a component that may be glass is filled with, and whether it holds words, glyphs, or now one and now the other: a key of STRENGTH. `fill` is a role, or the name of the setting that picks one. */
 export const GLASS = {
   tabBar: { fill: { setting: "fill" }, holds: ["glyphs", "words"] },
+  surface: { fill: "surfaceRaised", holds: ["words"] },
   fab: { fill: "surfaceRaised", holds: ["raisedGlyphs", "words"] },
   topBar: { fill: "surfaceSunken", holds: ["glyphs"] },
   miniPlayer: { fill: { setting: "fill" }, holds: ["words"] },
@@ -41,7 +42,7 @@ const PAIRS = [
   ...["success", "warning", "danger", "info"].flatMap((tone) => [[`on${tone[0].toUpperCase()}${tone.slice(1)}`, tone], [tone === "danger" ? "dangerText" : tone, `${tone}Soft`]]),
 ];
 /** What a page, a card or a panel can be filled with, and so what a component can stand on. */
-const GROUNDS = ["bg", "bgSubtle", "bgDeep", "surface", "surfaceRaised", "surfaceSunken"];
+const GROUNDS = ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken"];
 /** The soft fills of a notice and of what is selected. A control on one has its label in `text`. */
 const SOFT = ["accentSoft", "successSoft", "warningSoft", "dangerSoft", "infoSoft"];
 /** What may stand on a control's own `surfaceSunken`, which stays see-through: README, "A see-through ground". */
@@ -49,15 +50,38 @@ const ON_CONTROL = ["text", "textMuted", "accentText"];
 /** Words in one of these are drawn wherever a component stands: a caption, a link, a destructive label. */
 const ANYWHERE = ["text", "textSoft", "textStrong", "textMuted", "accentText", "link", "dangerText"];
 /** The settings that may ask for `textFaint`: glyphs, and nothing a person has to read. README, "The faintest words". */
-export const FAINTEST = ["listItem.leadingColor", "listItem.chevronColor", "iconButton.tertiaryColor"];
+export const FAINTEST = ["listItem.leadingColor", "listItem.chevronColor", "iconButton.tertiaryColor", "splitPane.handleColor", "slider.defaultMarkColor", "searchField.clearColor"];
+/** And the two that put it on a placeholder, which passes only where it is accepted: `faintPlaceholders` measures it. */
+export const FAINT_PLACEHOLDER = ["textInput.placeholderColor", "searchField.placeholderColor"];
+/** Words that are held at 4.5, as others are, and can be this faint only where that is accepted. */
+export const FAINT_WORDS = ["charts.highColor", "treeRow.subtitleColor", "listItem.staleColor"];
 /** The strength of the shade under words on a picture: the fill it fades to is the mode's own `bg`. README, "Words on a picture". */
 export const SHADE = 0.8;
 /** What is left of a `secondary` Icon Button's fill with `secondaryStrength: half`, over any picture. Its glyph is held as a glyph. */
 export const HALF = 0.5;
 /** The words of a Tag in each tone, for the fills that leave them on the neutral fill or on the ground itself. */
 const TAG_TONES = ["accentText", "success", "warning", "dangerText", "info"];
-/** The settings that may put a fainter role on words, and the setting that says how large those are. */
-const FAINT = [["sectionHeader", "color", "text"], ["listItem", "valueColor", null], ["pageHeader", "eyebrowColor", "eyebrowText"]];
+/** README, "A tint of the tone": how strong a tint is where the style does not say. runtime.js has the same number. */
+export const TINT = 0.12;
+/** The components whose `fill` may be `tint`, and the word each tone draws on it. */
+/** A Feature Item has a glyph on its tint and no words, and is held as a glyph. */
+const TINTED = ["tag", "inlineNotice"], TINT_WORDS = { accent: "onAccentSoft", success: "success", warning: "warning", danger: "dangerText", info: "info" };
+/** The settings that may put a fainter role on words, the setting that says how large those are, and the grounds they can stand on where that is not every one. */
+const FAINT = [["sectionHeader", "color", "text"], ["sectionHeader", "detailColor", "quietText"], ["listItem", "valueColor", null], ["pageHeader", "eyebrowColor", "eyebrowText"], ["menu", "subtitleColor", "subtitleText", ["surfaceRaised"]]];
+
+/** Settings that may ask for a colour fainter than `textMuted`, with the grounds the part stands on and what it has to reach. Held for every value a style gives them: for itself, for a platform and in a look. */
+const FAINT_BY_SETTING = [
+  ["formField", "countColor", ["bg", "surface", "surfaceQuiet"], WORDS], ["featureItem", "bodyColor", ["bg", "surface"], WORDS],
+  ...["captionColor", "staleColor"].map((key) => ["listItem", key, ["bg", "surface"], WORDS]), ["listItem", "subtitleColor", ["bg", "surface", "accentSoft"], WORDS],
+  ["treeRow", "subtitleColor", ["bg", "surface"], WORDS], ["statTile", "labelColor", ["bg", "surface", "surfaceQuiet"], WORDS], ["selectableCard", "bodyColor", ["surface", "accentSoft"], WORDS],
+  ["listItem", "captionMarkColor", ["bg", "surface"], GLYPHS], ["splitPane", "handleColor", ["bg"], GLYPHS],
+  ...["markColor", "clearColor"].map((key) => ["searchField", key, "field", GLYPHS]),
+  ["treeRow", "chevronColor", ["bg", "surface"], GLYPHS], ["selectableCard", "ringColor", ["bg", "surface"], LINES],
+];
+/** All values a style gives a setting. */
+const valuesOf = (style, styled, component, key) => new Set([styled(component, key), ...Object.values(style.platforms ?? {}).map((own) => own.components?.[component]?.[key]), ...[style, ...Object.values(style.platforms ?? {})].flatMap((own) => Object.values(own.looks?.[component] ?? {}).map((look) => look[key]))]);
+/** Every setting `faintWords` holds wherever a style sets it. A drawing of one of their faint values in a style that does not set it says nothing about that style. */
+export const HELD_WHERE_SET = [...FAINT_BY_SETTING.map(([component, key]) => `${component}.${key}`), "menu.subtitleColor", "segmentedControl.countColor", "tag.neutralColorSmall", "charts.highColor"];
 
 /** `#RRGGBB` or `#RRGGBBAA` as red, green, blue (0 to 255) and alpha (0 to 1). */
 export function parseColor(hex) {
@@ -108,14 +132,15 @@ export function contrastOnGlass(colors, fill, strength, wash = 0, role = "text")
 }
 
 /** A role a theme may leave out, and the one it then is: `colorFallback` in the catalogue. */
-export const FALLBACK = { borderControl: "borderStrong", dangerText: "danger", bgDeep: "bgSubtle", textSoft: "text", textStrong: "text", textFaint: "textMuted", link: "accentText", selection: "accent", onSelection: "onAccent" };
+export const FALLBACK = { surfaceQuiet: "surface", borderSoft: "border", borderControl: "borderStrong", dangerText: "danger", bgDeep: "bgSubtle", textSoft: "text", textStrong: "text", textFaint: "textMuted", glyphMuted: "textMuted", surfacePressed: "surfaceSunken", surfaceFloating: "surfaceRaised", glyphFaint: "borderStrong", sliderMark: "border", sliderMarkPassed: "border", link: "accentText", selection: "accent", onSelection: "onAccent" };
 /** The same for a typography role: `textFallback` in the catalogue. */
-export const TEXT_FALLBACK = { displayLarge: "display", figure: "title", bodyTight: "body", micro: "labelSmall" };
+export const TEXT_FALLBACK = { displayLarge: "display", figure: "title", bodyTight: "body", micro: "labelSmall", supporting: "caption" };
 /** The roles that only a style with the need for one sets. Left out, one is held as the role it stands for, and not twice. */
-const OWN = ["bgDeep", "textSoft", "textStrong", "textFaint", "link", "selection", "onSelection"];
+const OWN = ["surfaceQuiet", "borderSoft", "bgDeep", "textSoft", "textStrong", "textFaint", "glyphMuted", "surfacePressed", "surfaceFloating", "glyphFaint", "sliderMark", "sliderMarkPassed", "link", "selection", "onSelection"];
 const eachMode = function* (style) {
   for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) {
     const own = theme[mode] ?? {}, colors = { ...Object.fromEntries(Object.entries(FALLBACK).filter(([role]) => !OWN.includes(role)).map(([role, other]) => [role, own[other]])), ...own };
+    if (["bg", "surface", "surfaceRaised"].some((other) => colors[other] === colors.surfaceQuiet)) delete colors.surfaceQuiet; // The same ground is not held twice.
     yield [colors, `theme ${theme.id} ${mode}`, { theme: theme.id, mode }];
   }
 };
@@ -132,6 +157,7 @@ export function faintWords(style, styled) {
       if (ratio < least) found.push(`${where} ${what}${role} on ${ground} is ${shown(ratio)}:1, under ${least}:1`);
     };
     for (const [role, ground] of PAIRS) hold("", role, ground);
+    if (styled("menu", "dangerColor") === "danger") hold("menu.dangerColor ", "danger", "surfaceRaised");
     for (const role of ANYWHERE) for (const ground of GROUNDS) hold("", role, ground);
     for (const ground of GROUNDS) hold("", "textFaint", ground, GLYPHS);
     for (const ground of [...GROUNDS, ...SOFT]) for (const role of SOFT.includes(ground) ? ["text"] : ON_CONTROL) {
@@ -139,10 +165,10 @@ export function faintWords(style, styled) {
       const ratio = wordOnStack(colors, role, [ground], "surfaceSunken");
       if (ratio < WORDS) found.push(`${where} ${role} on a control's surfaceSunken on ${ground} is ${shown(ratio)}:1, under ${WORDS}:1`);
     }
-    for (const [component, key, text] of FAINT) {
-      const role = { accent: "accentText" }[styled(component, key)] ?? styled(component, key);
-      if (ANYWHERE.includes(role)) continue;
-      for (const ground of GROUNDS) hold(`${component}.${key} `, role, ground, text && large(styled(component, text)) ? GLYPHS : WORDS);
+    for (const [component, key, text, grounds = GROUNDS] of FAINT) for (const value of valuesOf(style, styled, component, key)) {
+      const role = { accent: "accentText" }[value] ?? value;
+      if (role === undefined || ANYWHERE.includes(role)) continue;
+      for (const ground of grounds) hold(`${component}.${key} `, role, ground, text && large(styled(component, text)) ? GLYPHS : WORDS);
     }
     // A Tag without a soft fill of its tone: its word stands on the neutral fill, or on what the Tag stands on.
     const tag = styled("tag", "fill");
@@ -151,6 +177,27 @@ export function faintWords(style, styled) {
       const ratio = wordOnStack(colors, role, [ground], tag === "neutral" ? "surfaceSunken" : undefined);
       if (ratio < WORDS) found.push(`${where} tag.fill ${tag}: ${role} on ${ground} is ${shown(ratio)}:1, under ${WORDS}:1`);
     }
+    for (const component of TINTED) if (styled(component, "fill") === "tint") for (const [tone, role] of Object.entries(TINT_WORDS)) {
+      if ((component === "inlineNotice" && tone === "accent") || !known(colors, role, tone, "bg")) continue;
+      const strength = style.tint?.[component]?.[tone] ?? TINT;
+      // One that is see-through has the colour of its place in it: README, "A tint of the tone".
+      for (const place of component === "inlineNotice" && [styled(component, "ground"), ...Object.values(style.platforms ?? {}).map((own) => own.components?.inlineNotice?.ground)].includes("seeThrough") ? ["bg", "surface", "surfaceQuiet", "surfaceRaised"] : ["bg"]) {
+        if (!known(colors, place, "bg")) continue;
+        const page = composite(parseColor(colors[place]), stackOf(colors, [])), under = composite(faded(parseColor(colors[tone]), strength), page), ratio = ratioOf(composite(parseColor(colors[role]), under), under);
+        if (ratio < WORDS) found.push(`${where} ${component}, ${role} on a tint of ${Math.round(strength * 100)}%${place === "bg" ? "" : ` over ${place}`} is ${shown(ratio)}:1, under ${WORDS}:1`);
+      }
+    }
+    for (const role of new Set([styled("charts", "highColor"), ...Object.values(style.platforms ?? {}).map((own) => own.components?.charts?.highColor)])) if (role && role !== "textMuted") for (const ground of ["bg", "surfaceQuiet"]) hold("charts.highColor ", role, ground);
+    for (const [component, key, grounds, least] of FAINT_BY_SETTING) for (const role of valuesOf(style, styled, component, key)) {
+      // `textFaint` is held as a glyph on every ground above.
+      const stands = role === "glyphFaint" && !colors.glyphFaint ? FALLBACK.glyphFaint : role; // One a theme names itself is held on every ground too.
+      if (role !== "textSubtle" && stands === role && !(role === "textFaint" && least === WORDS)) continue;
+      const field = styled("searchField", "field"), fill = { surface: "surface", bg: "bg", deep: "bgDeep" }[styled("searchField", "fieldFill")] ?? { outlined: "surface", filled: "surfaceSunken", underlined: "bg" }[field];
+      for (const ground of grounds !== "field" ? grounds : fill ? [fill] : []) hold(`${component}.${key} `, stands, ground, least);
+    }
+    if (colors.surfacePressed) hold("", "text", "surfacePressed", ": a pressed tile");
+    if (valuesOf(style, styled, "segmentedControl", "countColor").has("textSubtle")) for (const ground of ["surfaceSunken", ...(styled("segmentedControl", "thumbFill") === "bg" ? ["bg"] : where.endsWith(" light") ? ["surfaceRaised"] : [])]) hold("segmentedControl.countColor ", "textSubtle", ground);
+    if (valuesOf(style, styled, "tag", "neutralColorSmall").has("textSubtle")) hold("tag.neutralColorSmall ", "textSubtle", styled("tag", "fill") === "tint" ? "surfaceRaised" : "surfaceSunken");
     // The initials of an Avatar with a fill that is made for another role.
     { const pair = { muted: ["text", "borderStrong"], link: ["bg", "link"] }[styled("avatar", "fill")]; if (pair) hold("avatar.fill ", ...pair); }
     // Words on a picture stand on a shade, whatever the picture is.
@@ -198,14 +245,16 @@ const FIELDS = [["textInput"], ["textArea"], ["fieldGroup"], ["select"], ["input
 export function faintPlaceholders(style, styled) {
   const found = new Map();
   for (const [own, where] of eachMode(style)) {
-    const colors = { bgDeep: own.bgSubtle, ...own };
+    const colors = { bgDeep: own.bgSubtle, textFaint: own.textMuted, ...own };
     for (const [name, id = name, as] of FIELDS) {
-      const field = as ?? styled(id, "field"), fill = (field !== "underlined" && id !== "searchField" && OTHER_FILL[styled(id, "fieldFill")]) || FIELD_FILL[field], role = field === "inverse" ? "textInverse" : "textMuted";
-      for (const ground of GROUNDS) {
+      const field = as ?? styled(id, "field"), fill = (!["underlined", "inverse"].includes(field) && OTHER_FILL[styled(name === "inputChips" ? name : id, "fieldFill")]) || FIELD_FILL[field], role = field === "inverse" ? "textInverse" : styled(id, "placeholderColor");
+      // Through an opaque fill no ground shows, so one says it for all.
+      const opaque = fill && known(colors, fill) && parseColor(colors[fill])[3] === 1;
+      for (const ground of opaque ? ["bg"] : GROUNDS) {
         if (!known(colors, role, fill ?? "bg", ground, "bg")) continue;
         const under = stackOf(colors, [ground], fill), ratio = ratioOf(composite(faded(parseColor(colors[role]), field === "inverse" ? INVERSE_PLACEHOLDER : 1), under), under);
         if (ratio >= WORDS) continue;
-        const what = `${where} placeholder ${role} ${fill ? `on ${fill} ` : ""}on ${ground} is ${shown(ratio)}:1, under ${WORDS}:1, in `;
+        const what = `${where} placeholder ${role} ${fill ? `on ${fill} ` : ""}${opaque ? "" : `on ${ground} `}is ${shown(ratio)}:1, under ${WORDS}:1, in `;
         found.set(what, [...(found.get(what) ?? []), name]);
       }
     }
@@ -233,6 +282,8 @@ export function faintLines(style, styled) {
     };
     for (const ground of GROUNDS) {
       hold("", "borderControl", ground, ": the line of an empty control");
+      if (colors.glyphMuted) hold("", "glyphMuted", ground, ": a glyph at rest");
+      if (colors.glyphFaint) hold("", "glyphFaint", ground, ": the ring of a choice that is not chosen, a chevron");
       // With a check mark in it a box says so by the mark, which is held on its fill.
       const ink = (id) => ({ accent: "accentText" }[styled(id, "onColor")] ?? styled(id, "onColor"));
       if (styled("checkbox", "mark") === "fill") hold("checkbox, checked, ", ink("checkbox"), ground);
@@ -282,4 +333,44 @@ export function refusedGlass(styles, catalog) {
     if (!list.includes(platform)) list.push(platform);
   }
   return refused;
+}
+
+/** The one style that may keep a colour that is too faint, because a shipped app draws it: README, "Accepted exceptions". */
+export const ACCEPTS = "opencode";
+const AT = /^theme (\S+ \S+) (.+) is ([\d.]+):1, (under .+)$/;
+/**
+ * Holds the messages of a style against what `accepted.json` records for it: `{ left, taken, errors }`. An exception is one pair in one theme and mode with the
+ * ratio it was accepted at. One that is not met any more is an error, so a colour that changes is looked at again.
+ */
+export function accept(id, messages, records = {}) {
+  const errors = Object.keys(records).filter((other) => other !== ACCEPTS).map((other) => `accepted.json: ${other} cannot have exceptions, only ${ACCEPTS} can`);
+  const open = new Map(), taken = [];
+  for (const { pair, limit, why, at } of id === ACCEPTS ? records[id] ?? [] : []) {
+    if (!why) errors.push(`accepted.json: ${pair} does not say why`);
+    for (const [where, ratio] of Object.entries(at)) {
+      const message = `theme ${where} ${pair} is ${ratio}:1, ${limit}`;
+      if (open.has(message)) errors.push(`accepted.json: twice: ${message}`);
+      open.set(message, why);
+    }
+  }
+  const left = messages.filter((message) => {
+    if (!open.has(message)) return true;
+    taken.push({ message, why: open.get(message) });
+    open.delete(message);
+    return false;
+  });
+  errors.push(...[...open.keys()].map((message) => `accepted.json: not so any more, take it out or look at it again: ${message}`));
+  return { left, taken, errors };
+}
+/** The records for `messages`, for whoever writes accepted.json: one for each pair and limit. `why(pair)` says why. */
+export function recordsOf(messages, why) {
+  const found = new Map();
+  for (const message of messages) {
+    const [, where, pair, ratio, limit] = message.match(AT) ?? [];
+    if (!pair) throw new Error(`Cannot be accepted: ${message}`);
+    const key = `${pair}|${limit}`;
+    if (!found.has(key)) found.set(key, { pair, limit, why: why(pair), at: {} });
+    found.get(key).at[where] = ratio;
+  }
+  return [...found.values()];
 }

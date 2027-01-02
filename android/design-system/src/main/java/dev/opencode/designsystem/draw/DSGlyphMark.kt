@@ -8,15 +8,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -41,6 +45,8 @@ internal fun DSGlyphMark(
     solid: Boolean = false,
     /** The width of the line as a share of the size, where it is not the style's. */
     lineWidth: Float? = null,
+    /** Where a picture of the app's goes, when that is more than [size] and it stands in the middle. */
+    room: Modifier? = null,
 ) {
     val spec = glyph.drawing()
     val filled = spec?.isSolid(solid) == true
@@ -55,6 +61,12 @@ internal fun DSGlyphMark(
                 role = Role.Image
             }
         }
+    // A line of another width is none that a picture has.
+    val picture = if (filled || lineWidth != null) null else LocalDSGlyphHook.current?.picture(glyph, size)
+    if (picture != null) {
+        Spacer(modifier.then(label).then(room ?: Modifier.size(size)).paint(picture, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(ink)))
+        return
+    }
     Spacer(
         modifier.then(label).size(size).drawBehind {
             if (spec == null) return@drawBehind
@@ -80,23 +92,34 @@ private fun DSIconSpec.isSolid(asked: Boolean): Boolean = shape || asked && soli
 @Composable
 internal fun DSDot(color: Color) = Spacer(Modifier.size(DSFixedSize.dot).background(color, CircleShape))
 
-/** A disc of [color] as wide as the [glyph], which is cut out of it so that what is behind shows through. */
+/**
+ * A disc of [color] with the [glyph] cut out of it, so that what is behind shows through, or drawn on it in [crossColor]. The glyph is
+ * as wide as the disc unless [cross] says otherwise.
+ */
 @Composable
 internal fun DSGlyphDisc(
     glyph: DSGlyph,
     size: Dp,
     color: Color,
+    cross: Dp = size,
+    crossColor: Color? = null,
 ) {
     val spec = glyph.drawing()
     val stroke = Stroke(DSTheme.iconStrokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
     val ink = inkOnGlass(color, DSMark.glyph)
+    val share = cross / size
     Spacer(
         // The cut must reach only the disc, so the two are drawn apart from the rest.
         Modifier.size(size).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawBehind {
             drawCircle(ink)
             if (spec == null) return@drawBehind
-            scale(this.size.minDimension / GRID, pivot = Offset.Zero) {
-                drawPath(spec.path, Color.Black, style = stroke, blendMode = BlendMode.Clear)
+            val side = this.size.minDimension * share
+            val inset = (this.size.minDimension - side) / 2
+            val blend = if (crossColor == null) BlendMode.Clear else BlendMode.SrcOver
+            translate(inset, inset) {
+                scale(side / GRID, pivot = Offset.Zero) {
+                    drawPath(spec.path, crossColor ?: Color.Black, style = stroke, blendMode = blend)
+                }
             }
         },
     )
@@ -105,7 +128,7 @@ internal fun DSGlyphDisc(
 /** What is drawn for this glyph. Null for a name nobody registered. */
 @Composable
 private fun DSGlyph.drawing(): DSIconSpec? {
-    val spec = DSTheme.style.icons[name] ?: DSGlyph.registered(name)
+    val spec = DSTheme.style.icons.let { it[name] ?: DSGlyph.registered(name, it) }
     if (spec == null) {
         if (BuildConfig.DEBUG) error("Design system: no glyph is called \"$name\". An app's own needs DSGlyph.register first")
         Log.e("DesignSystem", "no glyph is called \"$name\"")

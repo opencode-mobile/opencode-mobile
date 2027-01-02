@@ -83,10 +83,9 @@ import dev.opencode.designsystem.draw.SelectableWords
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsFill
-import dev.opencode.designsystem.draw.focusRingColor
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.hoverOnWords
-import dev.opencode.designsystem.draw.hoverOpacity
+import dev.opencode.designsystem.draw.hoverOpacityOfWords
 import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.onGlass
@@ -98,6 +97,7 @@ import dev.opencode.designsystem.draw.rememberNumbers
 import dev.opencode.designsystem.draw.rememberNumbersKept
 import dev.opencode.designsystem.draw.spoken
 import dev.opencode.designsystem.draw.withoutMarks
+import dev.opencode.designsystem.draw.wordsRing
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -357,8 +357,7 @@ private fun Words(
     val hairline = DSTheme.stroke.hairline
     val pad = DSTheme.space.xs
     val corner = DSTheme.shape.xs
-    val ring = focusRingColor()
-    val state = DSTheme.state
+    val ring = wordsRing()
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val icon = DSTheme.size.iconSm
     val muted = LocalDSOnBubble.current ?: DSTheme.colors.textMuted
@@ -392,15 +391,9 @@ private fun Words(
                     }
                     drawContent()
                     if (drawn == null || !keyboard) return@drawWithContent
-                    val width = state.focusWidth.toPx()
-                    val grow = state.focusOffset.toPx() + width / 2
-                    val radius = if (corner.value > 0f) corner.toPx() + grow else 0f
                     // The text draws a focused link in a style that shows nothing, which says where the ring goes.
                     drawn.layoutInput.text.spanStyles.filter { it.item.shadow == FOCUSED }.forEach { span ->
-                        drawn.lineBoxes(TextRange(span.start, span.end)).forEach { line ->
-                            val box = line.inflate(grow)
-                            drawRoundRect(ring, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
-                        }
+                        drawn.lineBoxes(TextRange(span.start, span.end)).forEach { line -> with(ring) { drawRound(line) } }
                     }
                 }.then(numbers?.modifier ?: Modifier.spoken(text)),
         style = numbers?.style ?: words,
@@ -462,7 +455,7 @@ private fun inlineLooks(
             background = color.copy(alpha = pressOnWords(DSTheme.state.overlayOpacity(DSTheme.elevation.none))),
             textDecoration = if (underlined(underline, true)) TextDecoration.Underline else TextDecoration.None,
         )
-    val hovered = held.copy(background = color.copy(alpha = hoverOnWords(DSTheme.state.hoverOpacity())))
+    val hovered = held.copy(background = color.copy(alpha = hoverOnWords(DSTheme.state.hoverOpacityOfWords())))
     return InlineLooks(
         // A strong part of a heading keeps the heading's weight.
         strong = if (isHeading) null else maxOf(DSTheme.type.bodyStrong.text.fontWeight ?: FontWeight.Bold, weight),

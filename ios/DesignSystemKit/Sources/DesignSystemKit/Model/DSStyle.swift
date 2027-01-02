@@ -21,9 +21,43 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
     public internal(set) var looks: [String: [String: [String: String]]]
     /// Sizes between two steps, per component id: "Sizes between two steps" in the spec.
     var between: [String: DSBetweenSizes]
+    /// Pills have the system's own round ends, as SwiftUI's `Capsule` draws them, and no true arcs.
+    let hasSystemCorners: Bool
+    /// What lies between two pixels is rounded as the platform's own views round it.
+    let hasSystemPixels: Bool
+    /// What stands on glass keeps the colours it has on a solid surface.
+    let keepsColorsOnGlass: Bool
+    /// How strong `fill: tint` is, per component id and tone.
+    var tint: [String: [String: Double]]
+    /// How a part moves where it does not take one of the times of `motion`, per component id and part.
+    var moves: [String: [String: DSMove]]
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between
+        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between, tint, moves, alpha, platforms
+    }
+
+    /// What the style says for this platform alone: "Where an app differs between its platforms" in the spec.
+    private struct Platform: Decodable {
+        let lines: String?
+        let haptics: [String]?
+        let corners: String?
+        let pixels: String?
+        let glass: String?
+        let between: [String: DSBetweenSizes]?
+        let components: [String: DSOverrides]?
+        let moves: [String: [String: DSMove]]?
+        let looks: [String: [String: DSOverrides]]?
+        let state: State?
+    }
+
+    /// What a press does here.
+    private struct State: Decodable {
+        let press: DSStateStyle.Press?
+        let pressedOverlay: Double?
+        let pressScale: CGFloat?
+        let pressPlace: DSStateStyle.PressPlace?
+        let pressLeast: Double?
+        let holdHaptic: DSStateStyle.HoldHaptic?
     }
 
     public init(from decoder: any Decoder) throws {
@@ -31,22 +65,47 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         id = try container.decode(String.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
         blurb = try container.decode(String.self, forKey: .blurb)
-        themes = try container.decode([DSColorTheme].self, forKey: .themes)
+        // The exact share of a role, where the two digits of its colour only come near it.
+        let alpha = try container.decodeIfPresent([String: Double].self, forKey: .alpha) ?? [:]
+        themes = try container.decode([DSColorTheme].self, forKey: .themes).map { alpha.isEmpty ? $0 : $0.withAlpha(alpha) }
         guard !themes.isEmpty else {
             throw DecodingError.dataCorruptedError(forKey: .themes, in: container, debugDescription: "a style needs a theme")
         }
-        typography = try container.decode(DSScale<DSTextRole, DSTextStyle>.self, forKey: .typography).mapSteps { $0.isTitle ? $1.asTitle : $1 }
+        let platform = try container.decodeIfPresent([String: Platform].self, forKey: .platforms)?["ios"]
+        hasSystemCorners = platform?.corners == "system"
+        hasSystemPixels = platform?.pixels == "system"
+        keepsColorsOnGlass = platform?.glass == "system"
+        let keepsLines = platform?.lines == "font"
+        typography = try container.decode(DSScale<DSTextRole, DSTextStyle>.self, forKey: .typography).mapSteps { role, text in
+            let own = keepsLines ? text.withFontLines : text
+            return role.isTitle ? own.asTitle : own
+        }
         shape = try container.decode(DSScale<DSRadiusStep, CGFloat>.self, forKey: .shape)
         spacing = try container.decode(DSScale<DSSpaceStep, CGFloat>.self, forKey: .spacing)
         size = try container.decode(DSScale<DSSizeStep, CGFloat>.self, forKey: .size)
         stroke = try container.decode(DSScale<DSStrokeStep, CGFloat>.self, forKey: .stroke)
         icon = try container.decode(DSIconMetrics.self, forKey: .icon)
         elevation = try container.decode(DSScale<DSElevationLevel, DSElevation>.self, forKey: .elevation)
-        motion = try container.decode(DSMotion.self, forKey: .motion)
-        state = try container.decode(DSStateStyle.self, forKey: .state)
-        components = try container.decodeIfPresent([String: DSOverrides].self, forKey: .components)?.mapValues(\.values) ?? [:]
-        looks = try container.decodeIfPresent([String: [String: DSOverrides]].self, forKey: .looks)?.mapValues { $0.mapValues(\.values) } ?? [:]
-        between = try container.decodeIfPresent([String: DSBetweenSizes].self, forKey: .between) ?? [:]
+        var motion = try container.decode(DSMotion.self, forKey: .motion)
+        if let scale = platform?.state?.pressScale { motion.pressScale = scale }
+        self.motion = motion
+        var state = try container.decode(DSStateStyle.self, forKey: .state)
+        if let press = platform?.state?.press { state.press = press }
+        if let overlay = platform?.state?.pressedOverlay { state.pressedOverlay = overlay }
+        if let place = platform?.state?.pressPlace { state.pressPlace = place }
+        if let least = platform?.state?.pressLeast { state.pressLeast = least }
+        if let haptic = platform?.state?.holdHaptic { state.holdHaptic = haptic }
+        if let haptics = platform?.haptics { state.haptics = haptics }
+        self.state = state
+        components = try (container.decodeIfPresent([String: DSOverrides].self, forKey: .components)?.mapValues(\.values) ?? [:])
+            .merging(platform?.components?.mapValues(\.values) ?? [:]) { $0.merging($1) { $1 } }
+        looks = try (container.decodeIfPresent([String: [String: DSOverrides]].self, forKey: .looks)?.mapValues { $0.mapValues(\.values) } ?? [:])
+            .merging(platform?.looks?.mapValues { $0.mapValues(\.values) } ?? [:]) { $0.merging($1) { $0.merging($1) { $1 } } }
+        between = try (container.decodeIfPresent([String: DSBetweenSizes].self, forKey: .between) ?? [:])
+            .merging(platform?.between ?? [:]) { $0.merging($1) }
+        tint = try container.decodeIfPresent([String: [String: Double]].self, forKey: .tint) ?? [:]
+        moves = try (container.decodeIfPresent([String: [String: DSMove]].self, forKey: .moves) ?? [:])
+            .merging(platform?.moves ?? [:]) { $0.merging($1) { $1 } }
     }
 }
 
@@ -74,6 +133,11 @@ struct DSBetweenSizes: Decodable, Sendable, Equatable {
         self.looks = looks
     }
 
+    /// These sizes, and those of `other` in their place where it has them.
+    func merging(_ other: DSBetweenSizes) -> DSBetweenSizes {
+        DSBetweenSizes(sizes.merging(other.sizes) { $1 }, looks: looks.merging(other.looks) { $0.merging($1) { $1 } })
+    }
+
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: DSCodingKey.self)
         for key in container.allKeys {
@@ -92,12 +156,20 @@ public struct DSColorTheme: Decodable, Sendable, Identifiable {
     public let name: String
     public let light: DSScale<DSColorRole, DSColorValue>
     public let dark: DSScale<DSColorRole, DSColorValue>
+
+    fileprivate func withAlpha(_ alpha: [String: Double]) -> DSColorTheme {
+        func exact(_ colors: DSScale<DSColorRole, DSColorValue>) -> DSScale<DSColorRole, DSColorValue> {
+            colors.mapSteps { role, color in alpha[role.rawValue].map(color.withAlpha) ?? color }
+        }
+        return DSColorTheme(id: id, name: name, light: exact(light), dark: exact(dark))
+    }
 }
 
 /// A colour written as `#RRGGBB` or `#RRGGBBAA`.
 public struct DSColorValue: Decodable, Sendable, Equatable {
     public let hex: String
-    public let red, green, blue, alpha: Double
+    public let red, green, blue: Double
+    public private(set) var alpha: Double
 
     public init?(hex: String) {
         let digits = hex.dropFirst()
@@ -108,6 +180,12 @@ public struct DSColorValue: Decodable, Sendable, Equatable {
         green = Double(rgba >> 16 & 0xFF) / 255
         blue = Double(rgba >> 8 & 0xFF) / 255
         alpha = Double(rgba & 0xFF) / 255
+    }
+
+    func withAlpha(_ alpha: Double) -> DSColorValue {
+        var copy = self
+        copy.alpha = alpha
+        return copy
     }
 
     public init(from decoder: any Decoder) throws {
@@ -150,6 +228,19 @@ public struct DSTextStyle: Decodable, Sendable, Equatable {
         var copy = self
         copy.isTitle = true
         return copy
+    }
+
+    /// The height and the tracking the font has by itself.
+    var withFontLines: DSTextStyle {
+        DSTextStyle(
+            family: family, size: size, weight: weight, lineHeight: size * (family.metrics.ascent + family.metrics.descent), tracking: 0, case: `case`,
+            isTitle: isTitle
+        )
+    }
+
+    /// In capitals only where the words are.
+    var asWritten: DSTextStyle {
+        DSTextStyle(family: family, size: size, weight: weight, lineHeight: lineHeight, tracking: tracking, case: .none, isTitle: isTitle)
     }
 
     func weighing(_ weight: Int) -> DSTextStyle {
@@ -227,7 +318,7 @@ public struct DSMotion: Decodable, Sendable {
     private let standard: Double
     private let slow: Double
     private let easing: [Double]
-    public let pressScale: CGFloat
+    public fileprivate(set) var pressScale: CGFloat
 
     public func seconds(_ speed: Speed) -> Double {
         switch speed {
@@ -237,9 +328,12 @@ public struct DSMotion: Decodable, Sendable {
         }
     }
 
-    public func animation(_ speed: Speed) -> Animation {
-        guard easing.count == 4 else { return .linear(duration: seconds(speed)) }
-        return .timingCurve(easing[0], easing[1], easing[2], easing[3], duration: seconds(speed))
+    public func animation(_ speed: Speed) -> Animation { animation(seconds: seconds(speed)) }
+
+    /// The style's easing over a time of a component's own.
+    func animation(seconds: Double) -> Animation {
+        guard easing.count == 4 else { return .linear(duration: seconds) }
+        return .timingCurve(easing[0], easing[1], easing[2], easing[3], duration: seconds)
     }
 }
 
@@ -247,11 +341,23 @@ public struct DSStateStyle: Decodable, Sendable {
     public enum Press: String, Decodable, Sendable { case overlay, scale, sink }
     /// The colour of a solid fill's border: the fill itself, or `borderStrong`.
     public enum SolidBorder: String, Decodable, Sendable { case fill, border }
+    /// Whether the tint of a press lies under what a control holds, or over it.
+    enum PressPlace: String, Decodable, Sendable { case under, over }
+    /// What a long press feels like.
+    enum HoldHaptic: String, Decodable, Sendable { case medium, soft }
 
-    public let press: Press
-    public let pressedOverlay: Double
+    public fileprivate(set) var press: Press
+    public fileprivate(set) var pressedOverlay: Double
     public let disabledOpacity: Double
     public let focusWidth: CGFloat
     public let focusOffset: CGFloat
     public let solidBorder: SolidBorder
+    /// The components that tick when a person changes their value. Nil is all of them.
+    var haptics: [String]?
+    /// Nil is `under`.
+    var pressPlace: PressPlace?
+    /// How many milliseconds a press shows at least. Nil is `DSPressMotion.shortest`.
+    var pressLeast: Double?
+    /// Nil is `medium`.
+    var holdHaptic: HoldHaptic?
 }

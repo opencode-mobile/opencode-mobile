@@ -16,7 +16,10 @@ struct DSFieldLook {
     /// Whether other components stand in it, such as chips.
     var isGround = false
     /// What lies under the text, in place of the ground of `field`.
-    private(set) var ground = Ground.auto
+    var ground = Ground.auto
+    /// The line of a `filled` field at rest.
+    private(set) var line = DSColorRole.border
+    private(set) var placeholder = DSColorRole.textMuted
     /// The colour of the line while the field is in use.
     private(set) var focusColor = FocusColor.focus
 
@@ -29,8 +32,7 @@ struct DSFieldLook {
     init(input style: DSComponentStyle) {
         self.init(style, field: style.option("field", as: Field.self), focusStroke: style.stroke("focusStroke"), padX: style.space("padX"), text: style.text("text"))
         focusColor = style.option("focusColor", as: FocusColor.self)
-        // The others that extend Text Input keep the ground of their field.
-        if ["textInput", "fieldGroup"].contains(style.id) { ground = style.option("fieldFill", as: Ground.self) }
+        readColors(style)
     }
 
     /// For the box of a Field Group and the rows in it. It is as round as one row can be, and without a ground its text starts at its edge.
@@ -38,6 +40,12 @@ struct DSFieldLook {
         self.init(input: style)
         radius = min(radius, height / 2)
         if field == .underlined { padX = 0 }
+    }
+
+    private mutating func readColors(_ style: DSComponentStyle) {
+        ground = style.option("fieldFill", as: Ground.self)
+        line = DSColorRole(rawValue: style.option("lineColor")) ?? line
+        placeholder = DSColorRole(rawValue: style.option("placeholderColor")) ?? placeholder
     }
 
     func fill(_ theme: DSTheme) -> DSFillStyle {
@@ -68,6 +76,7 @@ struct DSFieldLook {
             style, field: field, focusStroke: theme.stroke.thick, padX: isUnderlined ? 0 : theme.space.md, text: theme.type.body,
             radius: isQuiet ? "quietRadius" : "radius", height: isQuiet ? "quietHeight" : "height"
         )
+        readColors(style)
     }
 
     /// With a part at its end the field can get two lines high. Then it has the corners of one line.
@@ -206,7 +215,7 @@ struct DSFieldEdge: View {
         if status.isError { return theme.colors.danger }
         if status.isActive { return look.focusColor == .accent ? theme.colors.accent : theme.colors.focus }
         if status.isReadOnly { return theme.colors.textSubtle }
-        return look.field == .filled ? theme.colors.border : theme.colors.borderControl
+        return look.field == .filled ? theme.colors[look.line] : theme.colors.borderControl
     }
 
     private var lineWidth: CGFloat {
@@ -279,5 +288,5 @@ struct DSFieldClearButton: View {
 }
 
 extension DSTheme {
-    func placeholder(_ text: String, color: Color? = nil) -> Text { Text(text).foregroundStyle(color ?? colors.textMuted) }
+    func placeholder(_ text: String, _ look: DSFieldLook, color: Color? = nil) -> Text { Text(text).foregroundStyle(color ?? colors[look.placeholder]) }
 }

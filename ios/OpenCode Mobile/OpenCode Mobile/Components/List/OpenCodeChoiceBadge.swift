@@ -1,11 +1,18 @@
+import DesignSystemKit
 import SwiftUI
 
 enum OpenCodeChoiceBadgeVariant: Hashable {
-    /// Surface pill with rounded-rectangle stroke (gallery / dense controls).
+    /// The same chip as `OpenCodeMenuChip`, without a menu.
     case standard
     /// Capsule well for chips on floating glass chrome (composer), matching the
     /// home dock controls.
     case glass
+}
+
+enum OpenCodeChoiceBadgeStatus: Hashable {
+    case `default`
+    /// What the badge names cannot be used as it is: an error outline and a leading dot.
+    case error
 }
 
 struct OpenCodeChoiceBadge: View {
@@ -13,19 +20,25 @@ struct OpenCodeChoiceBadge: View {
     let selected: Bool
     let enabled: Bool
     let variant: OpenCodeChoiceBadgeVariant
+    let status: OpenCodeChoiceBadgeStatus
     let action: () -> Void
+
+    private static let statusDotSize: CGFloat = 6
+    private static let statusDotGap: CGFloat = 6
 
     init(
         label: OpenCodeText,
         selected: Bool,
         enabled: Bool = true,
         variant: OpenCodeChoiceBadgeVariant = .standard,
+        status: OpenCodeChoiceBadgeStatus = .default,
         action: @escaping () -> Void
     ) {
         self.label = label
         self.selected = selected
         self.enabled = enabled
         self.variant = variant
+        self.status = status
         self.action = action
     }
 
@@ -39,30 +52,27 @@ struct OpenCodeChoiceBadge: View {
     }
 
     private var standardBadge: some View {
-        Button(action: action) {
-            Text(openCode: label)
-                .font(OpenCodeTypography.button)
-                .foregroundStyle(standardLabelColor)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .frame(minHeight: 32)
-                .background(standardBackgroundColor, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .strokeBorder(standardBorderColor, lineWidth: 1)
-                )
+        DSChips(
+            [DSInputOption(true, label: label.resolved, dot: status == .error ? OpenCodeColors.error : nil)],
+            selection: Binding { selected ? true : nil } set: { _ in action() },
+            layout: .wrap,
+            look: .own("opencode.menu"),
+            accessibilityLabel: ""
+        )
+        .environment(\.dsFocusHook, .openCode)
+        .openCodeLibraryFixedText()
+        // The library has the dot and no line in a colour of its own.
+        .overlay {
+            if status == .error {
+                RoundedRectangle(cornerRadius: 16).strokeBorder(OpenCodeColors.error, lineWidth: 1).allowsHitTesting(false)
+            }
         }
-        .buttonStyle(.plain)
         .disabled(!enabled)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: 16), enabled: enabled, activate: action)
     }
 
     private var glassBadge: some View {
         Button(action: action) {
-            Text(openCode: label)
-                .font(OpenCodeTypography.button)
-                .foregroundStyle(glassLabelColor)
+            glassLabel
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 12)
@@ -71,6 +81,11 @@ struct OpenCodeChoiceBadge: View {
                 .fixedSize(horizontal: true, vertical: false)
                 .contentShape(Capsule())
                 .modifier(OpenCodeChoiceBadgeGlassChrome(selected: selected))
+                .overlay {
+                    if status == .error {
+                        Capsule().strokeBorder(OpenCodeColors.error, lineWidth: 1)
+                    }
+                }
         }
         .buttonStyle(OpenCodeSubtleControlPressStyle(shape: Capsule()))
         .fixedSize(horizontal: true, vertical: false)
@@ -80,18 +95,17 @@ struct OpenCodeChoiceBadge: View {
         .openCodeKeyboardFocusable(.capsule, enabled: enabled, activate: action)
     }
 
-    private var standardLabelColor: Color {
-        enabled ? OpenCodeColors.textStrong : OpenCodeColors.textBase
-    }
-
-    private var standardBackgroundColor: Color {
-        guard enabled else { return OpenCodeColors.surfaceRaisedBase }
-        return selected ? OpenCodeColors.surfaceRaisedBase : OpenCodeColors.surfaceBase
-    }
-
-    private var standardBorderColor: Color {
-        guard enabled else { return OpenCodeColors.borderWeakerBase }
-        return selected ? OpenCodeColors.borderWeakBase : OpenCodeColors.borderWeakerBase
+    private var glassLabel: some View {
+        HStack(spacing: Self.statusDotGap) {
+            if status == .error {
+                Circle()
+                    .fill(OpenCodeColors.error)
+                    .frame(width: Self.statusDotSize, height: Self.statusDotSize)
+            }
+            Text(openCode: label)
+                .font(OpenCodeTypography.button)
+                .foregroundStyle(glassLabelColor)
+        }
     }
 
     private var glassLabelColor: Color {
@@ -131,6 +145,12 @@ private struct OpenCodeChoiceBadgeGlassChrome: ViewModifier {
 
 #Preview("Glass") {
     OpenCodeChoiceBadge(label: "Grok 4.5", selected: true, variant: .glass, action: {})
+        .padding()
+        .openCodeTheme()
+}
+
+#Preview("Glass error") {
+    OpenCodeChoiceBadge(label: "Grok 4.5", selected: false, variant: .glass, status: .error, action: {})
         .padding()
         .openCodeTheme()
 }

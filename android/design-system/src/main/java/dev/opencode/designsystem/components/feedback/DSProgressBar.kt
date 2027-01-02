@@ -1,6 +1,8 @@
 package dev.opencode.designsystem.components.feedback
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,12 +27,14 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.draw.trackFill
 import dev.opencode.designsystem.draw.trackThickness
 import dev.opencode.designsystem.theme.DSTheme
+import kotlin.math.roundToInt
 
 enum class DSProgressBarKind { determinate, indeterminate }
 
@@ -47,11 +51,17 @@ fun DSProgressBar(
     accessibilityLabel: String? = null,
 ) {
     val style = DSTheme.component("progressBar")
+    val ownColor = style.option("color")
     ProgressTrack(
         value = value,
         modifier = modifier,
         kind = kind,
-        barTone = if (tone == DSProgressBarTone.accent) DSTone.of(style.option("color")) else DSTone.of(tone.name),
+        barColor =
+            when {
+                tone != DSProgressBarTone.accent -> DSTheme.colors.tone(DSTone.of(tone.name)).solid
+                ownColor == "text" -> DSTheme.colors.text
+                else -> DSTheme.colors.tone(DSTone.of(ownColor)).solid
+            },
         complete = complete,
         accessibilityLabel = accessibilityLabel,
         shape = style.shape("radius"),
@@ -59,12 +69,12 @@ fun DSProgressBar(
     )
 }
 
-/** A [DSProgressBar] in a given [barTone], [shape] and [thickness], as in a Mini Player. */
+/** A [DSProgressBar] in a given [barColor], [shape] and [thickness], as in a Mini Player. */
 @Composable
 internal fun ProgressTrack(
     value: Float,
     modifier: Modifier,
-    barTone: DSTone,
+    barColor: Color,
     shape: Shape,
     thickness: Dp,
     accessibilityLabel: String?,
@@ -75,7 +85,6 @@ internal fun ProgressTrack(
     val stroke = style.stroke("stroke")
     val moving = kind == DSProgressBarKind.indeterminate && !complete
     val fraction = progressFraction(value, complete)
-    val color = DSTheme.colors.tone(barTone).solid
     val edge = DSTheme.colors.border
 
     DSContainer(
@@ -94,16 +103,27 @@ internal fun ProgressTrack(
         val inside = Modifier.fillMaxSize().padding(stroke)
         if (moving) {
             val still = animationsAreOff()
-            val turn = rememberSlowTurn(DSTheme.motion.easing)
+            val turn =
+                if (style.option("travel") ==
+                    "even"
+                ) {
+                    rememberTurn(EVEN_ROUND, LinearEasing)
+                } else {
+                    rememberSlowTurn(DSTheme.motion.easing)
+                }
+            val narrow = style.option("segment") == "narrow"
             Spacer(
                 inside.drawBehind {
-                    val start = if (still) (1 - RUNNER) / 2 else -RUNNER + (1 + RUNNER) * turn.value
-                    bar(start, start + RUNNER, color, shape, edge, stroke.toPx(), startEdge = true)
+                    val runner = if (narrow) narrowRunner(size.width, NARROW_LEAST.toPx()) else RUNNER
+                    val start = if (still) (1 - runner) / 2 else -runner + (1 + runner) * turn.value
+                    bar(start, start + runner, barColor, shape, edge, stroke.toPx(), startEdge = true)
                 },
             )
         } else {
-            val drawn: State<Float> = animateFloatAsState(fraction, DSTheme.motion.standardSpec(), label = "progress")
-            Spacer(inside.drawBehind { bar(0f, drawn.value, color, shape, edge, stroke.toPx()) })
+            val filling = style.sizeBetween("fill")?.value?.roundToInt() ?: DSTheme.motion.standard
+            val moving = style.move("fill", tween<Float>(filling, easing = DSTheme.motion.easing))
+            val drawn: State<Float> = animateFloatAsState(fraction, moving, label = "progress")
+            Spacer(inside.drawBehind { bar(0f, drawn.value, barColor, shape, edge, stroke.toPx()) })
         }
     }
 }
@@ -150,3 +170,15 @@ private fun DrawScope.bar(
 
 /** The share of the track the indeterminate bar covers. */
 private const val RUNNER = 0.4f
+
+/** The share of a track [width] pixels wide that a `narrow` one covers: 30%, and no less than [least] while the track has that. */
+internal fun narrowRunner(
+    width: Float,
+    least: Float,
+): Float = if (width <= 0f) NARROW else maxOf(NARROW, least / width).coerceAtMost(1f)
+
+private const val NARROW = 0.3f
+private val NARROW_LEAST = 24.dp
+
+/** One round of `travel: even`, in milliseconds. */
+private const val EVEN_ROUND = 1400

@@ -222,10 +222,14 @@
     const panel = body.parentElement, fixed = !!panel.querySelector(":scope > :is(.ds-overlay-actions, .ds-overlay-foot)"), more = (x) => x.scrollHeight > x.clientHeight + 1;
     const free = (x) => { if (x !== document.activeElement) for (const name of ["tabindex", "role", "aria-label"]) x.removeAttribute(name); };
     const measure = () => {
-      if (!body.offsetWidth) return;
+      if (!body.offsetWidth || body.closest('[data-set-too-tall="cut"]')) return;
       const top = panel.scrollTop, had = [body, panel].find((x) => x === document.activeElement);
       panel.removeAttribute("data-rolls");
-      if (fixed && more(body) && body.clientHeight < LEAST * parseFloat(getComputedStyle(body).getPropertyValue("--ds-size-touch"))) panel.setAttribute("data-rolls", "");
+      if (fixed && more(body) && body.clientHeight < LEAST * parseFloat(getComputedStyle(body).getPropertyValue("--ds-size-touch"))) {
+        const pinned = panel.matches(".ds-dialog-panel") && panel.querySelector(":scope > .ds-overlay-actions"), least = parseFloat(getComputedStyle(body).getPropertyValue("--ds-size-touch"));
+        // A Dialog keeps its buttons in view while there is room for one target over them.
+        panel.setAttribute("data-rolls", pinned && panel.clientHeight - pinned.offsetHeight >= least ? "over" : "");
+      }
       const rolls = panel.hasAttribute("data-rolls"), box = rolls ? panel : body;
       if (rolls) { panel.scrollTop = top; free(body); } else if (fixed) free(panel);
       if (!more(box)) { free(box); return; }

@@ -65,15 +65,12 @@ struct SessionChatView: View {
     @State private var composerHeightKind: SessionChatComposerKind?
     /// True while the timeline takes a morphing composer height on the composer's curve.
     @State private var composerMorphing = false
-    /// A shown snackbar floats above the composer; the timeline lifts its
-    /// end-pinned last row over it so the row keeps the same end gap.
-    @State private var snackbarOverlayHeight: CGFloat = 0
     @State private var bottomSafeAreaInset: CGFloat = 0
     /// Keyboard overlap reported by `keyboardOverlapPadding`. Zero when hidden.
     @State private var keyboardOverlap: CGFloat = 0
     /// Set while the keyboard moves: the end-pinned timeline glides on the keyboard's
     /// curve, with the composer, instead of the inset spring's overshoot.
-    @State private var keyboardGlideAnimation: Animation?
+    @State private var keyboardGlideCurve: MessageListTimelineInsetCurve?
     /// Bumped by the Focus Composer keyboard shortcut.
     @State private var composerFocusRequest = 0
     @State private var keyboardInterruptOwner = UUID()
@@ -150,7 +147,8 @@ struct SessionChatView: View {
         NewSessionDraftContext(
             projects: homeProjects,
             worktreesEnabled: homeDisplayPreferences.showsWorktrees,
-            runningCounts: homeRunningCounts
+            runningCounts: homeRunningCounts,
+            missingDirectories: viewModel.missingFolderDirectories
         )
     }
 
@@ -217,6 +215,15 @@ struct SessionChatView: View {
         return session.navigationID + "@" + movedWorktree
     }
 
+    /// The session this chat shows: after a New session's first send, the created one rather than
+    /// the placeholder the route keeps (#1427).
+    private var currentSessionID: String {
+        SessionChatMoveToWorktree.reboundSessionID(
+            routeID: session.id,
+            currentID: viewModelStorage?.uiState.sessionID
+        )
+    }
+
     /// The session as opened, in the worktree the server moved it to, or where a New session
     /// draft moved (or its first send created) the checkout.
     private var boundSession: SessionListItem {
@@ -233,10 +240,7 @@ struct SessionChatView: View {
             )
         }
         return SessionListItem(
-            id: SessionChatMoveToWorktree.reboundSessionID(
-                routeID: session.id,
-                currentID: viewModelStorage?.uiState.sessionID
-            ),
+            id: currentSessionID,
             title: session.title,
             worktree: movedWorktree,
             parentID: session.parentID,
@@ -271,6 +275,9 @@ struct SessionChatView: View {
             .animation(.easeInOut(duration: 0.12), value: attachmentDropSummary)
             .onChange(of: attachmentDropEnabled) { _, enabled in
                 if !enabled { attachmentDropSummary = nil }
+            }
+            .onChange(of: endingFailureLogLine, initial: true) { _, line in
+                if let line { DiagnosticLog.info(.chat, line) }
             }
             .feedbackSheet(model: $feedbackModel)
             .newSessionDraftSheets(
@@ -405,7 +412,22 @@ struct SessionChatView: View {
                 .openCodeReadableColumn()
             }
 
-            if let notice = ui.composer.modelNotice {
+            if ui.composer.isFolderMissing {
+                OpenCodeInlineNotice(
+                    message: OpenCodeText(SessionChatModelNotice.folderMissing),
+                    tone: .error,
+                    variant: .banner,
+                    action: ui.draft?.usesProjectFolder == true
+                        ? OpenCodeInlineNoticeAction(title: OpenCodeText(NewSessionDraftCopy.chooseProject)) {
+                            draftSheet = .project
+                        }
+                        : nil
+                )
+                .accessibilityIdentifier("sessionChatFolderMissing")
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .openCodeReadableColumn()
+            } else if let notice = ui.composer.modelNotice {
                 OpenCodeInlineNotice(message: OpenCodeText(notice))
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
@@ -420,9 +442,9 @@ struct SessionChatView: View {
                 .openCodeReadableColumn()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .keyboardOverlapPadding(overlap: $keyboardOverlap) {
-                    keyboardGlideAnimation = KeyboardOverlap.animation
+                    keyboardGlideCurve = KeyboardOverlap.curve
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                        keyboardGlideAnimation = nil
+                        keyboardGlideCurve = nil
                     }
                 }
         }
@@ -448,7 +470,6 @@ struct SessionChatView: View {
                     // keyboardOverlapPadding already lifts this area above the keyboard;
                     // adding the overlap again pushed the card under the header.
                     bottomInset: sessionChatTimelineBottomInset(composerOverlayHeight)
-                        + snackbarOverlayHeight
                         + composerHomeIndicatorLift,
                     onOpenRow: { kind in draftSheet = kind }
                 )
@@ -483,11 +504,9 @@ struct SessionChatView: View {
                         break
                     }
                 },
-                onHeightChange: { height in
-                    guard abs(snackbarOverlayHeight - height) > 0.5 else { return }
-                    snackbarOverlayHeight = height
-                }
+                bottomMargin: SessionChatCornerSlotsLayout.gapAboveComposer
             )
+            // Covers the pills and the last row for a moment; the timeline never moves for it.
             // Sit just above the measured composer, like Android; 168 only
             // covers the first frame before the composer reports its height.
             .padding(.bottom, (composerOverlayHeight > 0 ? composerOverlayHeight : 168) + composerHomeIndicatorLift)
@@ -598,12 +617,11 @@ struct SessionChatView: View {
             isChildSession: session.parentID != nil,
             layout: SessionChatTimelinePane.Layout(
                 bottomOverlayInset: sessionChatTimelineBottomInset(composerOverlayHeight)
-                    + snackbarOverlayHeight
                     + composerHomeIndicatorLift
                     + keyboardOverlap,
-                bottomOverlayAnimation: composerMorphing
-                    ? OpenCodeSessionComposer.morphAnimation
-                    : keyboardGlideAnimation,
+                bottomOverlayCurve: composerMorphing
+                    ? OpenCodeSessionComposer.morphCurve
+                    : keyboardGlideCurve,
                 composerScrimHeight: composerStyle == .outlineFade
                     ? composerScrimSolidHeight + keyboardOverlap
                     : nil,
@@ -663,7 +681,7 @@ struct SessionChatView: View {
                     sessionTitle: title,
                     worktree: boundSession.worktree,
                     optimisticNavigationInstanceID: nil,
-                    parentID: session.id
+                    parentID: currentSessionID
                 )
             },
             onChangesReviewTap: { assistantMessageID, initialFilePath in
@@ -807,7 +825,7 @@ struct SessionChatView: View {
                         sessionTitle: subagent.title ?? subagent.agentName,
                         worktree: boundSession.worktree,
                         optimisticNavigationInstanceID: nil,
-                        parentID: session.id
+                        parentID: currentSessionID
                     )
                 },
                 onOpenShell: { shell in
@@ -972,7 +990,7 @@ struct SessionChatView: View {
                 SessionChatToolGroupView(
                     target: target,
                     worktree: boundSession.worktree,
-                    parentSessionID: session.id,
+                    parentSessionID: currentSessionID,
                     supportsSessionMessageDiff: viewModel.uiState.supportsSessionMessageDiff,
                     makeChangesTarget: { assistantMessageID, initialFilePath in
                         viewModel.uiState.fileChangeNavigationTarget(
@@ -2032,6 +2050,7 @@ struct SessionChatView: View {
                     attachments: composer.attachments.map(attachmentPresentation),
                     showPendingRevert: ui.hasPendingRevert,
                     selectedModelLabel: composer.selectedModelLabel,
+                    selectedModelIssue: Self.selectedModelIssue(composer: composer, rows: ui.messages),
                     selectedModeLabel: composer.selectedModeLabel,
                     selectedVariantLabel: composer.selectedVariantLabel,
                     showVariant: composer.canSelectVariant,
@@ -2092,7 +2111,12 @@ struct SessionChatView: View {
         return OpenCodeSessionComposer(
             state: state,
             focusRequestToken: composerFocusRequest,
-            dictation: kind == .prompt ? ui.dictation?.cardState : nil,
+            dictation: kind == .prompt ? ui.dictation.map {
+                var card = $0.cardState(sendEnabled: viewModel.dictationSendEnabled)
+                card.draftBefore = String(ui.composer.text.prefix(max(0, ui.composer.cursor)))
+                card.draftAfter = String(ui.composer.text.dropFirst(max(0, ui.composer.cursor)))
+                return card
+            } : nil,
             takeover: kind == .prompt ? dictationSetupCard : nil,
             attachmentDragActive: attachmentDropSummary != nil,
             interruptHintVisible: OpenCodeEscapeRouter.shared.interruptArmedAt != nil && keyboardInterruptAvailable,
@@ -2155,6 +2179,8 @@ struct SessionChatView: View {
             }
         case let .removeAttachment(id):
             viewModel.removeAttachment(id: id)
+        case .removeAllAttachments:
+            viewModel.removeAllAttachments()
         case let .pasteAttachments(providers):
             attachItemProviders(providers, source: .paste)
         case .cancelRevert:
@@ -2261,8 +2287,35 @@ struct SessionChatView: View {
         )
     }
 
+    /// One export line each time the failure the chat points at changes (#1389).
+    private var endingFailureLogLine: String? {
+        let ui = viewModel.uiState
+        return SessionChatPillSlots.endingFailureLogLine(
+            sessionID: ui.sessionID,
+            rows: ui.messages,
+            modelMarked: Self.selectedModelIssue(composer: ui.composer, rows: ui.messages) != nil
+        )
+    }
+
+    /// "Usage limit reached" while the composer's model is the one whose usage limit ended the
+    /// last turn (#1389); nil otherwise. A fast speed counts as its standard model.
+    static func selectedModelIssue(composer: SessionChatComposerState, rows: [SessionChatRow]) -> String? {
+        guard let selected = composer.selectedModel?.option else { return nil }
+        let modelIDs = Set([selected.modelID, composer.selectedStandardOption?.modelID].compactMap { $0 })
+        guard SessionChatPillSlots.isSelectedModelOutOfUsage(
+            in: rows,
+            providerID: selected.providerID,
+            modelIDs: modelIDs
+        ) else { return nil }
+        return SessionChatActivitySlotView.requestFailedLabel(isUsageLimit: true)
+    }
+
     private func attachmentPresentation(_ attachment: Attachment) -> OpenCodeAttachmentPresentation {
-        AttachmentPresentationMapper.presentation(from: attachment)
+        AttachmentPresentationMapper.presentation(
+            from: attachment,
+            loader: viewModel.attachmentImageLoader,
+            directory: boundSession.directory ?? boundSession.worktree
+        )
     }
 
 

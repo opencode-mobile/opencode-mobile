@@ -18,6 +18,7 @@ internal object AttachmentPresentationMapper {
             filename = attachment.filename,
             variant = attachment.kind.presentationVariant,
             imageBytes = attachment.previewBytes,
+            imageSource = imageSource(attachment),
             uploadState =
                 (attachment.upload as? AttachmentUpload.Uploading)
                     ?.let { OpenCodeAttachmentUploadState.InProgress(it.percent) }
@@ -48,6 +49,19 @@ internal object AttachmentPresentationMapper {
             imageSource = imageSource(file),
             thumbnailPath = file.thumbnailPath?.takeIf { file.kind == AttachmentKind.Image },
         )
+    }
+
+    /** The full picture of a composer image: the copy on this device, else wherever its bytes are. */
+    private fun imageSource(attachment: Attachment): OpenCodeAttachmentImageSource? {
+        if (attachment.kind != AttachmentKind.Image) return null
+        val localPath = attachment.localPath
+        val serverPath = attachment.uploadedServerPath
+        return when {
+            localPath != null -> OpenCodeAttachmentImageSource.LocalFile(localPath)
+            serverPath != null -> OpenCodeAttachmentImageSource.ServerPath(serverPath)
+            attachment.dataUrl.isNotEmpty() -> OpenCodeAttachmentImageSource.DataUrl(attachment.dataUrl, attachment.mime)
+            else -> null
+        }
     }
 
     /** Only images get a source: the timeline draws everything else as a chip. */

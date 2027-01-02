@@ -147,11 +147,13 @@ extension View {
     /// The system's regular glass under this view, with its own rim and shadow. The view has to be part of the glass: in a
     /// group the system draws all glass over everything else, so glass in a background would blur what stands on it.
     /// Nil is for a surface that never is glass. One that may be keeps its identity when `isGlass` changes.
-    /// - Parameter fill: The surface's own fill, which lies see-through between the glass and this view.
-    @ViewBuilder func dsGlass(_ isGlass: Bool?, fill: DSGlassFill?, in shape: some Shape) -> some View {
+    /// - Parameters:
+    ///   - fill: The surface's own fill, which lies see-through between the glass and this view.
+    ///   - isExact: See `DSBox.fillsExactly`.
+    @ViewBuilder func dsGlass(_ isGlass: Bool?, fill: DSGlassFill?, in shape: some Shape, isExact: Bool = false) -> some View {
         #if os(iOS)
             if #available(iOS 26, *), let isGlass {
-                background { if isGlass, let fill { DSSeeThroughFill(fill: fill, shape: shape) } }
+                modifier(DSGlassGround(fill: isGlass ? fill : nil, shape: shape, isExact: isExact))
                     .glassEffect(isGlass ? .regular : .identity, in: shape)
             } else { self }
         #else
@@ -169,10 +171,32 @@ struct DSGlassFill: Equatable {
     let opacity: Double
 
     /// Nil for a surface without a fill.
-    init?(_ color: Color?, holds content: DSGlassContent) {
+    init?(_ color: Color?, holds content: DSGlassContent, strength: CGFloat? = nil) {
         guard let color else { return nil }
         self.color = color
-        opacity = content.fillOpacity
+        opacity = strength.map(Double.init) ?? content.fillOpacity
+    }
+
+    /// Whether the colour lets nothing through by itself.
+    var isWhole: Bool { color.resolve(in: EnvironmentValues()).opacity == 1 }
+}
+
+/// The fill between glass and what stands on it.
+private struct DSGlassGround<S: Shape>: ViewModifier {
+    let fill: DSGlassFill?
+    let shape: S
+    let isExact: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if isExact {
+            // One that is see-through itself needs the page's colour under it, and so a view of its own.
+            let isWhole = fill?.isWhole ?? true
+            content
+                .background { if !isWhole, let fill { DSSeeThroughFill(fill: fill, shape: shape) } }
+                .background(isWhole ? fill.map { $0.color.opacity($0.opacity) } ?? .clear : .clear, in: shape)
+        } else {
+            content.background { if let fill { DSSeeThroughFill(fill: fill, shape: shape) } }
+        }
     }
 }
 
@@ -184,8 +208,10 @@ struct DSSeeThroughFill<S: Shape>: View {
 
     var body: some View {
         // A fill that is see-through itself lies over the page's colour first.
-        shape.fill(theme.colors.bg).overlay { shape.fill(fill.color) }
-            .compositingGroup()
+        Group {
+            // Two fills soften an edge twice.
+            if fill.isWhole { shape.fill(fill.color) } else { shape.fill(theme.colors.bg).overlay { shape.fill(fill.color) }.compositingGroup() }
+        }
             .opacity(fill.opacity)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -208,7 +234,7 @@ extension DSTheme {
     /// no glass any more.
     func inside(_ box: DSBox, isPressed: Bool = false, isHovered: Bool = false) -> DSTheme {
         if ink != nil, let background = box.fill.background, background != .clear { return offInk }
-        guard box.isGlass || isOnGlass else { return self }
+        guard isOnGlass || box.isGlass && !style.keepsColorsOnGlass else { return self }
         let glass = onGlass, background = box.isGlass ? nil : box.fill.background, kind = glass.washKind(background)
         if !box.isGlass, box.ground != nil || background != nil && kind == nil { return offGlass }
         let still = max(glass.wash ?? .none, kind ?? .none), wash = isPressed ? .most : isHovered ? still.hovered : still

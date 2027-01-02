@@ -5,9 +5,14 @@ import SwiftUI
 public struct DSPressableStyle: ButtonStyle {
     let box: DSBox
     var mark: DSCornerMark?
+    var look = DSPressLook()
+    /// How strong it is while disabled, where that is not the style's.
+    var disabledOpacity: CGFloat?
+    /// Disabled, its parts fade each by itself and not as one picture.
+    var fadesInParts = false
 
     public func makeBody(configuration: Configuration) -> some View {
-        DSPressPhase(isPressed: configuration.isPressed) { DSPressableBody(box: box, label: configuration.label, isPressed: $0, mark: mark) }
+        DSPressPhase(isPressed: configuration.isPressed) { DSPressableBody(box: box, label: configuration.label, isPressed: $0, mark: mark, look: look, disabledOpacity: disabledOpacity, fadesInParts: fadesInParts) }
     }
 }
 
@@ -15,22 +20,63 @@ public extension ButtonStyle where Self == DSPressableStyle {
     static func dsPressable(_ box: DSBox) -> DSPressableStyle { DSPressableStyle(box: box) }
 }
 
+/// What a component does while pressed that the style's own press does not.
+struct DSPressLook {
+    /// How it moves. Nil is over `quick`.
+    var move: Animation?
+    /// The fill and the line change to these.
+    var ground: Color?
+    var line: Color?
+    /// Whether it has the style's tint.
+    var hasTint = true
+    /// The tint stays under what the control holds, whatever `state.pressPlace` says.
+    var isUnder = false
+    /// How strong all of it is.
+    var strength: CGFloat?
+    /// The size it goes to.
+    var scale: CGFloat?
+    /// Its size while nobody presses it, for one that is smaller while it is disabled, and how it goes from one to the other.
+    var rest: CGFloat?
+    var settle: Animation?
+    /// Its parts are pressed one by one and have the tint. The whole only shrinks, fades or sinks.
+    var isOfParts = false
+    /// Its strength and its size are those of what stands on the box, which stays as it is.
+    var isOnContent = false
+}
+
 struct DSPressableBody<Label: View>: View {
     let box: DSBox
     let label: Label
     let isPressed: Bool
     var mark: DSCornerMark?
+    var look = DSPressLook()
+    var disabledOpacity: CGFloat?
+    var fadesInParts = false
     @Environment(\.dsTheme) private var theme
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
         label
-            .dsDimsWhenDisabled(box.isGlass)
-            .modifier(DSBoxModifier(box: box, isPressed: isPressed, mark: mark))
+            .modifier(DSPressContent(look: look.isOnContent ? look : nil, isPressed: isPressed))
+            .dsDimsWhenDisabled(box.isGlass, to: disabledOpacity, isOneDrawing: fadesInParts)
+            .modifier(DSBoxModifier(box: box, isPressed: isPressed, look: look.isOnContent ? DSPressLook(move: look.move, hasTint: look.hasTint, isUnder: look.isUnder) : look, scales: !look.isOnContent, mark: mark))
             .dsFocusRing(radius: box.radius, squareEdges: box.squareEdges, isFocused: isFocused)
-            .dsDimsWhenDisabled(!box.isGlass)
+            .dsDimsWhenDisabled(!box.isGlass, to: disabledOpacity, isOneDrawing: fadesInParts)
             .dsTouchTarget()
             .focusEffectDisabled()
+    }
+}
+
+private struct DSPressContent: ViewModifier {
+    let look: DSPressLook?
+    let isPressed: Bool
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    func body(content: Content) -> some View {
+        if let look {
+            content.scaleEffect(isPressed ? look.scale ?? 1 : 1).opacity(isPressed ? look.strength ?? 1 : 1)
+                .animation(reducesMotion ? nil : look.move, value: isPressed)
+        } else { content }
     }
 }
 
@@ -59,14 +105,19 @@ public extension CGSize {
     static var dsUnlimited: CGSize { CGSize(width: CGFloat.infinity, height: CGFloat.infinity) }
 }
 
+extension CGSize {
+    func within(_ limit: CGSize) -> CGSize { CGSize(width: min(width, limit.width), height: min(height, limit.height)) }
+}
+
 private struct DSTouchTargetModifier: ViewModifier {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsTouchReach) private var reach
     @Environment(\.dsTouchReachStart) private var startReach
+    @Environment(\.dsTouchLimit) private var limit
 
     func body(content: Content) -> some View {
-        var target = DSTouchTarget(minimum: theme.size.touch, reach: reach)
-        target.startReach = startReach
+        var target = DSTouchTarget(minimum: theme.size.touch, reach: reach.within(limit))
+        target.startReach = startReach.map { min($0, limit.width) }
         return content.contentShape(target)
     }
 }
@@ -88,6 +139,8 @@ public enum DSPreviewState: Sendable { case pressed, focused, committed, pulling
 extension EnvironmentValues {
     @Entry var dsPreviewState: DSPreviewState?
     @Entry var dsTouchReach = CGSize.dsUnlimited
+    /// Set by the host. A container's own `dsTouchGap` does not lift it.
+    @Entry var dsTouchLimit = CGSize.dsUnlimited
     /// Set once a container has dimmed its content, or when it must not be dimmed.
     @Entry var dsSkipsDimming = false
 }
@@ -96,6 +149,10 @@ public extension View {
     /// Shows components inside in a state nobody put them in. For the playground and captures only.
     func dsPreviewState(_ state: DSPreviewState?) -> some View { environment(\.dsPreviewState, state) }
 
+    /// Controls inside take a touch no further than this outside what they draw. It is for a host whose own content lies close to them.
+    /// `.zero` is exactly what is drawn, which may be smaller than the style's `touch`.
+    func dsTouchLimit(_ limit: CGSize) -> some View { environment(\.dsTouchLimit, limit) }
+
     /// The keyboard focus ring around a shape of `radius`. Buttons get it from `dsPressable`; a text
     /// field passes its own `@FocusState`.
     func dsFocusRing(radius: CGFloat, squareEdges: Edge.Set = [], isFocused: Bool) -> some View {
@@ -103,7 +160,7 @@ public extension View {
     }
 
     /// The style's disabled opacity while `isEnabled` is false. Nested components dim only once.
-    func dsDimsWhenDisabled() -> some View { dsDimsWhenDisabled(true) }
+    func dsDimsWhenDisabled() -> some View { dsDimsWhenDisabled(true, to: nil) }
 
     /// Takes no input while `isBusy`, without looking disabled.
     func dsBusy(_ isBusy: Bool) -> some View { modifier(DSBusyModifier(isBusy: isBusy)) }
@@ -111,7 +168,14 @@ public extension View {
 
 extension View {
     /// Faint glass would show the page sharply, so a surface that is glass dims what stands on it and not itself.
-    func dsDimsWhenDisabled(_ isOn: Bool) -> some View { modifier(DSDisabledModifier(isOn: isOn)) }
+    /// `opacity` is for a component with a strength of its own, else it is the style's. `isOneDrawing` is for a part with nothing that shows
+    /// through itself, or that fades part by part: it needs no layer, which would move it by a part of a pixel.
+    func dsDimsWhenDisabled(_ isOn: Bool = true, to opacity: CGFloat? = nil, isOneDrawing: Bool = false) -> some View {
+        modifier(DSDisabledModifier(isOn: isOn, opacity: opacity, isOneDrawing: isOneDrawing))
+    }
+
+    /// `press: system`: the platform's own plain button, which fades what it holds while pressed and when disabled. This is what it holds.
+    func dsInSystemButton(radius: CGFloat) -> some View { modifier(DSInSystemButton(radius: radius)) }
 
     /// One layer, or the parts of a faint view show through each other. Glass in a layer has nothing behind it to show.
     @ViewBuilder func dsLayer(isGlass: Bool) -> some View { if isGlass { self } else { compositingGroup() } }
@@ -128,12 +192,13 @@ private struct DSFocusRingModifier: ViewModifier {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsRingIsInside) private var isInside
+    @Environment(\.dsRingIsTheHosts) private var isTheHosts
 
     func body(content: Content) -> some View {
         content.overlay {
-            if isFocused || previewState == .focused {
+            if isFocused || previewState == .focused, !isTheHosts {
                 let outset = isInside ? 0 : theme.state.focusOffset + theme.state.focusWidth
-                DSBoxShape(radius: radius == 0 ? 0 : radius + outset, squareEdges: squareEdges)
+                DSBoxShape(radius: radius == 0 ? 0 : radius + outset, squareEdges: squareEdges).like(theme)
                     .strokeBorder(theme.component("focusRing").color("color"), lineWidth: theme.state.focusWidth)
                     .padding(-outset)
                     .allowsHitTesting(false)
@@ -143,8 +208,17 @@ private struct DSFocusRingModifier: ViewModifier {
     }
 }
 
+private struct DSInSystemButton: ViewModifier {
+    let radius: CGFloat
+    @Environment(\.isFocused) private var isFocused
+
+    func body(content: Content) -> some View { content.dsFocusRing(radius: radius, isFocused: isFocused).dsTouchTarget().focusEffectDisabled() }
+}
+
 private struct DSDisabledModifier: ViewModifier {
     let isOn: Bool
+    let opacity: CGFloat?
+    let isOneDrawing: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dsSkipsDimming) private var skips
@@ -152,8 +226,8 @@ private struct DSDisabledModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.dsSkipsDimming, skips || isOn && !isEnabled)
-            .dsLayer(isGlass: !isOn)
-            .opacity(!isOn || isEnabled || skips ? 1 : theme.state.disabledOpacity)
+            .dsLayer(isGlass: !isOn || isOneDrawing)
+            .opacity(!isOn || isEnabled || skips ? 1 : opacity.map(Double.init) ?? theme.state.disabledOpacity)
     }
 }
 

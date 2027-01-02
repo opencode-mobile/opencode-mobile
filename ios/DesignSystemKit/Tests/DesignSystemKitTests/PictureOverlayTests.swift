@@ -46,7 +46,7 @@ struct PictureOverlayTests {
     }
 
     @Test func wordsUnderThePictureMakeItTaller() throws {
-        let long = "The long way round the lighthouse and home by the old canal, with a stop at the mill and another one at the bakery"
+        let long = "The long way round the lighthouse and home by the old canal, with a stop at the mill, another one at the bakery and a last one where the ferry used to land"
         #expect(try overlay(DSPictureOverlay(title: "The hut") { hills }).height == 200)
         #expect(try overlay(DSPictureOverlay(title: long) { hills }).height > 200)
         // In the page's own colours, which are dark words in light mode.

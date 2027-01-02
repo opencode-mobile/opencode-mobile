@@ -129,7 +129,7 @@
     return looks.length ? [{ title: "look", items: [...usual.values(), ...looks.flatMap(([look, values]) => shows(values).map((props) => item(look, props)))] }] : [];
   }
   function settingsTable(ctx, id) {
-    const rows = looksRow(ctx, id).concat(Object.entries(resolveSettings(ctx.style, id)).map(([key, s]) => [code(key), `<b>${esc(s.value)}</b>`, tokenValue(ctx, s), esc(s.from), esc(accepts(s)) + (s.spec.note ? `<br>${esc(s.spec.note)}` : "") + (refusal(ctx, id, key) ? `<small class="lib-refused" data-tool-text="caption">${REFUSED}</small>` : "")]));
+    const rows = looksRow(ctx, id).concat(Object.entries(resolveSettings(ctx.style, id)).map(([key, s]) => [code(key), `<b>${esc(s.value)}</b>`, typeof ctx.style.between?.[id]?.[key] === "number" ? `${ctx.style.between[id][key]}, between two steps` : tokenValue(ctx, s), esc(s.from), esc(accepts(s)) + (s.spec.note ? `<br>${esc(s.spec.note)}` : "") + (refusal(ctx, id, key) ? `<small class="lib-refused" data-tool-text="caption">${REFUSED}</small>` : "")]));
     const renderer = rendererKey(ctx.style, id);
     if (renderer) rows.push([code("renderer"), `<b>${esc(renderer)}</b>`, "", "style", renderers.has(renderer) ? "custom drawing" : "not on the web yet, default drawing used"]);
     return rows.length ? table(["Setting", "Value", "Resolves to", "From", "Accepts"], rows) : "<p>This component reads no settings of its own.</p>";

@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { GLYPHS } from "../../design-system/contrast.mjs";
+import { GLYPHS, HELD_WHERE_SET } from "../../design-system/contrast.mjs";
 import { scripts, sheets } from "./sources.mjs";
 import { specScript } from "./spec.mjs";
 
@@ -20,6 +20,20 @@ const skip = !chrome || !puppeteer ? "no Chrome or no puppeteer-core here" : fal
 
 /** A mouse, whatever the machine has: one without any, such as CI, says `hover: none`. Blink's HoverType 2 is hover, PointerType 4 is fine. */
 const MOUSE = "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4";
+/** README, "Accepted exceptions": what is too faint and not in a colour that is accepted as ink in that theme and mode. A drawing stands on more grounds than `check` names, so the colour is what counts. */
+const [ACCEPTS, RECORDS] = Object.entries(JSON.parse(readFileSync(join(root, "shared/design-system/accepted.json"), "utf8")))[0], { themes: THEMES } = JSON.parse(readFileSync(join(root, `shared/design-system/styles/${ACCEPTS}.json`), "utf8"));
+/** The gallery shows every value of a setting in every style. A faint one in a style that does not set it is only an example: `check` holds these settings in each style that does. */
+const example = (line) => { const [, id, component, key] = line.match(/^(\S+) \S+ \S+ (\w+), (\w+) (?:textSubtle|textFaint|glyphFaint): /) ?? []; return id !== undefined && HELD_WHERE_SET.includes(`${component}.${key}`); };
+const unaccepted = (found) => found.filter((line) => {
+  if (example(line)) return false;
+  const [id, theme, mode] = line.split(" "), ink = line.match(/ (?:in )?(#[0-9a-f]{6})(?= on #|$)/)?.[1], colors = THEMES.find((t) => t.id === theme)?.[mode];
+  return id !== ACCEPTS || !RECORDS.some(({ pair, at }) => { const role = pair.split(" on ")[0].split(" ").at(-1); return at[`${theme} ${mode}`] && (colors[role] ?? { dangerText: colors.danger }[role])?.toLowerCase() === ink; });
+});
+/** In the page: gives one style sizes or movements of its own, over those in its file. */
+const say = (page, id, part, values) => page.evaluate((id, part, values) => {
+  const style = window.DSLibrary.styles.find((x) => x.id === id);
+  for (const [component, own] of Object.entries(values)) style[part] = { ...style[part], [component]: { ...style[part]?.[component], ...own } };
+}, id, part, values);
 /** Runs `work` in a page that has the library and nothing drawn yet. */
 async function inPage(work) {
   const browser = await puppeteer.launch({ headless: "new", executablePath: chrome, args: [MOUSE, ...(process.env.CI ? ["--no-sandbox"] : [])] });
@@ -86,6 +100,7 @@ function unseen(styleId, themeId, mode, least) {
     for (const { title, items } of def.extra ?? []) for (const { label, make, props = make?.(ctx), settings } of items) draw(`${title}, ${label}`, props, settings);
     for (const [name] of looksOf(ctx.style, c.id)) for (const props of [{}, ...Object.entries(c.variants).flatMap(([axis, values]) => values.map((value) => ({ ...def.axes?.[axis], [axis]: value })))]) draw(`look ${name} ${JSON.stringify(props)}`, { ...props, look: name });
     for (const row of def.settings ?? []) {
+      if (row.props?.state === "disabled") continue; // As above: what is disabled is held to nothing.
       const { spec } = resolveSettings(ctx.style, c.id)[row.key] ?? {};
       if (spec?.options) for (const value of row.values ?? spec.options) draw(`${row.key} ${value}`, row.make?.(ctx) ?? row.props ?? {}, { ...row.with, [row.key]: value });
     }
@@ -103,7 +118,7 @@ test("every glyph and word that is drawn can be told from what is behind it", { 
       assert.ok(seen.onPictures > 0, `${style} ${theme} ${mode}: something on a picture was measured`);
       found.push(...seen.found);
     }
-    assert.deepEqual(found, []);
+    assert.deepEqual(unaccepted(found), []);
   });
 });
 
@@ -119,6 +134,22 @@ const drawn = (page, style, id, props, settings, measure) => page.evaluate(async
   const words = (el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect(); };
   try { return new Function("el", "words", "look", `return ${measure}`)(holder.querySelector(`[data-ds="${id}"]`), words, getComputedStyle); } finally { holder.remove(); }
 }, style, id, props, settings, measure);
+
+test("a Split Pane is stacked on a phone in every style, also where a drag may make the second pane narrower", { skip }, async () => {
+  await inPage(async (page) => {
+    const seen = await page.evaluate(() => window.DSLibrary.styles.map(({ id }) => [402, 599, 601].map((width) => {
+      const ctx = window.DSLibrary.createContext({ style: id }), box = document.createElement("div");
+      box.style.cssText = `width:${width}px;height:300px`;
+      box.innerHTML = ctx.scope(ctx.render("splitPane", { primary: "<p>list</p>", secondary: "<p>page</p>" }));
+      document.body.append(box);
+      const el = box.querySelector('[data-ds="splitPane"]');
+      el.style.width = `${width}px`;
+      window.DSLibrary.components.get("splitPane").attach(el);
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => { const stacked = el.hasAttribute("data-stacked"); box.remove(); done(stacked); })));
+    })).reduce(async (all, some) => [...(await all), await Promise.all(some)], []));
+    for (const one of seen) assert.deepEqual(one, [true, true, false]);
+  });
+});
 
 test("what a drawing has to keep to in every style, once its script has run", { skip }, async () => {
   await inPage(async (page) => {
@@ -355,14 +386,14 @@ test("a placeholder can be read on the fill its field has, on every ground and i
           for (const [el, ink] of [...inputs.map((x) => [x, getComputedStyle(x, "::placeholder").color]), ...words.map((x) => [x, getComputedStyle(x).color])]) {
             drawn++;
             const reads = ratio(ink, under(el));
-            if (reads < 4.5) faint.push([style.id, theme.id, mode, name, "on", ground, reads.toFixed(2)].join(" "));
+            if (reads < 4.5) faint.push([style.id, theme.id, mode, name, "on", ground, reads.toFixed(2), "in", hex(over(rgba(ink), under(el)))].join(" "));
           }
           if (!inputs.length && !words.length) faint.push(name + " shows no placeholder");
         }
       }
       holder.remove();
       return { faint: [...new Set(faint)], drawn };`));
-    assert.deepEqual(seen.faint, []);
+    assert.deepEqual(unaccepted(seen.faint), []);
     assert.ok(seen.drawn > 1000, `${seen.drawn} placeholders were measured`);
   });
 });
@@ -381,13 +412,13 @@ test("the ink of a calendar can be read: today, chosen or not, in a range, and t
           const cell = holder.querySelector(".ds-date-day[aria-current]"), shape = cell.firstElementChild, css = getComputedStyle(shape), band = getComputedStyle(cell, "::after"), said = [style.id, theme.id, mode, color, today, name, rangeFill, ground].join(" ");
           if ("chosen" in cell.dataset !== (name === "chosen") || (cell.dataset.range === "in") !== (name === "in a range")) { faint.push(said + ": not drawn so"); continue; }
           const beside = cell.dataset.range ? over(rgba(band.backgroundColor), under(cell)) : under(cell), ground2 = over(rgba(css.backgroundColor), beside);
-          if (ratio(css.color, ground2) < 4.5) faint.push(said + ": the number is " + ratio(css.color, ground2).toFixed(2));
-          if (parseFloat(css.borderTopWidth) && ratio(css.borderTopColor, beside) < 3) faint.push(said + ": the line is " + ratio(css.borderTopColor, beside).toFixed(2));
+          if (ratio(css.color, ground2) < 4.5) faint.push(said + ": the number is " + ratio(css.color, ground2).toFixed(2) + " in " + hex(over(rgba(css.color), ground2)));
+          if (parseFloat(css.borderTopWidth) && ratio(css.borderTopColor, beside) < 3) faint.push(said + ": the line is " + ratio(css.borderTopColor, beside).toFixed(2) + " in " + hex(over(rgba(css.borderTopColor), beside)));
         }
       }
       holder.remove();
       return [...new Set(faint)];`));
-    assert.deepEqual(faint, []);
+    assert.deepEqual(unaccepted(faint), []);
   });
 });
 
@@ -708,5 +739,853 @@ test("on glass a press and what lies in it never pass the strongest wash togethe
       for (const id of ["neutral", "selected"]) assert.ok(most(id) <= 0.1215, `${name}, ${id}: ${most(id).toFixed(4)}`);
       assert.deepEqual(await page.evaluate(() => window.sums()), rest, `${name}: as before`);
     }
+  });
+});
+
+test("what moves takes the style's own time, and with reduced motion nothing does", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.evaluate(pressTools);
+    /** The time of every transition a component has at rest and pressed, by property. The parts a script makes are named by hand. */
+    const times = (style) => page.evaluate((id) => {
+      const ctx = window.DSLibrary.createContext({ style: id }), found = {};
+      for (const part of ["segmentedControl", "pageIndicator", "progressBar", "progressRing", "treeRow", "actionTile", "selectableCard", "button", "iconButton", "fab", "listItem", "swipeActions"]) for (const state of ["default", "pressed"]) {
+        window.put(ctx.scope(ctx.render(part, { state }) + (part === "segmentedControl" ? `<div class="ds-segmentedControl" data-set-thumb-motion="slide"><i class="ds-segment-thumb"></i></div>` : "")));
+        for (const el of document.querySelectorAll("#at *")) {
+          const css = getComputedStyle(el), long = css.transitionDuration.split(", ");
+          css.transitionProperty.split(", ").forEach((property, i) => { const ms = parseFloat(long[i % long.length]) * 1000; if (ms) found[`${part} ${state} ${property}`] = Math.round(ms); });
+        }
+      }
+      return found;
+    }, style);
+    await say(page, "opencode", "moves", { segmentedControl: { thumb: { ms: 180, curve: "out" } }, pageIndicator: { mark: { ms: 200, curve: "inOut" } }, progressBar: { fill: { ms: 250, curve: "out" } }, actionTile: { press: { spring: 260, damping: 0.62 } } });
+    const own = await times("opencode"), other = await times("linear");
+    assert.equal(own["segmentedControl default left"], 180);
+    assert.equal(own["pageIndicator default width"], 200);
+    assert.equal(own["progressBar default inline-size"], 250);
+    assert.equal(own["treeRow default rotate"], 200);
+    assert.ok(own["actionTile pressed scale"] > 260, "a spring lasts until it rests");
+    assert.deepEqual(Object.keys({ ...own, ...other }).filter((x) => / pressed --ds-tint-on$/.test(x) && !/segmentedControl|swipeActions/.test(x)), [], "a press has its full colour at once");
+    assert.deepEqual(Object.keys(other).filter((x) => / pressed scale$/.test(x) && !/segmentedControl|swipeActions|pageIndicator|progress/.test(x)), [], "and its size, where the style says nothing");
+    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    for (const style of await page.evaluate(() => window.DSLibrary.styles.map((x) => x.id))) assert.deepEqual(await times(style), {}, style);
+  });
+});
+
+test("a menu runs its item before or after it closes, stands where it is told, and a context menu opens at the pointer", { skip }, async () => {
+  await inPage(async (page) => {
+    const open = (settings, props) => page.evaluate((s, p) => {
+      const ctx = window.DSLibrary.createContext({ style: "linear" }).withSettings("menu", s);
+      document.body.innerHTML = `<div style="padding:200px 90px">${ctx.scope(ctx.render("menu", p))}</div>`;
+      const el = document.querySelector('[data-ds="menu"]'), menu = el.querySelector(".ds-menu-panel"), said = [];
+      window.DSLibrary.components.get("menu").attach(el);
+      menu.showPopover();
+      return new Promise((done) => setTimeout(() => {
+        const [a, m] = [el.querySelector(":scope > .ds-button"), menu].map((x) => x.getBoundingClientRect());
+        menu.addEventListener("ds-run", () => said.push(menu.matches(":popover-open") ? "open" : "closed"));
+        menu.querySelector(".ds-menu-item").click();
+        done({ said, start: Math.round(m.left - a.left), end: Math.round(m.right - a.right), under: Math.round(m.top - a.bottom), over: Math.round(a.top - m.bottom), before: Math.round(a.left - m.right), tops: Math.round(m.top - a.top) });
+      }, 60));
+    }, settings, props);
+    const below = await open({}, {}), first = await open({ runs: "beforeClose" }, { placement: "belowEnd" }), above = await open({}, { placement: "above" });
+    assert.deepEqual([below.said, first.said], [["closed"], ["open"]]);
+    assert.deepEqual([below.start, below.under], [0, 4]);
+    assert.ok(first.under === 4 && above.over === 4 && above.start === 0, JSON.stringify([first, above]));
+    const at = await page.evaluate(() => {
+      const ctx = window.DSLibrary.createContext({ style: "linear" });
+      document.body.innerHTML = `<div style="padding:200px 20px">${ctx.scope(ctx.render("contextMenu", { at: "pointer" }))}</div>`;
+      const el = document.querySelector('[data-ds="contextMenu"]');
+      window.DSLibrary.components.get("contextMenu").attach(el);
+      const r = el.querySelector("button").getBoundingClientRect();
+      return { x: Math.round(r.left + 40), y: Math.round(r.top + 10) };
+    });
+    await page.mouse.click(at.x, at.y, { button: "right" });
+    await new Promise((r) => setTimeout(r, 80));
+    const corner = await page.evaluate(() => { const r = document.querySelector(".ds-menu-panel:popover-open").getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top) }; });
+    assert.deepEqual(corner, at);
+  });
+});
+
+test("a Card's line takes no room over or on its edge, and a deep Tree Row moves in as far as the style lets it", { skip }, async () => {
+  await inPage(async (page) => {
+    const [cards, rows] = await page.evaluate(() => {
+      const draw = (id, settings, props, part) => {
+        const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings(id === "statTile" ? "card" : id, settings);
+        document.body.innerHTML = `<div style="width:320px">${ctx.scope(ctx.render(id, props))}</div>`;
+        const el = document.querySelector(`[data-ds="${id}"]`), box = el.getBoundingClientRect(), at = el.querySelector(part).getBoundingClientRect(), line = getComputedStyle(el, "::after");
+        return [at.left - box.left, box.height, line.content === "none" ? null : parseFloat(line.left)];
+      };
+      const places = ["beside", "over", "edge"];
+      return [["card", "statTile"].map((id) => places.map((strokePlace) => draw(id, { strokePlace, stroke: "thick" }, {}, id === "card" ? ".ds-card-body" : ".ds-statTile-label"))),
+        ["share", "none"].map((indentLimit) => draw("treeRow", { indentLimit }, { title: "Mill", depth: 14 }, ".ds-tree-title")[0])];
+    });
+    for (const [beside, over, edge] of cards) {
+      assert.deepEqual([beside[0] - over[0], beside[1] - over[1]], [2, 4]);
+      assert.deepEqual([over[0], over[1]], [edge[0], edge[1]]);
+      assert.deepEqual([beside[2], over[2], edge[2]], [null, 0, -1]);
+    }
+    assert.ok(rows[1] - rows[0] > 90, `${rows}`);
+  });
+});
+
+test("a Split Pane follows the finger and closes when it lifts, at a tap and by key, and leaves no handle where the style says so", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.setViewport({ width: 1000, height: 500 });
+    await say(page, "opencode", "between", { splitPane: { most: 480, leastSecond: 0, closeAt: 220 } });
+    const ITS = { grab: "handle", tap: "toggles" };
+    const put = (style, settings, props) => page.evaluate((id, s, p) => {
+      const ctx = window.DSLibrary.createContext({ style: id }).withSettings("splitPane", s);
+      document.body.innerHTML = `<div style="position:fixed;inset:0">${ctx.scope(`<div style="height:400px">${ctx.render("splitPane", { primary: "<div>list</div>", secondary: "<button>open</button>", hint: "Drag", ...p })}</div>`)}</div>`;
+      const el = document.querySelector(".ds-splitPane");
+      window.told = [];
+      el.addEventListener("ds-pane", (e) => window.told.push([e.detail.width, e.detail.collapsed]));
+      window.DSLibrary.components.get("splitPane").attach(el);
+    }, style, settings, props);
+    const read = () => page.evaluate(() => {
+      const el = document.querySelector(".ds-splitPane"), [first, divider, second] = [...el.children].map((x) => x.getBoundingClientRect());
+      const grip = el.querySelector(".ds-splitPane-divider > i").getBoundingClientRect();
+      return { left: Math.round(el.getBoundingClientRect().left), width: Math.round(first.width), first: Math.round(first.right - el.getBoundingClientRect().left), line: Math.round(divider.width), second: Math.round(second.left - el.getBoundingClientRect().left), closed: el.hasAttribute("data-closed"), x: grip.left + grip.width / 2, y: grip.top + grip.height / 2, told: window.told, focus: document.activeElement.textContent, inner: Math.round(el.children[0].firstElementChild.getBoundingClientRect().width) };
+    });
+    const rest = () => new Promise((r) => setTimeout(r, 450));
+    for (const closing of ["slide", "cover"]) {
+      const drag = async (by, up = true) => { const { x, y } = await read(); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + by, y, { steps: 4 }); if (up) { await page.mouse.up(); await rest(); } };
+      await put("opencode", { ...ITS, closing }, {});
+      assert.equal((await read()).first, 360, closing);
+      await drag(60);
+      assert.deepEqual((await read()).told, [[420, false]], closing);
+      await drag(400);
+      assert.equal((await read()).first, 480, `${closing}: no wider than its most`);
+      await drag(-240, false);
+      const held = await read();
+      assert.deepEqual([held.first, held.closed, held.inner], [240, false, 280], `${closing}: cut and not squeezed`);
+      await page.mouse.up();
+      await rest();
+      assert.equal((await read()).first, 280, `${closing}: over closeAt it goes to its least`);
+      await drag(-100);
+      const shut = await read();
+      assert.deepEqual([shut.closed, shut.line, shut.second], [true, 0, 0], closing);
+    }
+    await put("opencode", ITS, { width: 300 });
+    const { x, y } = await read();
+    await page.mouse.click(x, y);
+    await rest();
+    assert.deepEqual([(await read()).closed, (await read()).told], [true, [[300, true]]], "a tap closes it");
+    await put("opencode", ITS, {});
+    await page.focus(".ds-splitPane-divider");
+    await page.keyboard.press("ArrowRight");
+    assert.deepEqual((await read()).told, [[384, false]]);
+    await page.keyboard.press("Enter");
+    await rest();
+    assert.equal((await read()).focus, "open", "focus does not stay on a divider that is gone");
+    await put("linear", {}, {});
+    const other = await read();
+    await page.mouse.click(other.x, 200);
+    assert.equal((await read()).closed, false, "elsewhere a tap closes nothing");
+    await put("opencode", ITS, { collapsed: true });
+    assert.deepEqual([(await read()).closed, (await read()).focus.length > 0], [true, true], "it may start closed, with the focus elsewhere");
+    await put("opencode", ITS, { dividerRoom: 32, locked: true });
+    assert.equal((await read()).line, 32);
+  });
+});
+
+test("a clipped label ends with a whole word, and a Key Value Row shares its room as the style says", { skip }, async () => {
+  await inPage(async (page) => {
+    const read = (inlineOverflow) => page.evaluate((said) => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings("keyValueRow", { inlineOverflow: said });
+      document.body.innerHTML = `<div style="width:320px">${ctx.scope(ctx.render("keyValueRow", { key: "Address of the harbour", value: "https://harbour.example.com/walks/along/the/shore/in/spring" }))}</div>`;
+      const row = document.querySelector(".ds-keyValueRow");
+      window.DSLibrary.components.get("keyValueRow").attach(row);
+      const [r, k, v] = [row, ...row.children].map((x) => x.getBoundingClientRect()), css = getComputedStyle(row);
+      return { key: Math.round(k.width), oneLine: k.height < 30, half: (row.clientWidth - parseFloat(css.columnGap)) / 2, inside: v.right <= r.right + 1 && v.left >= k.right, beside: Math.abs(v.top - k.top) < 4 };
+    }, inlineOverflow);
+    const squeeze = await read("squeeze"), halves = await read("halves");
+    for (const x of [squeeze, halves]) assert.ok(x.inside && x.beside, JSON.stringify(x));
+    assert.ok(squeeze.oneLine && halves.key <= halves.half + 1, JSON.stringify([squeeze, halves]));
+    const tags = await page.evaluate(() => ["ellipsis", "clip"].map((labelCut) => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings("tag", { labelCut });
+      document.body.innerHTML = `<div style="width:90px">${ctx.scope(ctx.render("tag", { size: "small", label: "Waiting for everybody", maxLines: 1 }))}</div>`;
+      const words = document.querySelector(".ds-tag > span"), css = getComputedStyle(words);
+      return [words.clientHeight <= parseFloat(css.lineHeight) + 1, css.whiteSpace, css.textOverflow];
+    }));
+    assert.deepEqual(tags, [[true, "nowrap", "ellipsis"], [true, "normal", "clip"]]);
+  });
+});
+
+test("the tint of an Inline Notice is laid over the page, or lets its place through", { skip }, async () => {
+  await inPage(async (page) => {
+    const [opaque, open] = await page.evaluate(() => ["opaque", "seeThrough"].map((ground) => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings("inlineNotice", { fill: "tint", ground });
+      document.body.innerHTML = ctx.scope(ctx.render("inlineNotice", { tone: "danger", title: "Late" }));
+      const css = getComputedStyle(document.querySelector(".ds-inlineNotice"));
+      return { alpha: /\/ 0?\.\d+\)|rgba\(.*0?\.\d+\)/.test(css.backgroundColor), layer: css.backgroundImage !== "none" };
+    }));
+    assert.deepEqual([opaque, open], [{ alpha: false, layer: true }, { alpha: true, layer: false }]);
+  });
+});
+
+test("the action of an Inline Notice stays beside the words where the style says so", { skip }, async () => {
+  await inPage(async (page) => {
+    const read = (actionOverflow) => page.evaluate((said) => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings("inlineNotice", { actionPlace: "end", actionOverflow: said });
+      document.body.innerHTML = `<div style="width:260px">${ctx.scope(ctx.render("inlineNotice", { emphasis: "plain", title: "", body: "Thunderstorms-are-likely today", action: "button", actionLabel: "Weather and tide tables" }))}</div>`;
+      const [notice, words, action] = [".ds-inlineNotice", ".ds-inlineNotice-text", ".ds-inlineNotice-button"].map((x) => document.querySelector(x).getBoundingClientRect());
+      return { beside: action.left >= words.right && action.top < words.bottom, inside: action.right <= notice.right + 1, action: Math.round(action.width), row: Math.round(notice.width) };
+    }, actionOverflow);
+    const under = await read("under"), squeeze = await read("squeeze"), halves = await read("halves");
+    assert.deepEqual([under.beside, squeeze.beside, halves.beside], [false, true, true], JSON.stringify([under, squeeze, halves]));
+    assert.ok(squeeze.inside && halves.inside && squeeze.action > halves.action && halves.action <= (halves.row - 12) / 2 + 1, JSON.stringify([squeeze, halves]));
+  });
+});
+
+test("`trackCut: all` cuts the shadow of a segment at the track, not its focus ring, and the segments still stack", { skip }, async () => {
+  await inPage(async (page) => {
+    const draw = (settings, props = {}) => page.evaluate((s, p) => {
+      const ctx = window.DSLibrary.createContext({ style: "linear" }).withSettings("segmentedControl", { track: "sunken", indicator: "raised", ...s });
+      document.body.innerHTML = ctx.scope(`<div style="width:240px">${ctx.render("segmentedControl", { width: "fill", ...p })}</div>`);
+      const el = document.querySelector('[data-ds="segmentedControl"]');
+      window.DSLibrary.components.get("segmentedControl").attach(el);
+      return new Promise((done) => setTimeout(() => done([getComputedStyle(el).overflowX, el.hasAttribute("data-stacked")]), 60));
+    }, settings, props);
+    const long = { segments: ["Everything", "Unanswered", "Finished"].map((label) => ({ label: label.repeat(2) })) };
+    assert.deepEqual(await draw({}), ["visible", false]);
+    assert.deepEqual(await draw({ trackCut: "all", track: "none" }), ["visible", false]);
+    assert.deepEqual(await draw({ trackCut: "all" }, long), ["clip", true]);
+    assert.deepEqual(await draw({ trackCut: "all" }), ["clip", false]);
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('[data-ds="segmentedControl"]')).overflowX), "visible");
+  });
+});
+
+/** Overlays that work, for the tests on what closes them. `html` is source that makes HTML from `ctx`; every component in it is attached, inside out. */
+const overlays = (page) => {
+  const rest = () => new Promise((done) => setTimeout(done, 80)); // Long enough with reduced motion, which the tests ask for.
+  const middle = (selector) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, selector);
+  return {
+    put: async (style, html) => {
+      await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+      await page.evaluate((id, make) => {
+      const l = window.DSLibrary, ctx = l.createContext({ style: id });
+      document.querySelectorAll("dialog[open]").forEach((x) => x.close());
+      document.body.innerHTML = ctx.scope(`<div style="padding:260px 60px 0"><button id="before">Before</button>${new Function("ctx", `return ${make}`)(ctx)}<button id="after">After</button></div>`);
+      window.taps = 0;
+      document.querySelector("#before").addEventListener("click", () => { window.taps += 1; });
+      document.querySelectorAll("[data-ds]").forEach((el) => l.components.get(el.dataset.ds)?.attach?.(el));
+      }, style, html);
+    },
+    click: async (selector, button = "left") => { await page.mouse.click(...await middle(selector), { button }); await rest(); },
+    tap: async (x, y) => { await page.mouse.click(x, y); await rest(); },
+    press: async (key, shift) => { if (shift) await page.keyboard.down("Shift"); await page.keyboard.press(key); if (shift) await page.keyboard.up("Shift"); },
+    rest,
+    /** What is open, the lowest first, then what has focus: `in` the overlay it is in, or `at` the component whose opener it is. */
+    now: () => page.evaluate(() => {
+      const id = (x) => x.closest("[data-ds]:not(.ds-button, .ds-iconButton, .ds-listItem)")?.dataset.ds, at = document.activeElement, on = at.closest("dialog[open], [popover]:popover-open");
+      return [...[...document.querySelectorAll("dialog[open], [popover]:popover-open")].map(id), at === document.body ? "nothing" : on ? `in ${id(on)}` : `at ${id(at) ?? at.id}`].join(" ");
+    }),
+  };
+};
+const OPENS = { contextMenu: ".ds-contextMenu-target button", popover: '[data-ds="popover"] > button' }, opens = (id) => OPENS[id] ?? `[data-ds="${id}"] > .ds-button`;
+
+test("an overlay takes focus, keeps Tab, and gives focus back however it closes", { skip }, async () => {
+  // Whether a tap outside closes it.
+  const ALL = [["bottomSheet", {}, true], ["dialog", { kind: "alert" }, false], ["dialog", { kind: "confirm" }, true], ["dialog", { kind: "destructive" }, false], ["modal", {}, false], ["navigationDrawer", {}, true], ["imageViewer", {}, false], ["menu", {}, true], ["popover", {}, true], ["contextMenu", {}, true]];
+  await inPage(async (page) => {
+    const { put, click, tap, press, rest, now } = overlays(page), found = [];
+    for (const [id, props, closes] of ALL) {
+      const open = async () => { await put("opencode", `ctx.render(${JSON.stringify(id)}, ${JSON.stringify(props)})`); await click(opens(id), id === "contextMenu" ? "right" : "left"); };
+      const is = async (want, when) => { const got = await now(); if (got !== want) found.push(`${id} ${props.kind ?? ""} ${when}: ${got}, not ${want}`); };
+      const inside = `${id} in ${id}`, gone = `at ${id}`;
+      await open();
+      await is(inside, "open");
+      for (const back of [false, true]) for (let i = 0; i < 12; i++) { await press("Tab", back); await is(inside, `${back ? "Shift+" : ""}Tab ${i + 1}`); }
+      await press("Escape");
+      await rest();
+      await is(gone, "Escape");
+      await open();
+      await tap(395, 5);
+      await is(closes ? gone : inside, "a tap outside");
+    }
+    assert.deepEqual(found, []);
+  });
+});
+
+test("Escape and a tap outside close the overlay on top and nothing under it", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, click, tap, press, rest, now } = overlays(page), found = [];
+    for (const under of ["bottomSheet", "modal"]) for (const [over, props] of [["dialog", { kind: "confirm" }], ["menu", {}], ["popover", {}], ["bottomSheet", { title: "On top" }], ["modal", { title: "On top" }]]) {
+      const both = async () => {
+        await put("opencode", `ctx.render("${under}", { content: '<div class="nest">' + ctx.render("${over}", ${JSON.stringify(props)}) + "</div>", actions: [] })`);
+        await click(opens(under));
+        await click(`.nest ${opens(over)}`);
+      };
+      const is = async (want, when) => { const got = await now(); if (got !== want) found.push(`${over} on ${under}, ${when}: ${got}, not ${want}`); };
+      const two = `${under} ${over} in ${over}`, one = `${under} in ${under}`, back = () => page.evaluate((q) => document.activeElement === document.querySelector(q), `.nest ${opens(over)}`);
+      await both();
+      await is(two, "open");
+      for (let i = 0; i < 6; i++) { await press("Tab"); await is(two, `Tab ${i + 1}`); }
+      await press("Escape");
+      await rest();
+      await is(one, "Escape");
+      if (!await back()) found.push(`${over} on ${under}, Escape: focus is not at its opener`);
+      await press("Escape");
+      await rest();
+      await is(`at ${under}`, "Escape twice");
+      await both();
+      await tap(395, 5);
+      await is(over === "modal" ? two : one, "a tap outside");
+      if (over !== "modal" && !await back()) found.push(`${over} on ${under}, a tap outside: focus is not at its opener`);
+      // Its own button closes it alone as well.
+      if (over !== "dialog" && over !== "modal") continue;
+      await both();
+      await click(`.nest .ds-${over}-panel ${over === "dialog" ? ".ds-overlay-actions button" : ".ds-modal-bar button"}`);
+      await is(one, "its own button");
+    }
+    assert.deepEqual(found, []);
+  });
+});
+
+test("the words of a menu are no wider than its style says: a longer name takes a second line, or is cut", { skip }, async () => {
+  await inPage(async (page) => {
+    const words = (width, labelCut) => page.evaluate((width, labelCut) => {
+      const own = window.DSLibrary.styles.find((x) => x.id === "opencode"), { labelWidth, ...rest } = own.between.menu;
+      own.between = { ...own.between, menu: width ? { ...rest, labelWidth: width } : rest };
+      const ctx = window.DSLibrary.createContext({ style: "opencode" });
+      document.body.innerHTML = `<div style="width:402px">${ctx.scope(ctx.withSettings("menu", { labelCut }).render("menu", { state: "open", sections: [[{ label: "Move the whole walk to another weekend", glyph: "calendar" }, { label: "Share", glyph: "share", subtitle: "With everyone who came along on the last one" }]] }))}</div>`;
+      return [...document.querySelectorAll(".ds-menu-item > span:not(.ds-menu-end)")].map((e) => [e.getBoundingClientRect().width, Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))]);
+    }, width, labelCut);
+    const [name, two] = await words(240, "wrap"), [free] = await words(0, "wrap"), [cut] = await words(240, "end");
+    assert.ok(name[0] <= 240 && name[1] === 2 && two[0] <= 240, JSON.stringify([name, two]));
+    assert.ok(free[0] > 240, JSON.stringify(free));
+    assert.ok(cut[0] <= 240 && cut[1] === 1, JSON.stringify(cut));
+  });
+});
+
+test("the tap that closes a menu or a popover does nothing else", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, click, now } = overlays(page);
+    for (const id of ["menu", "popover", "contextMenu"]) {
+      await put("opencode", `ctx.render("${id}", {})`);
+      await click(opens(id), id === "contextMenu" ? "right" : "left");
+      await click("#before");
+      assert.deepEqual([id, await now(), await page.evaluate(() => window.taps)], [id, `at ${id}`, 0]);
+      await click("#before");
+      assert.equal(await page.evaluate(() => window.taps), 1, `${id}: the next tap works`);
+    }
+  });
+});
+
+test("a Snackbar takes no focus, stays at Escape and lies under a sheet that opens later", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, click, press, rest } = overlays(page);
+    await put("opencode", 'ctx.render("snackbar", { trigger: true, action: "button" }) + ctx.render("bottomSheet", {})');
+    const read = () => page.evaluate(() => { const bar = document.querySelector(".ds-snackbar-float"), r = bar.querySelector(".ds-snackbar").getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { open: bar.matches(":popover-open"), top: !!hit?.closest(".ds-snackbar"), focus: !!document.activeElement.closest(".ds-snackbar") }; });
+    await click(".ds-snackbar-live > button");
+    await press("Escape");
+    await rest();
+    assert.deepEqual(await read(), { open: true, top: true, focus: false });
+    await click(opens("bottomSheet"));
+    assert.deepEqual(await read(), { open: true, top: false, focus: false });
+  });
+});
+
+test("a style's focus ring lies inside the control with a line of the ground, and fields keep their own mark", { skip }, async () => {
+  await inPage(async (page) => {
+    const seen = await page.evaluate(() => {
+      const l = window.DSLibrary, out = [];
+      for (const place of ["outside", "inside"]) {
+        const ctx = l.createContext({ style: "linear" }).withSettings("focusRing", { place });
+        document.body.innerHTML = ctx.scope(ctx.render("button", { label: "Go" }) + ctx.render("actionTile", { label: "Go", glyph: "map" }) + ctx.render("textInput", { state: "empty" }));
+        for (const el of document.querySelectorAll("button, input")) { el.focus(); const css = getComputedStyle(el); out.push([place, el.tagName, css.outlineStyle === "none" ? "none" : parseFloat(css.outlineOffset), css.boxShadow.includes("inset")]); }
+      }
+      return out;
+    });
+    const buttons = seen.filter(([, tag]) => tag === "BUTTON"), fields = seen.filter(([, tag]) => tag === "INPUT");
+    for (const [place, , offset, line] of buttons) assert.deepEqual([offset < 0, line], [place === "inside", place === "inside"]);
+    assert.ok(buttons.length >= 4 && fields.length === 2 && fields.every(([, , ring, line]) => ring === "none" && !line));
+  });
+});
+
+test("unitOrder: reading puts a unit left of its number in right-to-left, and nowhere else", { skip }, async () => {
+  await inPage(async (page) => {
+    const sides = await page.evaluate(() => {
+      const l = window.DSLibrary, out = [];
+      for (const dir of ["ltr", "rtl"]) for (const unitOrder of ["written", "reading"]) {
+        const ctx = l.createContext({ style: "linear" }).withSettings("statTile", { unitOrder });
+        document.body.innerHTML = ctx.scope(`<div dir="${dir}">${ctx.render("statTile", { value: "12 m", label: "Up" })}</div>`);
+        const value = document.querySelector(".ds-statTile-value");
+        l.keepNumbers(document.body);
+        const at = (letter) => { const walk = document.createTreeWalker(value, 4); for (let n; (n = walk.nextNode());) { const i = n.data.indexOf(letter); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); return r.getBoundingClientRect().left; } } };
+        out.push([dir, unitOrder, at("1") < at("m")]);
+      }
+      return out;
+    });
+    assert.deepEqual(sides, [["ltr", "written", true], ["ltr", "reading", true], ["rtl", "written", true], ["rtl", "reading", false]]);
+  });
+});
+
+test("a List Item with a number of lines keeps its shape at large text, and one without shows every word", { skip }, async () => {
+  await inPage(async (page) => {
+    const got = await page.evaluate(() => {
+      const l = window.DSLibrary, ctx = l.createContext({ style: "linear" }), out = {};
+      const draw = (scale, props) => {
+        document.body.innerHTML = `<div style="width:340px;--ds-text-scale:${scale}">${ctx.scope(ctx.render("listItem", { lines: "two", trailing: "chevron", title: "Everything the harbour choir sang between spring and autumn", subtitle: "Along the river and back over the old bridge, before the shops open", ...props }))}</div>`;
+        const row = document.querySelector(".ds-listItem"); l.components.get("listItem").attach(row);
+        const count = (part) => { const x = row.querySelector(part); return Math.round(x.clientHeight / parseFloat(getComputedStyle(x).lineHeight)); };
+        const text = row.querySelector(".ds-listItem-text").getBoundingClientRect(), end = row.querySelector(".ds-listItem-trailing").getBoundingClientRect();
+        return [count(".ds-listItem-title"), count(".ds-listItem-clamp"), end.left >= text.right];
+      };
+      out.one = draw(2, { titleMaxLines: 1 }); out.two = draw(2, { titleMaxLines: 2, subtitleMaxLines: 1 }); out.wrap = draw(2, { titleMaxLines: 2, wrap: true });
+      out.all = draw(1, { titleMaxLines: 99, subtitleMaxLines: 99 }).slice(0, 2).every((n) => n > 1);
+      out.usual = draw(1, {}); out.large = draw(2, {}).slice(0, 2).every((n) => n > 2);
+      return out;
+    });
+    assert.deepEqual(got, { one: [1, 1, true], two: [2, 1, true], wrap: [2, 1, true], all: true, usual: [1, 1, true], large: true });
+  });
+});
+
+test("what a caller and a style say of closing: dismissOutside, firstFocus, and a centered Modal", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, click, tap, now } = overlays(page);
+    for (const [html, id, closes] of [['ctx.render("dialog", { kind: "destructive", dismissOutside: true })', "dialog", true], ['ctx.render("dialog", { kind: "confirm", dismissOutside: false })', "dialog", false], ['ctx.render("modal", { kind: "centered" })', "modal", true], ['ctx.render("modal", { kind: "centered", dismissOutside: false })', "modal", false]]) {
+      await put("linear", html);
+      await click(opens(id));
+      assert.equal(await now(), `${id} in ${id}`, html);
+      await tap(395, 5);
+      assert.equal(await now(), closes ? `at ${id}` : `${id} in ${id}`, html);
+    }
+    for (const [how, at] of [["auto", "Cancel"], ["none", "panel"]]) {
+      await put("linear", `ctx.withSettings("dialog", { firstFocus: "${how}" }).render("dialog", { kind: "destructive" })`);
+      await click(opens("dialog"));
+      assert.equal(await page.evaluate(() => (document.activeElement.matches(".ds-dialog-panel") ? "panel" : document.activeElement.textContent.trim())), at);
+    }
+  });
+});
+
+test("a Dialog too tall for the screen keeps its buttons in view, or is cut", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, rest } = overlays(page);
+    const read = async (tooTall, height, title) => {
+      await page.setViewport({ width: 402, height });
+      await put("linear", `ctx.withSettings("dialog", { tooTall: "${tooTall}" }).render("dialog", { kind: "confirm", title: "${title}", body: "${"The trip is not saved yet. ".repeat(40)}" })`);
+      await page.evaluate(() => document.querySelector(".ds-dialog > .ds-button").click()); // It may be under the fold.
+      await rest();
+      return page.evaluate(() => { const p = document.querySelector(".ds-dialog-panel"), a = p.querySelector(".ds-dialog-actions").getBoundingClientRect(), r = p.getBoundingClientRect(); return { rolls: p.getAttribute("data-rolls"), seen: a.top >= r.top && a.bottom <= r.bottom + 1 }; });
+    };
+    assert.deepEqual(await read("scroll", 600, "Leave?"), { rolls: null, seen: true });
+    assert.deepEqual(await read("scroll", 260, "Leave this trip and all of its places without saving any of them now?"), { rolls: "over", seen: true });
+    assert.equal((await read("scroll", 110, "Leave this trip without saving?")).rolls, "");
+    assert.deepEqual(await read("cut", 330, "Leave?"), { rolls: null, seen: false });
+  });
+});
+
+test("Snackbars wait or replace each other, go after their time, and a tap closes one that says so", { skip }, async () => {
+  await inPage(async (page) => {
+    const run = (settings, time) => page.evaluate((s, ms) => {
+      const l = window.DSLibrary, ctx = l.createContext({ style: "linear" }).withSettings("snackbar", s);
+      document.querySelectorAll(".ds-snackbar-float:popover-open").forEach((x) => x.hide());
+      document.body.innerHTML = ctx.scope(`<div style="--ds-snackbar-time:${ms}ms">${ctx.render("snackbar", { trigger: true, message: "One" })}${ctx.render("snackbar", { trigger: true, message: "Two" })}</div>`);
+      document.querySelectorAll('[data-ds="snackbar"]').forEach((el) => l.components.get("snackbar").attach(el));
+      const up = () => [...document.querySelectorAll(".ds-snackbar-float:popover-open .ds-snackbar-message")].map((x) => x.textContent).join(), said = [], heights = [];
+      document.body.addEventListener("ds-height", (e) => heights.push(e.detail > 0));
+      const [one, two] = document.querySelectorAll(".ds-snackbar-live > button"), bars = document.querySelectorAll(".ds-snackbar");
+      one.click(); said.push(up()); two.click(); said.push(up()); bars[0].click(); said.push(up());
+      return new Promise((done) => setTimeout(() => { said.push(up()); done([said, heights]); }, ms * 3 + 200));
+    }, settings, time);
+    assert.deepEqual(await run({}, 150), [["One", "One", "One", ""], [true, false, true, false]]);
+    assert.deepEqual(await run({ queue: "replace" }, 150), [["One", "Two", "Two", ""], [true, false, true, false]]);
+    assert.deepEqual((await run({ tap: "dismiss" }, 150))[0], ["One", "One", "Two", ""]);
+    const held = (hold) => page.evaluate((h) => {
+      const l = window.DSLibrary, ctx = l.createContext({ style: "linear" }).withSettings("snackbar", { hold: h });
+      document.body.innerHTML = ctx.scope(`<div style="--ds-snackbar-time:100ms">${ctx.render("snackbar", { trigger: true, action: "button" })}</div>`);
+      const el = document.querySelector('[data-ds="snackbar"]'), float = document.querySelector(".ds-snackbar-float");
+      l.components.get("snackbar").attach(el);
+      document.querySelector(".ds-snackbar-live > button").click();
+      el.querySelector("button").focus();
+      return new Promise((done) => setTimeout(() => { const still = float.matches(":popover-open"); float.hide(); done(still); }, 300));
+    }, hold);
+    assert.deepEqual([await held("auto"), await held("none")], [true, false]);
+  });
+});
+
+test("a menu grows to the share of the window its style says, six tenths without one, and to less where its side has less room", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, click, press } = overlays(page), many = JSON.stringify([Array.from({ length: 60 }, (_, i) => ({ label: `Item ${i}` }))]);
+    const menu = async (id, share, pad, tallest = "share", kind = "menu") => {
+      await page.evaluate((style, value) => {
+        const own = window.DSLibrary.styles.find((x) => x.id === style), { tallestShare, ...rest } = own.between?.menu ?? {};
+        own.between = { ...own.between, menu: value === null ? rest : { ...rest, tallestShare: value } };
+      }, id, share);
+      await put(id, `ctx.withSettings("${kind}", { tallest: "${tallest}" }).render("${kind}", { state: "closed", sections: ${many} })`);
+      await page.evaluate((top) => { document.querySelector("#before").parentElement.style.paddingTop = `${top}px`; }, pad);
+      // A menu closes when the page scrolls, and a page that got another height may still tell of it.
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      if (kind === "menu") await click(opens("menu")); else await page.evaluate(() => document.querySelector(".ds-menu-panel").showPopover());
+      await page.waitForFunction(() => document.querySelector(".ds-menu-panel:popover-open")?.style.top, { timeout: 30000 });
+      const seen = await page.evaluate((from) => {
+        const items = document.querySelector(".ds-menu-panel:popover-open > .ds-menu-items"), r = items.parentElement.getBoundingClientRect(), b = document.querySelector(from).getBoundingClientRect();
+        return { share: r.height / innerHeight, scrolls: items.scrollHeight > items.clientHeight, inside: r.top >= 0 && r.bottom <= innerHeight, clear: r.top >= b.bottom || r.bottom <= b.top, foot: innerHeight - r.bottom };
+      }, opens(kind));
+      await press("Escape");
+      await page.waitForFunction(() => !document.querySelector(":popover-open"), { timeout: 30000 });
+      return seen;
+    };
+    for (const id of ["opencode", "hex"]) {
+      const usual = await menu(id, null, 0), large = await menu(id, 0.8, 0), low = await menu(id, 0.8, 400);
+      assert.deepEqual([usual.share, large.share].map((x) => +x.toFixed(2)), [0.6, 0.8], id);
+      assert.ok(low.share < 0.55, `${id}: ${low.share} in the middle of the page`);
+      const room = await menu(id, 0.4, 0, "room"), held = await menu(id, null, 0, "share", "contextMenu");
+      assert.ok(Math.abs(room.foot - 4) < 0.6, `${id}: all the room ends ${room.foot} before the edge`);
+      assert.equal(+held.share.toFixed(2), 0.6, `${id}: a Context Menu has Menu's share`);
+      for (const x of [usual, large, low, room, held]) assert.ok(x.scrolls && x.inside && x.clear, `${id}: ${JSON.stringify(x)}`);
+    }
+  });
+});
+
+test("a raised segment is lighter than its track in dark, without a shadow, and its count is as clear as its label", { skip }, async () => {
+  await inPage(async (page) => {
+    for (const thumbMotion of ["none", "slide"]) for (const mode of ["dark", "light"]) {
+      const seen = await page.evaluate((mode, thumbMotion) => {
+        const l = window.DSLibrary, rgba = (value) => { const n = value.match(/[\d.]+/g).map(Number), k = value.startsWith("color(srgb") ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1]; };
+        const over = (t, u) => [0, 1, 2].map((i) => t[i] * t[3] + u[i] * (1 - t[3])).concat(1), hex = (c) => `#${c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, "0")).join("")}`;
+        return l.styles.flatMap((style) => style.themes.map((theme) => {
+          const ctx = l.createContext({ style: style.id, theme: theme.id, mode });
+          if (ctx.settings("segmentedControl").indicator !== "raised") return null;
+          document.body.innerHTML = ctx.scope(ctx.withSettings("segmentedControl", { thumbMotion }).render("segmentedControl", { segments: [{ label: "All", count: 12, unseen: true }, { label: "Mine", count: 3 }] }));
+          const el = document.querySelector(".ds-segmentedControl"), on = el.querySelector(".ds-segment:has(:checked)"), css = (x) => getComputedStyle(x), track = over(rgba(css(el).backgroundColor), rgba(theme[mode].bg ? `rgb(${[1, 3, 5].map((i) => parseInt(theme[mode].bg.slice(i, i + 2), 16))})` : "")), plate = over(rgba(css(on).backgroundColor), track), ink = (x, key) => l.contrast(hex(over(rgba(css(x)[key]), plate)), hex(plate));
+          const sum = (c) => c[0] + c[1] + c[2];
+          return { name: `${style.id} ${theme.id}`, lighter: sum(plate) > sum(track), step: l.contrast(hex(plate), hex(track)), shadow: css(on).boxShadow, count: ink(on.querySelector(".ds-segment-count"), "color"), dot: ink(on.querySelector(".ds-segment-unseen"), "backgroundColor") };
+        }).filter(Boolean));
+      }, mode, thumbMotion);
+      assert.ok(seen.length >= 12, `${seen.length}`);
+      if (mode === "dark") for (const x of seen) assert.ok(x.lighter && x.step >= 1.29 && x.shadow === "none" && x.count >= 4.5 && x.dot >= 3, `${thumbMotion}: ${JSON.stringify(x)}`);
+      else assert.ok(seen.some((x) => x.shadow !== "none"), "light keeps its shadow");
+    }
+  });
+});
+
+test("an Action Row tightens before it breaks, keeps every word whole, and keeps its buttons while its width changes", { skip }, async () => {
+  await inPage(async (page) => {
+    const draw = (id, { settings = {}, halves = "joined", labels = ["Decline", "Once", "Always"], state, dir = "ltr" } = {}) => page.evaluate((id, settings, halves, labels, state, dir) => {
+      const { createContext, components } = window.DSLibrary, ctx = createContext({ style: id, mode: "light" }), split = ctx.withSettings("splitButton", { halves }), row = ctx.withSettings("actionRow", settings);
+      const actions = labels.map((label, i) => (i ? ctx.render("button", { label, emphasis: "secondary", state: state?.[i] }) : `<span class="host">${split.render("splitButton", { label, emphasis: "secondary", menuLabel: "More", state: state?.[0] })}</span>`));
+      document.body.innerHTML = `<div id="room" dir="${dir}" style="width:900px">${ctx.scope(row.render("actionRow", { actions }))}</div>`;
+      for (const el of document.querySelectorAll("[data-ds]")) components.get(el.dataset.ds)?.attach?.(el);
+    }, id, settings, halves, labels, state, dir);
+    const at = async (width) => {
+      await page.evaluate((w) => { document.querySelector("#room").style.width = `${w}px`; }, width);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      return page.evaluate(() => {
+        const row = document.querySelector(".ds-actionRow"), edge = row.getBoundingClientRect(), one = (e) => { const r = e.getBoundingClientRect(); return { x: r.x - edge.x, y: r.y - edge.y, w: r.width, h: r.height }; };
+        const shapes = [...row.querySelectorAll(".host > *, .ds-actionRow > .ds-button")], split = row.querySelector(".ds-splitButton"), words = (e) => { const range = document.createRange(); range.selectNodeContents(e); return range.getBoundingClientRect(); };
+        const mains = [...row.querySelectorAll(".ds-splitButton > :first-child, .ds-actionRow > .ds-button")].map((e) => { const text = [...e.querySelectorAll("span")].at(-1) ?? e, w = words(text), r = e.getBoundingClientRect(); return { side: Math.min(w.left - r.left, r.right - w.right), lines: Math.round(w.height / parseFloat(getComputedStyle(text).lineHeight)) }; });
+        return { room: edge.width, shapes: shapes.map(one), menu: one(split.lastElementChild).w, mains, lines: new Set(shapes.map((e) => Math.round(one(e).y))).size, over: row.scrollWidth - row.clientWidth };
+      });
+    };
+    for (const id of ["opencode", "hex", "wise"]) for (const halves of ["joined", "apart"]) {
+      await draw(id, { halves });
+      const wide = await at(900), name = `${id}, ${halves}`, sum = (x) => x.shapes.reduce((n, s) => n + s.w, 0), gap = wide.shapes[2].x - wide.shapes[1].x - wide.shapes[1].w, need = Math.round(sum(wide) + 2 * gap);
+      assert.ok(wide.lines === 1 && Math.abs(wide.shapes[0].x) < 0.1 && Math.abs(wide.shapes[2].x + wide.shapes[2].w - 900) < 0.1, `${name}: from edge to edge`);
+      const seen = [];
+      let broke;
+      for (let width = need; !broke && width > 100; width -= 1) {
+        const now = await at(width);
+        assert.ok(now.mains.every((x) => x.lines === 1 && x.side > 5) && now.over <= 0, `${name} at ${width}: ${JSON.stringify(now)}`);
+        if (now.lines > 1) broke = now; else seen.push([width, Math.round(need - sum(now) - 2 * gap), Math.round(now.menu)]);
+      }
+      // One line gives up what the steps say and nothing in between: 3 buttons with 2 sides each, and then the second half.
+      const padX = await page.evaluate(() => { const e = document.querySelector(".ds-actionRow > .ds-button"), row = document.querySelector(".ds-actionRow"); row.removeAttribute("data-settled"); const side = parseFloat(getComputedStyle(e).paddingInlineStart); row.setAttribute("data-settled", ""); return side; });
+      const sides = [12, 10].filter((x) => x < padX).map((x) => 6 * (padX - x)), last = sides.at(-1) ?? 0, menu = Math.round(wide.menu), given = [...new Set(seen.map((x) => x[1]))];
+      assert.deepEqual(given, [0, ...sides, ...(menu > 36 ? [last + menu - 36] : [])].map(Math.round), name);
+      assert.equal(seen.at(-1)[2], Math.min(menu, 36), name);
+      for (const [width, less] of seen) assert.ok(need - less <= width, `${name} at ${width}`);
+      // Two lines: the last one is the last action alone, and the line above is full.
+      assert.ok(broke.lines === 2 && Math.abs(broke.shapes[2].w - broke.room) < 0.1 && Math.abs(broke.shapes[1].x + broke.shapes[1].w - broke.room) < 0.1, `${name}: ${JSON.stringify(broke)}`);
+    }
+    // Less than half a pixel short is none: the same look, no word cut and nothing over the edge. A little more is a step.
+    for (const halves of ["joined", "apart"]) {
+      await draw("hex", { halves });
+      const wide = await at(900), need = Math.round(wide.shapes.reduce((n, s) => n + s.w, 2 * (wide.shapes[2].x - wide.shapes[1].x - wide.shapes[1].w))), sum = (x) => x.shapes.reduce((n, s) => n + s.w, 0), half = await page.evaluate(() => Math.min(1, 1 / devicePixelRatio) / 2);
+      const hair = await at(need - half + 0.1), more = await at(need - half - 0.1), last = hair.shapes[2];
+      assert.ok(hair.lines === 1 && sum(wide) - sum(hair) < half && last.x + last.w <= hair.room + 0.05 && hair.mains.every((x) => x.lines === 1), `${halves}: ${JSON.stringify(hair)}`);
+      assert.ok(sum(wide) - sum(more) > 2, `${halves}: ${JSON.stringify(more)}`);
+    }
+    // A short word: the first half of a joined Split Button keeps a touch for as long as the row is one line.
+    await draw("hex", { labels: ["A", "Once", "Always"] });
+    for (let width = 400, seen = 0; ; width -= 1) {
+      const now = await at(width);
+      if (now.lines > 1) { assert.ok(seen > 100, `${seen}`); break; }
+      assert.ok(now.shapes[0].w - now.menu >= 43.9, `${width}: ${JSON.stringify(now)}`);
+      seen += 1;
+    }
+    // Loading keeps every frame, and right to left is the same row mirrored.
+    for (const halves of ["joined", "apart"]) for (const width of [900, 250, 180]) {
+      await draw("opencode", { halves });
+      const usual = await at(width);
+      for (const i of [0, 1, 2]) { await draw("opencode", { halves, state: [0, 1, 2].map((k) => (k === i ? "loading" : "enabled")) }); assert.deepEqual((await at(width)).shapes, usual.shapes, `${halves} ${width}: loading ${i}`); }
+      await draw("opencode", { halves, dir: "rtl" });
+      const mirrored = await at(width);
+      for (const [i, s] of mirrored.shapes.entries()) assert.ok(Math.abs(s.x + s.w + usual.shapes[i].x - usual.room) < 0.1 && Math.abs(s.w - usual.shapes[i].w) < 0.1, `${halves} ${width}: right to left ${i}`);
+    }
+    // `wrap` and `stack`.
+    await draw("opencode");
+    const need = (await at(900)).shapes.reduce((n, s) => n + s.w, 16);
+    await draw("opencode", { settings: { fit: "wrap" } });
+    assert.deepEqual([(await at(need)).lines, (await at(need - 1)).lines], [1, 2]);
+    await draw("opencode", { settings: { overflow: "stack" } });
+    assert.deepEqual([(await at(need - 1)).lines, (await at(180)).lines], [1, 3]);
+    // Too long even alone: between words, and never cut.
+    for (const halves of ["joined", "apart"]) {
+      await draw("opencode", { halves, labels: ["Everything the harbour choir sang between spring and autumn", "Once", "Always"] });
+      const long = await at(260);
+      assert.ok(long.lines === 3 && long.mains[0].lines > 1 && long.mains[0].side >= 9.9 && long.over <= 0, `${halves}: ${JSON.stringify(long)}`);
+      assert.equal(await page.evaluate(() => { const e = document.querySelector(".ds-splitButton > :first-child"); return [e, ...e.querySelectorAll("*")].every((x) => x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).overflow === "visible"); }), true, halves);
+    }
+    // The same elements, focus and open state after a new width, and the narrow half answers in the gap.
+    await draw("opencode");
+    await at(900);
+    await page.evaluate(() => { const e = document.querySelector(".ds-splitButton").lastElementChild; window.was = e; e.focus(); e.click(); });
+    const broken = await at(180);
+    assert.equal(broken.lines > 1 && await page.evaluate(() => window.was.isConnected && document.activeElement === window.was && window.was.getAttribute("aria-expanded") === "true"), true);
+    for (let width = Math.ceil(need); ; width -= 1) if (Math.round((await at(width)).menu) === 36) break;
+    assert.deepEqual(await page.evaluate(() => {
+      const menu = document.querySelector(".ds-splitButton").lastElementChild, next = document.querySelector(".ds-actionRow > .ds-button"), m = menu.getBoundingClientRect(), n = next.getBoundingClientRect(), y = m.top + m.height / 2;
+      return [document.elementFromPoint(m.right + 2, y) === menu, Boolean(document.elementFromPoint(n.left + 2, y).closest(".ds-button") === next)];
+    }), [true, true]);
+  });
+});
+
+test("an Action Row in a Grid takes a column away before a label leaves its button, and its samples show what each setting does", { skip }, async () => {
+  await inPage(async (page) => {
+    const frames = () => page.evaluate(async () => { for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame); });
+    for (const style of ["opencode", "hex"]) {
+      const labels = ["Decline", "Once", "Permanently"], seen = new Set();
+      await page.evaluate((style, labels) => {
+        const { createContext, components } = window.DSLibrary, ctx = createContext({ style, mode: "light" }), row = () => ctx.render("actionRow", { actions: labels.map((label, i) => ctx.render(i ? "button" : "splitButton", { label, menuLabel: "More" })) });
+        document.body.innerHTML = `<div id="room">${ctx.scope(ctx.render("grid", { columns: "two", items: [row(), row()] }))}</div>`;
+        for (const el of document.querySelectorAll("[data-ds]")) components.get(el.dataset.ds)?.attach?.(el);
+      }, style, labels);
+      for (let width = 320; width >= 130; width -= 5) {
+        await page.evaluate((w) => { document.querySelector("#room").style.width = `${w}px`; }, width);
+        await frames();
+        const now = await page.evaluate((labels) => {
+          const past = [...document.querySelectorAll(".ds-actionRow .ds-button, .ds-actionRow .ds-splitButton-main")].map((b) => { const text = [...b.querySelectorAll("span")].find((x) => labels.includes(x.textContent)) ?? b, range = document.createRange(); range.selectNodeContents(text); const r = range.getBoundingClientRect(), e = b.getBoundingClientRect(); return Math.max(e.left - r.left, r.right - e.right); });
+          return { columns: getComputedStyle(document.querySelector(".ds-grid")).gridTemplateColumns.split(" ").length, past: Math.max(...past) };
+        }, labels);
+        seen.add(now.columns);
+        assert.ok(now.past <= 0, `${style} at ${width}: ${JSON.stringify(now)}`);
+      }
+      assert.deepEqual([...seen], [2, 1], style);
+    }
+    // At the width of a phone each value of `fit` and of `overflow` has a drawing of its own, in every style.
+    const same = await page.evaluate(async () => {
+      const { createContext, components, styles } = window.DSLibrary, found = [], { settings } = components.get("actionRow");
+      for (const style of styles) for (const { key, props } of settings.filter((x) => x.key !== "gap")) {
+        const drawn = [];
+        for (const value of { fit: ["tighten", "wrap"], overflow: ["share", "stack"] }[key]) {
+          const ctx = createContext({ style: style.id, mode: "light" }).withSettings("actionRow", { [key]: value });
+          document.body.innerHTML = `<div style="width:288px">${ctx.scope(ctx.render("actionRow", props))}</div>`;
+          components.get("actionRow").attach(document.querySelector(".ds-actionRow"));
+          drawn.push(new Set([...document.querySelectorAll(".ds-actionRow > *")].map((x) => Math.round(x.getBoundingClientRect().top))).size);
+        }
+        if (drawn[0] === drawn[1]) found.push(`${style.id} ${key}: ${drawn[0]} lines`);
+      }
+      return found;
+    });
+    assert.deepEqual(same, []);
+  });
+});
+
+test("the picture of an Inline Notice stands on the middle of its first line, with a title and without one", { skip }, async () => {
+  await inPage(async (page) => {
+    const off = await page.evaluate(() => {
+      const { createContext, styles } = window.DSLibrary, found = [];
+      for (const style of styles) for (const emphasis of ["soft", "solid", "plain"]) for (const title of ["Late", ""]) for (const body of ["The ferry leaves later today.", "The ferry leaves later today, and the last one back may be full by the time it does."]) {
+        const ctx = createContext({ style: style.id, mode: "light" }).withSettings("inlineNotice", { accent: "icon" });
+        document.body.innerHTML = `<div style="width:260px">${ctx.scope(ctx.render("inlineNotice", { emphasis, tone: "danger", title, body, action: "none" }))}</div>`;
+        const notice = document.querySelector(".ds-inlineNotice"), words = notice.querySelector(title ? ".ds-inlineNotice-title" : ".ds-inlineNotice-body"), icon = notice.querySelector(".ds-tone > *").getBoundingClientRect();
+        const line = words.getBoundingClientRect().top + parseFloat(getComputedStyle(words).lineHeight) / 2, away = icon.top + icon.height / 2 - line;
+        const text = notice.querySelector(".ds-inlineNotice-text").getBoundingClientRect(), css = getComputedStyle(notice), grown = notice.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - text.height;
+        if (Math.abs(away) > 0.51 || Math.abs(grown) > 0.51) found.push(`${style.id} ${emphasis} ${title ? "title" : "words"}: ${away.toFixed(2)} off, ${grown.toFixed(2)} taller`);
+      }
+      return [...new Set(found)];
+    });
+    assert.deepEqual(off, []);
+  });
+});
+
+test("a Bottom Sheet grows, shrinks and closes by where and how fast it is let go", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, click, press, rest } = overlays(page), stops = () => page.evaluate(() => { const p = document.querySelector(".ds-bottomSheet-panel"); return p.closest("dialog").open ? p.dataset.stop ?? "low" : "closed"; });
+    const open = async (extra = "") => {
+      await put("opencode", `ctx.withSettings("bottomSheet", { letGo: "near", compactOf: "card" }).render("bottomSheet", { edge: "floating", detent: "half", grows: "full", growLabel: "Expand", shrinkLabel: "Collapse"${extra} })`);
+      await click(opens("bottomSheet"));
+      await rest();
+    };
+    /** Drags the head by `by`, and holds it `still` before letting go. The page is told the time, so a flick is as fast on a busy machine. */
+    const drag = async (by, still) => {
+      const [x, y] = await page.evaluate(() => { const r = document.querySelector(".ds-bottomSheet-head").getBoundingClientRect(); return [r.left + 30, r.top + 20]; });
+      await page.mouse.move(x, y);
+      const pass = (ms) => page.evaluate((more) => { const at = performance.now() + more; performance.now = () => at; }, ms);
+      await page.mouse.down();
+      for (let i = 1; i <= 4; i++) { await pass(10); await page.mouse.move(x, y + (by * i) / 4); }
+      if (still) await pass(still);
+      await page.mouse.up();
+      await page.evaluate(() => { delete performance.now; });
+      await rest();
+      return stops();
+    };
+    await open();
+    assert.equal(await drag(-60, 200), "low", "a little up, slowly");
+    assert.equal(await drag(-300, 200), "full", "most of the way up");
+    assert.equal(await drag(60, 200), "full");
+    assert.equal(await drag(300, 200), "low");
+    assert.equal(await drag(60, 200), "low", "over six tenths of the lowest stop");
+    assert.equal(await drag(300, 200), "closed");
+    await open();
+    assert.equal(await drag(-80), "full", "a flick up");
+    assert.equal(await drag(80), "low", "a flick down goes to the next stop");
+    assert.equal(await drag(80), "closed", "and closes from the lowest");
+    await open();
+    await page.evaluate(() => document.querySelector(".ds-bottomSheet-grow button").focus());
+    await press("Enter");
+    assert.deepEqual([await stops(), await page.evaluate(() => document.activeElement.textContent.trim())], ["full", "Collapse"], "a keyboard does it too");
+    // `compact` rests at half once its content is taller than its most.
+    for (const [lines, half] of [[2, false], [60, true]]) {
+      await put("opencode", `ctx.render("bottomSheet", { edge: "floating", detent: "compact", actions: [], content: "<p>Line</p>".repeat(${lines}) })`);
+      await click(opens("bottomSheet"));
+      await rest();
+      assert.equal(await page.evaluate(() => document.querySelector(".ds-bottomSheet").hasAttribute("data-half")), half);
+    }
+  });
+});
+
+test("with reduced motion a Bottom Sheet fades where it stands, both ways", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put } = overlays(page);
+    await put("linear", 'ctx.render("bottomSheet", {})');
+    const seen = await page.evaluate(async () => {
+      const dialog = document.querySelector("dialog"), panel = dialog.querySelector(".ds-bottomSheet-panel"), after = (ms) => new Promise((done) => setTimeout(done, ms));
+      const middle = () => { const { opacity, translate } = getComputedStyle(panel); return [opacity > 0 && opacity < 1, translate, getComputedStyle(dialog).display !== "none"]; };
+      const jump = () => { for (const a of panel.getAnimations()) { a.pause(); a.currentTime = 100; } };
+      document.querySelector(".ds-bottomSheet > .ds-button").click(); await after(20); jump();
+      const come = middle(); for (const a of panel.getAnimations()) a.finish();
+      await after(20); dialog.close(); await after(20); jump();
+      return [come, middle()];
+    });
+    assert.deepEqual(seen, [[true, "none", true], [true, "none", true]]);
+  });
+});
+
+test("a field says what it takes, and a Text Area keeps to its lines", { skip }, async () => {
+  await inPage(async (page) => {
+    const got = await page.evaluate(() => {
+      const l = window.DSLibrary, ctx = l.createContext({ style: "linear" }), draw = (html) => { document.body.innerHTML = ctx.scope(html); return document.querySelector("input, textarea"); };
+      const field = (props) => { const x = draw(ctx.render("textInput", props)); return ["type", "autocapitalize", "autocomplete", "enterkeyhint", "maxlength"].map((k) => x.getAttribute(k)); };
+      const lines = (value) => { const x = draw(ctx.render("textArea", { state: "filled", limit: 0, minLines: 2, maxLines: 4, value })); return Math.round(x.offsetHeight / parseFloat(getComputedStyle(x).lineHeight)); };
+      return { plain: field({}), url: field({ kind: "url", submit: "go" }), username: field({ kind: "username", submit: "next", maxLength: 20 }), lines: ["a", "a\nb\nc", "a\nb\nc\nd\ne\nf"].map(lines) };
+    });
+    assert.deepEqual(got, { plain: ["text", null, "off", null, null], url: ["url", "none", "off", "go", null], username: ["text", "none", "username", "next", "20"], lines: [2, 3, 4] });
+  });
+});
+
+test("a busy Search Field has a named Spinner in the clear button's place, and a line on the edge does not move the field", { skip }, async () => {
+  await inPage(async (page) => {
+    const got = await page.evaluate(() => {
+      const l = window.DSLibrary, base = l.createContext({ style: "opencode" }), out = {};
+      const draw = (ctx, props) => { document.body.innerHTML = ctx.scope(ctx.render("searchField", { state: "filled", ...props })); return document.querySelector(".ds-searchField"); };
+      let el = draw(base, {}); const clear = el.querySelector(".ds-field-clear").getBoundingClientRect(), input = el.querySelector("input").offsetWidth;
+      el = draw(base, { busy: true, busyLabel: "Searching" }); const busy = el.querySelector(".ds-field-busy").getBoundingClientRect();
+      out.same = [Math.round(busy.left - clear.left), Math.round(busy.right - clear.right), el.querySelector("input").offsetWidth - input];
+      out.named = el.querySelector("[role=progressbar]").getAttribute("aria-label");
+      out.silent = !!draw(base, { busy: true }).querySelector(".ds-field-busy[aria-hidden]");
+      const size = (strokePlace) => { const x = draw(base.withSettings("searchField", { stroke: "thin", strokePlace }), {}); return [x.offsetWidth, x.offsetHeight, parseFloat(getComputedStyle(x, "::after").insetBlockStart)]; };
+      const [over, edge] = [size("over"), size("edge")]; out.edge = [edge[0] - over[0], edge[1] - over[1], over[2], edge[2] < 0];
+      return out;
+    });
+    assert.deepEqual(got, { same: [0, 0, 0], named: "Searching", silent: true, edge: [0, 0, 0, true] });
+  });
+});
+
+test("the content in the place of a Top Bar's title starts where a title does, and has the height it asks for", { skip }, async () => {
+  const { defaults, cases } = JSON.parse(readFileSync(new URL("../../../shared/design-system/samples/topBar.json", import.meta.url), "utf8"));
+  await inPage(async (page) => {
+    const seen = await page.evaluate((cases) => cases.map(({ width, start, end, least, sides, align, fixed, content, dir }) => {
+      const ctx = window.DSLibrary.createContext({ style: "linear", mode: "light" }).withSettings("topBar", { titleAlign: align, rowHeight: fixed ? "fixed" : "grows" });
+      const mine = `<div id="mine" style="box-sizing:border-box;inline-size:${content.width}px;max-inline-size:100%;block-size:${content.height}px"></div>`;
+      document.body.innerHTML = `<div dir="${dir}">${ctx.scope(ctx.render("topBar", { leading: "none", actions: [], titleContent: mine }))}</div>`;
+      const row = document.querySelector(".ds-topBar-row"), box = row.querySelector(".ds-topBar-content"), [a, b] = row.querySelectorAll(".ds-topBar-side");
+      Object.assign(row.style, { inlineSize: `${width}px`, minBlockSize: `${least}px` });
+      box.style.padding = "0";
+      for (const [side, w] of [[a, start], [b, end]]) { side.style.margin = "0"; if (w) side.innerHTML = `<i style="display:block;inline-size:${w}px;block-size:${sides}px"></i>`; }
+      const r = row.getBoundingClientRect(), m = document.querySelector("#mine").getBoundingClientRect(), x = dir === "rtl" ? r.right - m.right : m.left - r.left;
+      document.querySelector("#mine").style.inlineSize = "2000px";
+      return { x, width: m.width, height: m.height, room: document.querySelector("#mine").getBoundingClientRect().width, row: r.height, middle: m.top + m.height / 2 - r.top - r.height / 2 };
+    }), ["ltr", "rtl"].flatMap((dir) => cases.map((c) => ({ ...defaults, ...c, dir }))));
+    [...cases, ...cases].forEach((c, i) => assert.deepEqual(seen[i], { x: c.x, width: Math.min(c.content.width, c.room), height: c.content.height, room: c.room, row: c.row, middle: 0 }, `${c.name} ${i < cases.length ? "ltr" : "rtl"}`));
+    // In every style, with and without a button before it.
+    const off = await page.evaluate(() => {
+      const l = window.DSLibrary, off = [];
+      for (const { id } of l.styles) for (const leading of ["none", "back"]) for (const dir of ["ltr", "rtl"]) {
+        const ctx = l.createContext({ style: id, mode: "light" }), at = (props) => {
+          document.body.innerHTML = `<div dir="${dir}" style="width:390px">${ctx.scope(ctx.render("topBar", { leading, actions: [], title: "Trip", ...props }))}</div>`;
+          const text = document.querySelector(".ds-topBar-small > *"), range = document.createRange(); range.selectNodeContents(text);
+          const r = range.getBoundingClientRect(), bar = document.querySelector(".ds-topBar").getBoundingClientRect();
+          return [dir === "rtl" ? r.right : r.left, bar.height];
+        };
+        const title = at({}), mine = at({ titleContent: ctx.render("text", { role: ctx.settings("topBar").titleText, text: "Trip" }) });
+        if (title.some((x, i) => Math.abs(x - mine[i]) > 0.1)) off.push(`${id} ${leading} ${dir}: ${title} against ${mine}`);
+      }
+      return off;
+    });
+    assert.deepEqual(off, []);
+  });
+});
+
+test("the mark of a Top Bar's title turns while what it opens is open, and at once with less motion", { skip }, async () => {
+  await inPage(async (page) => {
+    const mark = (titleOpen) => page.evaluate((open) => {
+      const l = window.DSLibrary, style = l.styles.find((x) => x.id === "opencode"), ctx = l.createContext({ style: "opencode", mode: "light" });
+      document.body.innerHTML = ctx.scope(ctx.render("topBar", { title: "Trip", titleAction: true, titleOpen: open }));
+      const s = getComputedStyle(document.querySelector(".ds-topBar-titleAction > .ds-glyph"));
+      return { rotate: s.rotate, time: parseFloat(s.transitionDuration) * 1000, standard: style.motion.standard };
+    }, titleOpen);
+    const open = await mark(true), closed = await mark(false);
+    assert.deepEqual([open.rotate, closed.rotate], ["180deg", "none"]);
+    assert.equal(open.time, open.standard);
+    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    assert.equal((await mark(true)).time, 0);
+    await page.emulateMediaFeatures([]);
+  });
+});
+
+test("the fill on the glass of a Surface is as strong as its look says, and as `Glass` says without a word", { skip }, async () => {
+  await inPage(async (page) => {
+    const alpha = (glassGround) => page.evaluate((strength) => {
+      const l = window.DSLibrary, style = l.styles.find((x) => x.id === "opencode"), kept = style.between;
+      const { glassGround: _, ...dock } = kept.surface["opencode.dock"];
+      style.between = { ...kept, surface: { ...kept.surface, "opencode.dock": strength === null ? dock : { ...dock, glassGround: strength } } };
+      const ctx = l.createContext({ style: "opencode", mode: "light" }).withSettings("surface", { material: "glass" });
+      document.body.innerHTML = ctx.scope(ctx.render("surface", { level: "raised", look: "opencode.dock", content: "x" }));
+      style.between = kept;
+      const el = document.querySelector(".ds-surface"), color = getComputedStyle(el).backgroundColor;
+      return [el.classList.contains("ds-glass"), +(color === "rgba(0, 0, 0, 0)" ? 0 : color.match(/\/ ([\d.]+)\)|rgba\(.*, ([\d.]+)\)/)?.slice(1).find(Boolean) ?? 1)];
+    }, glassGround);
+    assert.deepEqual([await alpha(0), await alpha(0.5), await alpha(null)], [[true, 0], [true, 0.5], [true, 0.84]]);
+  });
+});
+
+test("the dots of a Slider are the border of their theme, and only Signal has colours of its own for them", { skip }, async () => {
+  await inPage(async (page) => {
+    const found = await page.evaluate(() => {
+      const l = window.DSLibrary, out = [];
+      for (const { id: theme } of l.styles.find((x) => x.id === "opencode").themes) for (const mode of ["light", "dark"]) {
+        const ctx = l.createContext({ style: "opencode", theme, mode });
+        document.body.innerHTML = ctx.scope(`${ctx.render("slider", { kind: "stepped" })}<b style="color: var(--ds-color-border)"></b>`);
+        const dots = [...document.querySelectorAll(".ds-slider-default > .ds-slider-tick")], colors = (passed) => [...new Set(dots.filter((x) => x.hasAttribute("data-passed") === passed).map((x) => getComputedStyle(x).backgroundColor))];
+        out.push([theme, mode, getComputedStyle(document.querySelector("b")).color, colors(true), colors(false)]);
+      }
+      return out;
+    });
+    assert.equal(found.length, 10);
+    const black = "rgb(0, 0, 0)", signal = { light: [[black], ["rgb(255, 255, 255)"]], dark: [[black], [black]] };
+    for (const [theme, mode, border, passed, ahead] of found) assert.deepEqual([passed, ahead], theme === "signal" ? signal[mode] : [[border], [border]], `${theme} ${mode}`);
   });
 });

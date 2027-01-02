@@ -730,7 +730,7 @@ enum DSReadingOrder {
 
     private struct DSFocusKeeper: ViewModifier {
         let look: [String]
-        @Environment(\.dynamicTypeSize) private var typeSize
+        @DSDrawnTextSize private var typeSize
 
         func body(content: Content) -> some View {
             content

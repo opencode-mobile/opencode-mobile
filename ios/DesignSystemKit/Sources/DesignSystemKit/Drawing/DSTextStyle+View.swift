@@ -7,7 +7,7 @@ import SwiftUI
 
 public extension View {
     /// Draws the text inside in a typography role: font, line height, tracking and upper case, scaled
-    /// with Dynamic Type. Upper-casing uses the environment's locale; pass normal text.
+    /// as the theme host says. Upper-casing uses the environment's locale; pass normal text.
     func dsTextStyle(_ style: DSTextStyle) -> some View { modifier(DSTextStyleModifier(style: style)) }
 }
 
@@ -28,14 +28,14 @@ private struct DSTitleInk: ViewModifier {
 
 private struct DSTextStyleModifier: ViewModifier {
     private let style: DSTextStyle
-    @ScaledMetric private var scaled: CGFloat
+    @DSScaledMetric private var scaled: CGFloat
     @Environment(\.dsTextFit) private var fit
     @Environment(\.dsLargestText) private var largest
     @Environment(\.dsCutLine) private var cut
 
     init(style: DSTextStyle) {
         self.style = style
-        _scaled = ScaledMetric(wrappedValue: style.size, relativeTo: style.reference)
+        _scaled = DSScaledMetric(wrappedValue: style.size, relativeTo: style.reference)
     }
 
     func body(content: Content) -> some View {
@@ -82,7 +82,9 @@ private struct DSLineHeight: ViewModifier {
     @Environment(\.dsWordBox) private var wordBox
 
     func body(content: Content) -> some View {
-        let extra = height - fontSize * (metrics.ascent + metrics.descent)
+        let rest = height - fontSize * (metrics.ascent + metrics.descent)
+        // A role with the font's own height comes to 0, give or take a rounding, which could still move a text that lies between two pixels.
+        let extra = abs(rest) < 0.001 ? 0 : rest
         if extra >= 0 {
             // The system's exact line height puts all the extra room under the letters.
             boxed(content).dsNaturalLines().lineSpacing(extra).padding(.vertical, extra / 2)
@@ -196,7 +198,8 @@ extension DSTextStyle {
 
     #if canImport(UIKit)
         /// For a UIKit text field, scaled as `dsTextStyle` scales.
-        func uiFont(for textSize: UIContentSizeCategory) -> UIFont {
+        func uiFont(for textSize: UIContentSizeCategory, given scale: CGFloat? = nil) -> UIFont {
+            if let scale { return platformFont(size: size * scale) }
             let reference: UIFont.TextStyle = switch size {
             case 28...: .largeTitle
             case 20...: .title2
@@ -223,13 +226,13 @@ extension DSTextStyle {
 }
 
 /// How far a font reaches above and below its baseline, per point of size.
-private struct DSFontMetrics {
+struct DSFontMetrics {
     let ascent: CGFloat
     let descent: CGFloat
 }
 
 extension DSTextStyle.Family {
-    fileprivate var metrics: DSFontMetrics { Self.allMetrics[self] ?? DSFontMetrics(ascent: 0.95, descent: 0.25) }
+    var metrics: DSFontMetrics { Self.allMetrics[self] ?? DSFontMetrics(ascent: 0.95, descent: 0.25) }
 
     private static let allMetrics: [Self: DSFontMetrics] = {
         let size: CGFloat = 100

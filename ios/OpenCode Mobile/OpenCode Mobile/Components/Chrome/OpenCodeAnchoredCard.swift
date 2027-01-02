@@ -195,6 +195,7 @@ private struct OpenCodeAnchoredCardOverlayContent: View {
         // The anchor frame is in physical window coordinates, so place the card physically;
         // the card itself keeps the app's direction.
         .environment(\.layoutDirection, .leftToRight)
+        .openCodeLibraryTheme()
         .environment(\.colorScheme, colorScheme)
     }
 }

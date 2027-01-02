@@ -1,7 +1,6 @@
 package dev.opencode.designsystem.components.actions
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -17,7 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ParentDataModifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -40,6 +38,8 @@ import dev.opencode.designsystem.draw.DSFixedSize
 import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSLongPress
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
@@ -49,15 +49,18 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.dsPressOver
+import dev.opencode.designsystem.draw.dsTouch
 import dev.opencode.designsystem.draw.filledOverPage
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.forDanger
 import dev.opencode.designsystem.draw.here
 import dev.opencode.designsystem.draw.loads
+import dev.opencode.designsystem.draw.longPressOf
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.onPicture
 import dev.opencode.designsystem.draw.outset
-import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSIconButtonLook
@@ -66,20 +69,24 @@ import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 
-enum class DSIconButtonEmphasis { primary, secondary, tertiary, danger }
+enum class DSIconButtonEmphasis { primary, secondary, tertiary, danger, accent }
 
 enum class DSIconButtonSize { regular, compact, mini, match, large }
 
 enum class DSIconButtonLabel { hidden, below }
 
+enum class DSIconButtonShape { auto, circle, square }
+
 /**
  * A button that shows an icon, `solid` with [glyphFill] when the glyph can be. [accessibilityLabel] says what it does, and with
  * [label] `below` it is also drawn under the shape. The two are then one button, no wider than its place. A `match` one is as tall as a
- * regular `DSButton`, to stand beside it. [badge] is a `DSBadge` on the end corner at [badgePlace].
+ * regular `DSButton`, to stand beside it. [badge] is a `DSBadge` on the end corner at [badgePlace]. [letters], one or two of them, take
+ * the place of the [glyph]. [longPress] is a second thing the button does when it is held, on a secondary click and on the menu key, and
+ * [longPressLabel] what a screen reader says that it does.
  */
 @Composable
 fun DSIconButton(
-    glyph: DSGlyph,
+    glyph: DSGlyph?,
     accessibilityLabel: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -92,9 +99,16 @@ fun DSIconButton(
     look: DSIconButtonLook? = null,
     badge: (@Composable () -> Unit)? = null,
     badgePlace: DSBadgePlace = DSBadgePlace.top,
+    shape: DSIconButtonShape = DSIconButtonShape.auto,
+    letters: String? = null,
+    longPress: (() -> Unit)? = null,
+    longPressLabel: String? = null,
 ) {
     val leading = LocalDSLeadingLook.current
-    if (leading != null && label == DSIconButtonLabel.hidden && !loading && glyphFill == DSIconFill.outline) {
+    val held = longPressOf(longPress, longPressLabel)
+    // What a bar draws before its title is a glyph in the bar's own shape.
+    val isUsual = letters == null && held == null && shape == DSIconButtonShape.auto
+    if (leading != null && isUsual && glyph != null && label == DSIconButtonLabel.hidden && !loading && glyphFill == DSIconFill.outline) {
         val action =
             DSBarAction(
                 glyph,
@@ -109,27 +123,31 @@ fun DSIconButton(
         LeadingButton(action, leading, modifier)
         return
     }
-    val glyphSize = size.glyph()
     if (label == DSIconButtonLabel.below) {
         val style = DSTheme.component("iconButton", look.here())
+        val glyphSize = style.glyphSize(size)
+        val corner = style.corner(shape)
         LabelledIconButton(
             style = style,
             label = accessibilityLabel,
             onClick = onClick,
             fill = style.labelledIconButtonFill(emphasis),
+            kind = style.kindOf(emphasis),
+            shape = style.outline(shape),
+            longPress = held,
             borderInside = badge != null,
             side = style.side(size, labelled = true),
-            press = rememberDSPress(enabled = enabled, loading = loading),
+            press = style.rememberButtonPress(enabled, loading),
             modifier = modifier,
         ) { fill, side ->
-            IconButtonMark(glyph, glyphSize, loading, glyphFill)
-            badge?.let { ButtonBadge(fill, style.radius("radius"), side, glyphSize, badgePlace, badge = it) }
+            IconButtonMark(glyph, glyphSize, loading, glyphFill, letters)
+            badge?.let { ButtonBadge(fill, corner, side, glyphSize, badgePlace, badge = it) }
         }
         return
     }
     SizedIconButton(
         glyph,
-        glyphSize,
+        DSTheme.component("iconButton", look.here()).glyphSize(size),
         accessibilityLabel,
         onClick,
         modifier,
@@ -141,13 +159,16 @@ fun DSIconButton(
         look,
         badge,
         badgePlace,
+        shape = shape,
+        letters = letters,
+        longPress = held,
     )
 }
 
 /** A [DSIconButton] whose glyph has a size of its own, as in a Top Bar with `actionGlyph`, and maybe its shape too, [side] wide. */
 @Composable
 internal fun SizedIconButton(
-    glyph: DSGlyph,
+    glyph: DSGlyph?,
     glyphSize: Dp,
     accessibilityLabel: String,
     onClick: () -> Unit,
@@ -161,21 +182,36 @@ internal fun SizedIconButton(
     badge: (@Composable () -> Unit)? = null,
     badgePlace: DSBadgePlace = DSBadgePlace.top,
     side: Dp? = null,
+    shape: DSIconButtonShape = DSIconButtonShape.auto,
+    letters: String? = null,
+    longPress: DSLongPress? = null,
+    /** What a bar makes of the button's own fill. */
+    ground: (@Composable (DSFill) -> DSFill)? = null,
+    /** False where what is around fades a disabled one. */
+    fades: Boolean = true,
 ) {
     val style = DSTheme.component("iconButton", look.here())
     val spot = LocalDSBarSpot.current
     val side = side ?: style.side(size).atMost(spot?.most ?: LocalDSTileEnd.current)
-    val fill = style.iconButtonFill(emphasis).inField(emphasis == DSIconButtonEmphasis.primary && style.option("primaryColor") == "primary")
-    val hangs = LocalDSRowEnd.current && (emphasis == DSIconButtonEmphasis.tertiary || emphasis == DSIconButtonEmphasis.danger)
+    val filled =
+        style.iconButtonFill(emphasis).inField(emphasis == DSIconButtonEmphasis.primary && style.option("primaryColor") == "primary")
+    val resting = if (ground == null) filled else ground(filled)
+    val press = style.rememberButtonPress(enabled, loading)
+    val isSecondary = emphasis == DSIconButtonEmphasis.secondary
+    val inSurface = isSecondary && style.option("secondaryFill") == "surface"
+    val face = style.rememberButtonFace(resting, style.kindOf(emphasis), style.stroke("stroke"), press, inSurface, isSecondary)
+    val fill = face.fill
+    val corner = style.corner(shape)
+    val hangs = LocalDSRowEnd.current && style.kindOf(emphasis) == ButtonKind.bare
 
     IconButtonFrame(
         accessibilityLabel = accessibilityLabel,
         onClick = onClick,
         fill = if (badge == null) fill else fill.copy(borderWidth = 0.dp),
-        shape = style.shape("radius"),
+        shape = style.outline(shape),
         side = side,
         elevation = style.elevation("elevation"),
-        press = rememberDSPress(enabled = enabled, loading = loading),
+        press = press,
         modifier =
             (
                 if (hangs) {
@@ -185,11 +221,14 @@ internal fun SizedIconButton(
                 } else {
                     modifier
                 }
-            ).then(GlyphRoom((side - glyphSize) / 2, fill.isBare)),
+            ).then(GlyphRoom((side - glyphSize) / 2, fill.isBare)).then(face.modifier),
         insetFocus = spot?.isField == true,
+        fades = face.fades && fades,
+        tints = face.tints,
+        longPress = longPress,
     ) {
-        IconButtonMark(glyph, glyphSize, loading, glyphFill)
-        badge?.let { ButtonBadge(fill, style.radius("radius"), side, glyphSize, badgePlace, badge = it) }
+        IconButtonMark(glyph, glyphSize, loading, glyphFill, letters)
+        badge?.let { ButtonBadge(fill, corner, side, glyphSize, badgePlace, badge = it) }
     }
 }
 
@@ -231,10 +270,31 @@ private fun DSComponentStyle.side(
         DSIconButtonSize.large -> DSFixedSize.xl
     }
 
+/** The corner of one button. */
+internal fun DSComponentStyle.corner(shape: DSIconButtonShape): Dp =
+    when (shape) {
+        DSIconButtonShape.auto -> radius("radius")
+        DSIconButtonShape.circle -> CIRCLE
+        DSIconButtonShape.square -> radius("squareRadius")
+    }
+
+/**
+ * The outline of a `circle` Icon Button, for an app that moves to the library and draws its circles in another way: the two differ in the
+ * last pixel of the edge. An aid for the move, as `DSPressHook` is, and no choice of a style.
+ */
+val LocalDSCircle = staticCompositionLocalOf<Shape?> { null }
+
 @Composable
-private fun DSIconButtonSize.glyph(): Dp =
-    when (this) {
-        DSIconButtonSize.regular, DSIconButtonSize.match -> DSTheme.size.iconMd
+private fun DSComponentStyle.outline(shape: DSIconButtonShape): Shape =
+    LocalDSCircle.current.takeIf { shape == DSIconButtonShape.circle } ?: dsShape(corner(shape))
+
+/** More than half of any button, whatever `full` is in the style. */
+private val CIRCLE = 999.dp
+
+@Composable
+private fun DSComponentStyle.glyphSize(size: DSIconButtonSize): Dp =
+    when (size) {
+        DSIconButtonSize.regular, DSIconButtonSize.match -> sizeBetween("glyph") ?: DSTheme.size.iconMd
         DSIconButtonSize.compact -> DSTheme.size.iconSm
         DSIconButtonSize.mini -> DSFixedSize.glyph
         DSIconButtonSize.large -> DSTheme.size.iconLg
@@ -270,18 +330,32 @@ internal fun BoxScope.ButtonBadge(
     }
 }
 
-/** The glyph, or the spinner while [loading]. */
+/** The glyph, or the [letters] in its place, or the spinner while [loading]. */
 @Composable
 private fun IconButtonMark(
-    glyph: DSGlyph,
+    glyph: DSGlyph?,
     glyphSize: Dp,
     loading: Boolean,
     glyphFill: DSIconFill,
-) = if (loading) {
-    SizedSpinner(glyphSize)
-} else {
-    DSGlyphMark(glyph, glyphSize, solid = glyphFill == DSIconFill.solid)
+    letters: String? = null,
+) = when {
+    loading -> SizedSpinner(glyphSize)
+    letters != null -> {
+        val style = DSTheme.component("iconButton")
+        // The button has a name of its own, and they are not read.
+        DSLabel(letters, style.textBetween("letters") ?: style.text("lettersText"), Modifier.clearAndSetSemantics {})
+    }
+    glyph != null -> DSGlyphMark(glyph, glyphSize, solid = glyphFill == DSIconFill.solid)
+    else -> Unit
 }
+
+internal fun DSComponentStyle.kindOf(emphasis: DSIconButtonEmphasis): ButtonKind =
+    when (emphasis) {
+        DSIconButtonEmphasis.accent -> ButtonKind.accent
+        DSIconButtonEmphasis.tertiary -> ButtonKind.bare
+        DSIconButtonEmphasis.danger -> if (option("dangerFill") == "solid") ButtonKind.filled else ButtonKind.bare
+        else -> ButtonKind.filled
+    }
 
 @Composable
 internal fun DSComponentStyle.iconButtonFill(emphasis: DSIconButtonEmphasis): DSFill =
@@ -292,7 +366,7 @@ internal fun DSComponentStyle.iconButtonFill(emphasis: DSIconButtonEmphasis): DS
             val fill = dsFill(word, DSTone.neutral, stroke("stroke"))
             val inked =
                 if (option("secondaryColor") == "accent" && word != "inverse") fill.copy(content = DSTheme.colors.accentText) else fill
-            if (word == "outline") inked.outlinedIn(option("outlineColor")) else inked
+            if (word == "outline") inked.outlinedIn(option("outlineColor")) else inked.linedAs(word)
         }
         DSIconButtonEmphasis.tertiary -> {
             val content =
@@ -303,7 +377,9 @@ internal fun DSComponentStyle.iconButtonFill(emphasis: DSIconButtonEmphasis): DS
                 }
             dsFill("ghost").copy(content = content)
         }
-        DSIconButtonEmphasis.danger -> dsFill("ghost").forDanger()
+        DSIconButtonEmphasis.danger ->
+            if (option("dangerFill") == "solid") dsFill("solid", DSTone.danger, stroke("stroke")) else dsFill("ghost").forDanger()
+        DSIconButtonEmphasis.accent -> dsFill("solid", DSTone.accent, stroke("stroke"))
     }.let { if (emphasis == DSIconButtonEmphasis.secondary) it.filledOverPage() else it }
         .onPicture(stroke("stroke"))
         .let { if (emphasis == DSIconButtonEmphasis.secondary && option("secondaryStrength") == "half") it.half() else it }
@@ -342,14 +418,18 @@ private fun LabelledIconButton(
     label: String,
     onClick: () -> Unit,
     fill: DSFill,
+    kind: ButtonKind,
+    shape: Shape,
+    longPress: DSLongPress?,
     borderInside: Boolean,
     side: Dp,
     press: DSPress,
     modifier: Modifier,
     mark: @Composable BoxScope.(fill: DSFill, side: Dp) -> Unit,
 ) {
-    val shape = style.shape("radius")
     val elevation = style.elevation("elevation")
+    val plain = keepsStrengthDisabled()
+    val shown = if (plain && !press.enabled) fill.disabledPlainly(kind, style.stroke("stroke")) else fill
     // Scaling shrinks the two together. Sinking moves the shape alone, onto its shadow.
     val together = DSTheme.state.press == DSPressStyle.scale
     val motion = Modifier.dsPressMotion(press, fill.shadow(elevation))
@@ -360,29 +440,27 @@ private fun LabelledIconButton(
                 .focusShape(focusRingRoom())
                 .semantics { contentDescription = label }
                 .loads(press)
-                .clickable(
-                    interactionSource = press.interactions,
-                    indication = press.touch,
-                    enabled = press.enabled && !press.busy,
-                    role = Role.Button,
-                    onClick = { if (!press.loading) onClick() },
-                ).then(if (together) motion else Modifier)
-                .dsDisabled(!press.enabled),
+                .dsTouch(press, onClick, shape, longPress = longPress, over = null)
+                .then(if (together) motion else Modifier)
+                .dsDisabled(!plain && !press.enabled),
         verticalArrangement = Arrangement.spacedBy(style.space("labelGap")),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         DSContainer(
-            fill = if (borderInside) fill.copy(borderWidth = 0.dp) else fill,
+            fill = if (borderInside) shown.copy(borderWidth = 0.dp) else shown,
             shape = shape,
-            modifier = (if (together) Modifier else motion).dsFocusRing(press.focused, shape),
+            modifier =
+                (if (together) Modifier else motion)
+                    .dsFocusRing(press.focused, shape)
+                    .dsPressOver(press, DSOverTint(shape).offGlass(shown)),
             elevation = elevation,
             press = press,
-        ) { Box(Modifier.size(side), contentAlignment = Alignment.Center) { mark(fill, side) } }
+        ) { Box(Modifier.size(side), contentAlignment = Alignment.Center) { mark(shown, side) } }
         DSLabel(
             text = label,
             type = style.text("labelText"),
             modifier = Modifier.clearAndSetSemantics {},
-            color = style.iconButtonLabelColor(),
+            color = if (plain && !press.enabled) DSTheme.colors.textMuted else style.iconButtonLabelColor(),
             align = TextAlign.Center,
         )
     }
@@ -421,6 +499,9 @@ internal fun IconButtonFrame(
     press: DSPress,
     modifier: Modifier = Modifier,
     insetFocus: Boolean = false,
+    fades: Boolean = true,
+    tints: Boolean = true,
+    longPress: DSLongPress? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     DSPressable(
@@ -431,6 +512,9 @@ internal fun IconButtonFrame(
         elevation = elevation,
         press = press,
         joined = insetFocus,
+        fades = fades,
+        tints = tints,
+        longPress = longPress,
     ) {
         Box(Modifier.size(side), contentAlignment = Alignment.Center) { content() }
     }

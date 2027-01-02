@@ -5,7 +5,8 @@ import Testing
 /// Page Section, the band of a Section Header, and Clamped Content.
 @MainActor
 struct PagePartTests {
-    private let theme = DSTheme(style: DSLibrary.shared.defaultStyle)
+    /// Its sunken surface lets nothing through, so a role in red is red on the page.
+    private let theme = DSTheme(style: DSLibrary.shared.style("hex") ?? DSLibrary.shared.defaultStyle)
 
     /// A page with a margin of 20.
     private func page(_ part: some View, _ theme: DSTheme? = nil) throws -> CGImage {
@@ -17,7 +18,7 @@ struct PagePartTests {
     // MARK: Page Section
 
     @Test func aSectionReachesTheEdgesAndItsContentDoesNot() throws {
-        let pad = theme.overriding("pageSection", ["padY": "xl"]).space.xl, theme = theme.overriding("pageSection", ["padY": "xl"])
+        let theme = try DSTheme(style: openCodeWithItsLines()).overriding("pageSection", ["padY": "xl"]), pad = theme.space.xl
         let section = DSPageSection { Color.red.frame(height: 10) }
         #expect(try red(page(section, theme)) == CGRect(x: 20, y: pad, width: 160, height: 10))
         #expect(try page(section, theme).height == Int(10 + 2 * pad))

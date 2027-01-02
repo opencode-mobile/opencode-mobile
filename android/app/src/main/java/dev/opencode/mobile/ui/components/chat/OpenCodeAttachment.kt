@@ -63,6 +63,11 @@ sealed interface OpenCodeAttachmentImageSource {
     data class ServerPath(
         val path: String,
     ) : OpenCodeAttachmentImageSource
+
+    /** The bytes are in a file on this device at [path]: an attachment that is not sent yet. */
+    data class LocalFile(
+        val path: String,
+    ) : OpenCodeAttachmentImageSource
 }
 
 /** Composer chip state: an upload in flight shows progress on the detail line and a hairline. */
@@ -120,7 +125,7 @@ fun OpenCodeAttachmentChip(
                         if (onClick != null) {
                             Modifier
                                 .clip(AttachmentShape)
-                                .openCodeFocusRing(AttachmentShape, enabled)
+                                .openCodeFocusRing(AttachmentShape)
                                 .clickable(enabled = enabled, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
                         } else {
                             Modifier

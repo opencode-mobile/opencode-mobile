@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile er læst</string>
     <string name="privacy_cover_unlock">Opna</string>
     <string name="servers_title">Netþjónar</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d netþjónstenging</item>
-        <item quantity="other">%1$d netþjónstengingar</item>
-    </plurals>
-    <string name="servers_saved">Vistað</string>
     <string name="server_health_title">Ástand netþjóns</string>
     <string name="server_health_now">núna</string>
     <string name="server_health_range_hour">1 klst.</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Ótengdur</string>
     <string name="server_health_status_auth_failed">Auðkenning mistókst</string>
     <string name="server_health_status_stopped">Ekki mælt</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Uppitími %1$s · %2$d endurtenging í dag</item>
-        <item quantity="other">Uppitími %1$s · %2$d endurtengingar í dag</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d endurtenging á 24 klst.</item>
+        <item quantity="other">%1$d endurtengingar á 24 klst.</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mæli…</string>
-    <string name="server_health_details">Nánar</string>
     <string name="server_health_open_details">Opna ástand netþjóns</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">fyrir %1$s</string>
@@ -275,8 +268,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Valið</string>
     <string name="home_sessions_title">Lotur</string>
-    <string name="home_servers_sheet_using_now">Í notkun</string>
-    <string name="home_servers_sheet_switch_to">Skipta yfir í</string>
     <string name="home_servers_sheet_manage">Stjórna í stillingum</string>
     <string name="home_servers_sheet_sign_in_failed">Innskráning mistókst</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Netþjónninn hafnaði vistaðri innskráningu.</string>
@@ -304,10 +295,6 @@
         <item quantity="other">%1$d verkefni</item>
     </plurals>
     <string name="home_main_checkout">aðalmappa</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Öll %1$d worktree</item>
         <item quantity="other">Öll %1$d worktree</item>
@@ -316,13 +303,7 @@
         <item quantity="one">%1$d í gangi</item>
         <item quantity="other">%1$d í gangi</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Sýna allt (%1$d)</item>
-        <item quantity="other">Sýna allt (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Sýna færri</string>
-    <string name="home_show_worktrees">Sýna worktree fyrir %1$s</string>
-    <string name="home_hide_worktrees">Fela worktree fyrir %1$s</string>
     <string name="home_reorder_note">Ýttu á verkefni til að breyta tákni þess. Dragðu til að raða upp á nýtt. Worktree haldast með verkefninu sínu.</string>
     <string name="home_session_actions_title">Aðgerðir lotu</string>
     <string name="home_session_actions_rename">Endurnefna lotu</string>
@@ -597,6 +578,7 @@
     <string name="session_chat_variant_default">Sjálfgefið</string>
     <string name="session_chat_model_chip_placeholder">Líkan</string>
     <string name="session_chat_model_chip_loading">Hleð líkani…</string>
+    <string name="session_chat_folder_missing">Mappan fannst ekki á netþjóninum. Hún gæti hafa verið færð eða henni eytt.</string>
     <string name="session_chat_model_notice_load_failed">Gat ekki hlaðið líkönum. Ýttu á Líkan til að reyna aftur.</string>
     <string name="session_chat_model_notice_none_usable">Engin nothæf líkön í boði. Ýttu á Líkan til að reyna aftur.</string>
     <string name="session_chat_model_notice_variant_unavailable">Vistað afbrigði er ekki tiltækt. Nota sjálfgefið.</string>
@@ -637,6 +619,7 @@
     <string name="session_chat_activity_review_permission_request">Yfirfara heimildarbeiðni</string>
     <string name="session_chat_activity_answer_question">Svara spurningu</string>
     <string name="session_chat_activity_request_failed">Beiðni mistókst</string>
+    <string name="session_chat_activity_usage_limit">Notkunarmörkum náð</string>
     <string name="session_chat_activity_btw_failed">/btw mistókst · Reyndu aftur</string>
     <string name="session_chat_activity_btw_failed_count">/btw mistókst ×%1$d · Reyndu aftur</string>
     <string name="session_chat_activity_btw_ready">/btw svar tilbúið</string>
@@ -699,6 +682,7 @@
     <string name="new_session_discard_draft">Henda drögum</string>
     <string name="new_session_run_in_caption">Keyra lotu í</string>
     <string name="new_session_project">Verkefni</string>
+    <string name="new_session_choose_project">Velja verkefni</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Byrjar frá</string>
     <string name="new_session_local">Staðbundið</string>
@@ -707,6 +691,7 @@
     <string name="new_session_created_on_send">Stofnuð þegar þú sendir</string>
     <string name="new_session_search_projects">Leita í verkefnum</string>
     <string name="new_session_no_project_matches">Engin samsvarandi verkefni</string>
+    <string name="new_session_folder_not_found">Mappan fannst ekki</string>
     <string name="new_session_add_project">Bæta við verkefni…</string>
     <string name="new_session_run_in_project">Keyra í %1$s</string>
     <string name="new_session_current_checkout">%1$s · núverandi checkout</string>
@@ -900,6 +885,44 @@
     <string name="timeline_step_skill_named">Færni %1$s</string>
     <string name="timeline_step_thought_duration">Hugsaði · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Breytti %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Breytti %1$d skrá</item>
+        <item quantity="other">Breytti %1$d skrám</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Keyrði %1$d skipun</item>
+        <item quantity="other">Keyrði %1$d skipanir</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Notaði %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Notaði %1$d fulltrúa</item>
+        <item quantity="other">Notaði %1$d fulltrúa</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Las %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Las %1$d skrá</item>
+        <item quantity="other">Las %1$d skrár</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Leitaði að %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Leitaði %1$d sinni</item>
+        <item quantity="other">Leitaði %1$d sinnum</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Sótti %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Sótti %1$d síðu</item>
+        <item quantity="other">Sótti %1$d síður</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Notaði %1$d verkfæri</item>
+        <item quantity="other">Notaði %1$d verkfæri</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Hugsaði %1$d sinni</item>
+        <item quantity="other">Hugsaði %1$d sinnum</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Kannaði — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Þú</string>
@@ -943,6 +966,11 @@
     <string name="timeline_failure_session_work_failed">Vinna lotunnar mistókst</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Veldu líkan</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d sinni</item>
+        <item quantity="other">%1$d sinnum</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Þjappa</string>
     <string name="session_chat_compact_status">Þjappa…</string>
     <string name="session_chat_turn_sending">Sendi…</string>
@@ -1131,6 +1159,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Ein lína fyrir hvert skref á braut, í beinni meðan fulltrúinn vinnur</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Virknikort</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Skref í gangi á einu lifandi korti sem fellur saman í yfirlit</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Einfalt</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Ein látlaus lína fyrir hverja runu skrefa, með nánari upplýsingar í einu ýti</string>
     <string name="session_chat_sheet_picker_model">Líkan</string>
     <string name="session_chat_sheet_picker_agent_mode">Fulltrúahamur</string>
     <string name="session_chat_sheet_picker_back_to_providers">Til baka í þjónustuveitur</string>
@@ -1295,6 +1325,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Ein lína fyrir hvert skref á braut, í beinni meðan fulltrúinn vinnur</string>
     <string name="settings_timeline_style_activity_card_title">Virknikort</string>
     <string name="settings_timeline_style_activity_card_subtitle">Skref í gangi á einu lifandi korti sem fellur saman í yfirlit</string>
+    <string name="settings_timeline_style_minimal_title">Einfalt</string>
+    <string name="settings_timeline_style_minimal_subtitle">Ein látlaus lína fyrir hverja runu skrefa, með nánari upplýsingar í einu ýti</string>
     <string name="settings_follow_up_title">Senda meðan unnið er</string>
     <string name="settings_follow_up_steer">Stýra</string>
     <string name="settings_follow_up_queue">Biðröð</string>
@@ -1344,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">Umsögn hjálpar öðrum að finna appið</string>
     <string name="settings_star_on_github_title">Gefa stjörnu á GitHub</string>
     <string name="settings_follow_on_x_title">Fylgja á X</string>
+    <string name="settings_support_us_title">Styddu okkur</string>
+    <string name="settings_support_us_subtitle">Gefa einkunn, gefa stjörnu eða fylgja</string>
+    <string name="support_us_body">OpenCode Mobile er ókeypis og með opinn frumkóða. Það eru nokkrar fljótlegar leiðir til að hjálpa.</string>
+    <string name="support_prompt_see_how">Sjá hvernig þú getur hjálpað</string>
+    <string name="support_prompt_not_now">Kannski næst</string>
     <string name="diagnostics_title">Greiningarannálar</string>
     <string name="diagnostics_loading">Hleð greiningarannálum</string>
     <string name="diagnostics_entries_title">Færslur</string>
@@ -1671,11 +1708,17 @@
     <string name="dictation_record_more">Taka meira upp</string>
     <string name="dictation_rerecord">Taka upp aftur</string>
     <string name="dictation_insert_all">Setja allt inn</string>
+    <string name="dictation_send_all">Senda allt</string>
+    <string name="dictation_review_instead">Lesa yfir fyrst</string>
+    <string name="dictation_will_send">Skilaboðin verða send þegar textinn er tilbúinn</string>
+    <string name="dictation_changed">Textinn breyttist. Lestu hann yfir áður en þú sendir.</string>
+    <string name="dictation_incomplete">Umritun stöðvaðist of snemma. Ekkert var sent.</string>
     <string name="dictation_discard">Henda raddinnslætti</string>
     <string name="dictation_clear_selection">Hreinsa val</string>
     <string name="dictation_delete_recording">Eyða upptöku</string>
     <string name="dictation_cancel_recording">Hætta við upptöku</string>
     <string name="dictation_done">Lokið</string>
+    <string name="dictation_review">Lesa yfir</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d upptaka</item>
         <item quantity="other">%d upptökur</item>
@@ -1709,6 +1752,10 @@
     <string name="component_composer_model_effort">Líkan %1$s, átak %2$s</string>
     <string name="component_activity_card_working">Í vinnslu</string>
     <string name="component_activity_card_opens_activity">%1$s, opnar virkni</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d mistókst</item>
+        <item quantity="other">%1$d mistókust</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, hleðst</string>
     <string name="session_list_dock_new_session">Ný lota</string>
     <string name="component_composer_always_allows">Leyfir alltaf: %1$s</string>
@@ -1870,6 +1917,15 @@
     <string name="component_truncation_row_full_message_title">Sýna öll skilaboðin</string>
     <string name="component_truncation_row_full_message_caption">%1$s af %2$s stöfum sýndir</string>
     <string name="component_truncation_row_full_message_hint">Opnar öll skilaboðin</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Mál · %1$s</string>
+    <string name="component_link_card_repository">Git-safn · %1$s</string>
+    <string name="component_link_card_file">Skrá · %1$s</string>
+    <string name="component_link_card_folder">Mappa · %1$s</string>
+    <string name="component_link_card_release">Útgáfa · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Umræða · %1$s</string>
+    <string name="component_link_card_local_server">Staðbundinn netþjónn · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d tengill í viðbót</item>
         <item quantity="other">%1$d tenglar í viðbót</item>
@@ -1942,6 +1998,17 @@
     <string name="component_activity_sheet_working_count">Í vinnslu %1$d</string>
     <string name="session_list_status_retrying">Reyni aftur</string>
     <string name="component_attachment_remove">Fjarlægja %1$s</string>
+    <string name="component_composer_attachments_show_all">Sýna öll</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Sýna öll, %1$d viðhengi</item>
+        <item quantity="other">Sýna öll, %1$d viðhengi</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d viðhengi</item>
+        <item quantity="other">%1$d viðhengi</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Fjarlægja öll</string>
+    <string name="component_composer_attachments_remove_all_title">Fjarlægja öll viðhengi?</string>
     <string name="component_composer_send_steer">Senda sem stýringu</string>
     <string name="component_composer_next_permission">Næsta heimildarbeiðni</string>
     <string name="session_list_dock_project_filter">Verkefnasía</string>

@@ -51,6 +51,7 @@ import dev.opencode.mobile.ui.components.OpenCodeButtonSize
 import dev.opencode.mobile.ui.components.OpenCodeButtonVariant
 import dev.opencode.mobile.ui.components.OpenCodeChipRows
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
+import dev.opencode.mobile.ui.components.OpenCodeChoiceBadgeStatus
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadgeVariant
 import dev.opencode.mobile.ui.components.OpenCodeCodeSnippet
 import dev.opencode.mobile.ui.components.OpenCodeCodeSnippetSurface
@@ -397,8 +398,16 @@ private fun choiceBadgeCaptures(): ComponentCaptureComponent {
         selected: Boolean = false,
         enabled: Boolean = true,
         pressed: Boolean = false,
+        status: OpenCodeChoiceBadgeStatus = OpenCodeChoiceBadgeStatus.Default,
     ) = ComponentCaptureState(id, press = if (pressed) CapturePress() else null) {
-        OpenCodeChoiceBadge(label = "Build", selected = selected, enabled = enabled, onClick = {}, variant = variant)
+        OpenCodeChoiceBadge(
+            label = "Build",
+            selected = selected,
+            enabled = enabled,
+            onClick = {},
+            variant = variant,
+            status = status,
+        )
     }
     val standard = OpenCodeChoiceBadgeVariant.Standard
     val glass = OpenCodeChoiceBadgeVariant.Glass
@@ -410,10 +419,12 @@ private fun choiceBadgeCaptures(): ComponentCaptureComponent {
                 state("standard", standard),
                 state("standard-selected", standard, selected = true),
                 state("standard-disabled", standard, enabled = false),
+                state("standard-error", standard, status = OpenCodeChoiceBadgeStatus.Error),
                 state("glass", glass),
                 state("glass-selected", glass, selected = true),
                 state("glass-pressed", glass, pressed = true),
                 state("glass-disabled", glass, enabled = false),
+                state("glass-error", glass, status = OpenCodeChoiceBadgeStatus.Error),
             ),
     )
 }

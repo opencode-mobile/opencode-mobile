@@ -57,7 +57,7 @@ enum DSNativeFieldKey { case remove, press, other }
             field.keys = keys
             if field.text != text { field.text = text }
             let environment = environment
-            field.font = style.uiFont(for: UIContentSizeCategory(environment.dynamicTypeSize))
+            field.font = style.uiFont(for: UIContentSizeCategory(environment.dynamicTypeSize), given: environment.dsGivenTextScale)
             field.textColor = UIColor(cgColor: color.resolve(in: environment).cgColor)
             field.tintColor = UIColor(cgColor: tint.resolve(in: environment).cgColor)
             field.isEnabled = environment.isEnabled

@@ -53,7 +53,7 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
         let box = box(style)
         VStack(alignment: .leading, spacing: 0) {
             if media == .top { mediaArea(line: style.stroke("stroke")).allowsHitTesting(action == nil) }
-            VStack(alignment: .leading, spacing: theme.space.sm) {
+            VStack(alignment: .leading, spacing: style.between("slotGap") ?? theme.space.sm) {
                 if title != nil || text != nil {
                     VStack(alignment: .leading, spacing: theme.space.xs) {
                         if let title { DSText(title, role: .heading) }
@@ -67,7 +67,8 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
                 if Content.self != EmptyView.self { content.allowsHitTesting(action == nil) }
                 if Actions.self != EmptyView.self { actionRow.padding(.top, theme.space.xs) }
             }
-            .padding(style.space("pad"))
+            .padding(.horizontal, style.between("padX") ?? style.space("pad"))
+            .padding(.vertical, style.between("padY") ?? style.space("pad"))
         }
         .environment(\.dsCarouselItem, carouselItem.map { _ in .own })
         // Its lines keep their height: rounded sizes could take one of them away.
@@ -88,12 +89,14 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
         case .raised: .raised
         case .tonal: .tonal
         }
+        let isOnEdge = style.option("strokePlace") == "edge" && media == .none
         var box = DSBox(
             theme.grounds.fill(fill, stroke: style.stroke("stroke")),
             radius: style.radius("radius"),
             elevation: emphasis == .raised ? style.elevation("elevation") : .none,
-            clipsContent: true
-        )
+            clipsContent: !isOnEdge
+        ).filledExactly
+        box.hasLineOnEdge = isOnEdge
         box.isDashed = style.option("line", as: DSCardLine.self) == .dashed
         return box
     }

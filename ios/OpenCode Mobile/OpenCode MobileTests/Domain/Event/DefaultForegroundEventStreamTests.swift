@@ -77,8 +77,8 @@ struct DefaultForegroundEventStreamTests {
     }
 
     @Test func http401SurfacesAuthFailedAndBacksOffInsteadOfHotLooping() async {
-        let time = Self.fastTime
-        let harness = makeStream(responses: [""], statusCode: 401, time: time)
+        let waits = Locked<[Duration]>([])
+        let harness = makeStream(responses: [""], statusCode: 401, time: .held(recording: waits))
         var states: [EventStreamConnectionState] = []
         let stateTask = Task { @MainActor in
             for await state in harness.stream.connectionStateUpdates() {
@@ -86,14 +86,14 @@ struct DefaultForegroundEventStreamTests {
             }
         }
         harness.stream.start()
-        let failed = await time.waitUntil(timeout: .seconds(5)) { states.contains(.authFailed) }
-        let hotLooped = await time.waitUntil(timeout: .seconds(2)) {
-            MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 2
-        }
+        let failed = await waitUntil { states.contains(.authFailed) }
+        let backedOff = await waitUntil { waits.value.contains { Self.authBackoff.contains($0) } }
+        let requests = MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID)
         await harness.stream.stop()
         stateTask.cancel()
         #expect(failed)
-        #expect(!hotLooped)
+        #expect(backedOff, "\(waits.value)")
+        #expect(requests == 1)
     }
 
     @Test func http401RecoversToConnectedOnWakeOnceAuthIsAccepted() async {
@@ -122,18 +122,22 @@ struct DefaultForegroundEventStreamTests {
     }
 
     @Test func http404FastRetriesWhileProtocolUnconfirmed() async {
+        let waits = Locked<[Duration]>([])
         let harness = makeStream(
             responses: [""],
             statusCode: 404,
             cachedProtocol: { nil },
-            time: Self.fastTime
+            time: Self.fastTime.recording(into: waits)
         )
         harness.stream.start()
-        let retried = await Self.fastTime.waitUntil(timeout: .milliseconds(2_500)) {
-            MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 2
+        let retried = await waitUntil {
+            MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 4
         }
         await harness.stream.stop()
         #expect(retried)
+        // Every retry waits the same short time; a backoff would grow.
+        let fastRetry = Duration.milliseconds(SseAttemptPolicy.unconfirmedNotFoundRetryMs)
+        #expect(waits.value.filter { $0 == fastRetry }.count >= 3, "\(waits.value)")
     }
 
     @Test func onReconnectWakeCancelsBackoffSleep() async {
@@ -152,31 +156,16 @@ struct DefaultForegroundEventStreamTests {
     }
 
     @Test func reconnectWakePendingBeforeStartDoesNotSkipBackoff() async {
-        let harness = makeStream(responses: [""], statusCode: 500)
+        let waits = Locked<[Duration]>([])
+        let harness = makeStream(responses: [""], statusCode: 500, time: .held(recording: waits))
         harness.stream.onReconnectWake()
         harness.stream.start()
-        let first = await waitUntil {
-            MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 1
-        }
-        #expect(first)
-        let earlySecond = await waitUntil(timeoutMs: 400) {
-            MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 2
-        }
-        #expect(!earlySecond)
-        let second = await waitUntil {
-            MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID) >= 2
-        }
-        let firstAt = MockForegroundSSEURLProtocol.requestDate(streamID: harness.streamID, index: 0)
-        let secondAt = MockForegroundSSEURLProtocol.requestDate(streamID: harness.streamID, index: 1)
+        let backedOff = await waitUntil { waits.value.contains { Self.firstBackoff.contains($0) } }
+        let requests = MockForegroundSSEURLProtocol.requestCount(streamID: harness.streamID)
         await harness.stream.stop()
-        #expect(second)
-        if let firstAt, let secondAt {
-            let delta = secondAt.timeIntervalSince(firstAt)
-            #expect(delta >= 0.70)
-            #expect(delta < 1.80)
-        } else {
-            Issue.record("Expected request timestamps for both dials")
-        }
+        #expect(backedOff, "\(waits.value)")
+        // A skipped backoff would have sent the second request first.
+        #expect(requests == 1)
     }
 
     @Test func transportFailureBeforeHeadersKeepsTransportError() async {
@@ -394,7 +383,7 @@ struct DefaultForegroundEventStreamTests {
             time: Self.fastTime
         )
         harness.stream.start()
-        let movedToV1 = await Self.fastTime.waitUntil(timeout: .seconds(8)) {
+        let movedToV1 = await waitUntil {
             harness.stream.snapshot.config?.serverProtocol == .v1
                 && MockForegroundSSEURLProtocol.paths(streamID: harness.streamID)
                 .contains { $0.hasSuffix("/global/event") }
@@ -422,11 +411,16 @@ struct DefaultForegroundEventStreamTests {
             protocolRecheckInterval: .seconds(5),
             time: Self.fastTime
         )
-        harness.stream.start()
-        let offline = await Self.fastTime.waitUntil(timeout: .seconds(5)) {
-            harness.stream.connectionState == .disconnected
+        // Kept as a list: the stream is offline only until the next attempt.
+        var states: [EventStreamConnectionState] = []
+        let updates = harness.stream.connectionStateUpdates()
+        let stateTask = Task { @MainActor in
+            for await state in updates { states.append(state) }
         }
-        let movedToV1 = await Self.fastTime.waitUntil(timeout: .seconds(15)) {
+        defer { stateTask.cancel() }
+        harness.stream.start()
+        let offline = await waitUntil { states.contains(.disconnected) }
+        let movedToV1 = await waitUntil {
             harness.stream.snapshot.config?.serverProtocol == .v1
                 && harness.stream.connectionState == .connected
         }
@@ -438,6 +432,9 @@ struct DefaultForegroundEventStreamTests {
 
     /// Stream time for tests that sit in backoff or recheck windows.
     private static let fastTime = StreamTime.compressed(5)
+    /// `SseRetryBackoff`'s first waits, with their 25% jitter.
+    private static let firstBackoff = Duration.milliseconds(750) ... .milliseconds(1_250)
+    private static let authBackoff = Duration.milliseconds(3_750) ... .milliseconds(6_250)
 
     private struct StreamHarness {
         let stream: DefaultForegroundEventStream
@@ -643,7 +640,6 @@ private final class MockForegroundSSEURLProtocol: URLProtocol {
         /// Status for request paths ending in a key; those requests leave `responses` alone.
         var statusByPathSuffix: [String: Int] = [:]
         var paths: [String] = []
-        var requestDates: [Date] = []
         var liveClients: [MockForegroundSSEURLProtocol] = []
     }
 
@@ -689,14 +685,6 @@ private final class MockForegroundSSEURLProtocol: URLProtocol {
         return streams[streamID]?.paths ?? []
     }
 
-    static func requestDate(streamID: String, index: Int) -> Date? {
-        lock.lock()
-        defer { lock.unlock() }
-        let dates = streams[streamID]?.requestDates ?? []
-        guard dates.indices.contains(index) else { return nil }
-        return dates[index]
-    }
-
     private static func streamID(from request: URLRequest) -> String? {
         guard let url = request.url, url.path.contains("event") else { return nil }
         return url.pathComponents.filter { $0 != "/" }.first
@@ -730,7 +718,6 @@ private final class MockForegroundSSEURLProtocol: URLProtocol {
             failBeforeHeaders = true
         }
         state.paths.append(request.url?.path ?? "")
-        state.requestDates.append(Date())
         if holdOpen {
             state.liveClients.append(self)
         }

@@ -95,7 +95,7 @@ struct PartComponentTests {
     @Test(arguments: [DSIconButton.Size.regular, .compact], [LayoutDirection.leftToRight, .rightToLeft])
     func aGlyphStandsOnTheEdge(size: DSIconButton.Size, direction: LayoutDirection) throws {
         let style = split.component("iconButton"), side = style.size(size == .regular ? "size" : "sizeCompact")
-        let inset = (side - (size == .regular ? split.size.iconMd : split.size.iconSm)) / 2
+        let inset = (side - (size == .regular ? style.between("glyph") ?? split.size.iconMd : split.size.iconSm)) / 2
         func place(_ edge: DSSplitRowGlyphEdge) throws -> CGFloat {
             let row = DSSplitRow(startGap: .none, endGap: .none, glyphEdge: edge) {
                 DSIconButton(.plus, accessibilityLabel: "Add", emphasis: .tertiary, size: size) {}

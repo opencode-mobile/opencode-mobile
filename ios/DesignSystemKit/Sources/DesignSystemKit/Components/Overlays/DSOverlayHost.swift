@@ -185,6 +185,7 @@ struct DSFirstFocus: View {
                     .environment(\.colorScheme, outer.colorScheme)
                     .environment(\.dsDrawsGlass, outer.dsDrawsGlass)
                     .environment(\.dynamicTypeSize, outer.dynamicTypeSize)
+                    .environment(\.dsTextBounds, outer.dsTextBounds)
                     .environment(\.layoutDirection, outer.layoutDirection)
                     .environment(\.locale, outer.locale)
                     .environment(\.openURL, outer.openURL)

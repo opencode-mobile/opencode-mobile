@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 /// Swiping a row toward its leading edge reveals one action button at its trailing edge, such as
@@ -20,15 +21,16 @@ struct OpenCodeSwipeRevealAction: ViewModifier {
     var accessibilityIdentifier: String?
     let action: () -> Void
 
-    /// The button's smallest width and its gaps, as on Android: 8 pt from the slid row and
-    /// from the row's end, 4 pt from its top and bottom.
-    nonisolated static let buttonMinWidth: CGFloat = 88
-    nonisolated static let gap: CGFloat = 8
-    /// How far the row rests open: the button and its two gaps.
-    nonisolated static let revealWidth: CGFloat = buttonMinWidth + gap * 2
+    /// How far the row rests open: the button, which is as wide as its word, and its two gaps. It is measured.
+    @State private var revealWidth: CGFloat = 82
     /// Past half the button, a release opens the row; short of it, the row closes.
-    nonisolated static func opensOnRelease(travel: CGFloat, projected: CGFloat) -> Bool {
+    nonisolated static func opensOnRelease(travel: CGFloat, projected: CGFloat, revealWidth: CGFloat) -> Bool {
         travel >= revealWidth / 2 || projected >= revealWidth * 1.5
+    }
+    /// Where the row is when the finger asks for `proposed`: past the button it follows by an eighth, as on Android, and it
+    /// never slides the other way.
+    nonisolated static func offset(proposed: CGFloat, revealWidth: CGFloat) -> CGFloat {
+        proposed < -revealWidth ? -revealWidth + (proposed + revealWidth) / 8 : min(0, proposed)
     }
 
     /// Row offset; negative while open or opening.
@@ -55,27 +57,41 @@ struct OpenCodeSwipeRevealAction: ViewModifier {
                 // Only while the row is open or opening, so a closed row has no hidden button
                 // to tap at its edge or for VoiceOver to find.
                 if offset < 0 {
-                    revealButton
-                        .frame(width: -offset)
+                    // It lies there at its full width, and the row uncovers it.
+                    revealButton(.fill)
+                        .frame(width: max(-offset, revealWidth))
+                        .frame(width: -offset, alignment: .trailing)
+                        .clipped()
                         .accessibilityHidden(!isRevealed)
                 }
             }
             .clipped()
+            .background {
+                revealButton(.hug)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { revealWidth = $0 }
+                    .hidden()
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
+            .onChange(of: revealWidth) { _, width in
+                if tracking == nil, isRevealed { offset = -width }
+            }
             .simultaneousGesture(dragGesture)
             // The owner's `isRevealed` is the truth: a row rebuilt while open (a list that
             // re-renders on the change it caused) comes back open, without animating.
             .onAppear {
-                if tracking == nil { offset = isRevealed ? -Self.revealWidth : 0 }
+                if tracking == nil { offset = isRevealed ? -revealWidth : 0 }
             }
             .onChange(of: isRevealed) { _, revealed in
                 guard tracking == nil else { return }
-                animate(to: revealed ? -Self.revealWidth : 0)
+                animate(to: revealed ? -revealWidth : 0)
             }
             .onChange(of: dragActive) { _, active in
                 // A drag the system cancelled (no onEnded) settles where the state says.
                 guard !active, tracking != nil else { return }
                 tracking = nil
-                animate(to: isRevealed ? -Self.revealWidth : 0)
+                animate(to: isRevealed ? -revealWidth : 0)
                 releaseRowTaps()
             }
             .accessibilityActions {
@@ -83,27 +99,13 @@ struct OpenCodeSwipeRevealAction: ViewModifier {
             }
     }
 
-    private var revealButton: some View {
-        Button(action: action) {
-            Text(openCode: title)
-                .openCodeFont(.caption)
-                .fontWeight(.semibold)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .foregroundStyle(OpenCodeColors.textOnBrandBase)
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(
-                    OpenCodeColors.error,
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, Self.gap)
-        .padding(.vertical, 4)
-        .accessibilityLabel(Text(openCode: accessibilityLabel))
-        .modifier(SwipeRevealIdentifier(identifier: accessibilityIdentifier))
+    private func revealButton(_ width: DSSwipeActionButton.Width) -> some View {
+        DSSwipeActionButton(
+            DSSwipeAction(label: title.resolved, accessibilityLabel: accessibilityLabel.resolved, tone: .danger, action: action),
+            width: width,
+            look: .own("opencode.reveal")
+        )
+        .modifier(SwipeRevealIdentifier(identifier: width == .fill ? accessibilityIdentifier : nil))
     }
 
     private var dragGesture: some Gesture {
@@ -121,19 +123,17 @@ struct OpenCodeSwipeRevealAction: ViewModifier {
                 }
                 guard let tracking else { return }
                 let proposed = tracking.offset + layoutTravel(value.translation.width) - tracking.translation
-                // Resists past the button, and never slides the other way.
-                let limit = -Self.revealWidth
-                offset = proposed < limit ? limit + (proposed - limit) / 3 : min(0, proposed)
+                offset = Self.offset(proposed: proposed, revealWidth: revealWidth)
             }
             .onEnded { value in
                 guard let start = tracking else { return }
                 tracking = nil
                 let projected = -(start.offset + layoutTravel(value.predictedEndTranslation.width) - start.translation)
-                let opens = Self.opensOnRelease(travel: -offset, projected: projected)
+                let opens = Self.opensOnRelease(travel: -offset, projected: projected, revealWidth: revealWidth)
                 if opens != isRevealed {
                     isRevealed = opens
                 }
-                animate(to: opens ? -Self.revealWidth : 0)
+                animate(to: opens ? -revealWidth : 0)
                 releaseRowTaps()
             }
     }
@@ -149,7 +149,7 @@ struct OpenCodeSwipeRevealAction: ViewModifier {
 
     private func setRevealed(_ revealed: Bool) {
         isRevealed = revealed
-        animate(to: revealed ? -Self.revealWidth : 0)
+        animate(to: revealed ? -revealWidth : 0)
     }
 
     private func animate(to target: CGFloat) {

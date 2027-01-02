@@ -5,86 +5,75 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.LinkInteractionListener
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import dev.opencode.mobile.markdown.CodeSpan
-import dev.opencode.mobile.markdown.CodeTokenRole
-import dev.opencode.mobile.markdown.DiffLineKind
 import dev.opencode.mobile.markdown.MarkdownBlock
 import dev.opencode.mobile.markdown.MarkdownDocument
 import dev.opencode.mobile.markdown.MarkdownInline
+import dev.opencode.mobile.markdown.MarkdownListItem
+import dev.opencode.mobile.markdown.MarkdownTableAlignment
 import dev.opencode.mobile.markdown.MarkdownTableColumnLayout
 import dev.opencode.mobile.markdown.MarkdownTableRow
 import dev.opencode.mobile.markdown.OpenCodeMarkdownDetector
 import dev.opencode.mobile.markdown.isLikelyExpandable
-import dev.opencode.mobile.markdown.plainTextFromMarkdownInlines
 import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.mobile.platform.LocalExternalOpener
-import dev.opencode.mobile.theme.CodeTextStyle
+import dev.opencode.mobile.theme.ProseTextStyle
+import dev.opencode.mobile.theme.ProseTextStyles
 import dev.opencode.mobile.theme.openCodeColor
-import dev.opencode.mobile.ui.components.OpenCodeSelectionContainer
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import kotlin.math.roundToInt
 
 enum class OpenCodeRenderedMarkdownVariant(
@@ -99,21 +88,6 @@ object OpenCodeRenderedMarkdownDetector {
     fun shouldRender(text: String): Boolean = OpenCodeMarkdownDetector.shouldRender(text)
 }
 
-private val CodeBlockShape = RoundedCornerShape(6.dp)
-
-/** Defer only large *inline* attributed builds; fenced code/diff paint spans sync. */
-private const val BACKGROUND_ANNOTATION_CHARACTER_THRESHOLD = 2_000
-
-/**
- * Format-always / color-later: never strip prepared spans while streaming.
- * Structure-only docs already have empty spans; highlight-core colors arrive later.
- */
-@Suppress("UNUSED_PARAMETER")
-internal fun forcePlainStreamingCode(
-    isStreaming: Boolean,
-    codeLength: Int,
-): Boolean = false
-
 @Composable
 fun OpenCodeRenderedMarkdown(
     document: MarkdownDocument,
@@ -127,6 +101,8 @@ fun OpenCodeRenderedMarkdown(
     onTextTap: ((OpenCodeMessageTapTarget) -> Unit)? = null,
     onExpandableChange: (Boolean) -> Unit = {},
     onContentHeightChange: (Dp) -> Unit = {},
+    /** Whether the document sits on the app background, where code blocks need the raised fill. */
+    onAppBackground: Boolean = variant == OpenCodeRenderedMarkdownVariant.Standalone,
 ) {
     val density = LocalDensity.current
     val externalOpener = LocalExternalOpener.current
@@ -165,7 +141,6 @@ fun OpenCodeRenderedMarkdown(
                         onContentHeightChange(height)
                     }
                 },
-            verticalArrangement = Arrangement.spacedBy(blockSpacingFor(variant)),
             // The column itself keeps the app's direction, so place narrow blocks (a heading)
             // on the message's start side explicitly.
             horizontalAlignment =
@@ -173,17 +148,19 @@ fun OpenCodeRenderedMarkdown(
         ) {
             // Only the blocks take the message's direction; the caller's modifier keeps the app's.
             CompositionLocalProvider(LocalLayoutDirection provides messageDirection) {
-                document.blocks.forEach { block ->
-                    MarkdownBlockView(
-                        block = block,
-                        variant = variant,
-                        isStreaming = isStreaming,
-                        // Always the gate: with no listener, Compose opens a link through the platform
-                        // handler of whichever window the text is in, past the external opener (#1229).
-                        onLinkTap = linkTap,
-                        tapGate = tapGate.takeIf { trackLinkTaps },
-                    )
-                }
+                MarkdownBlocks(
+                    blocks = document.blocks,
+                    style =
+                        MarkdownStyle(
+                            textColor = MaterialTheme.colorScheme.onSurface,
+                            codeSurface = openCodeColor(if (onAppBackground) "surface-raised-base" else "background-base"),
+                            isStreaming = isStreaming,
+                            // Always the gate: with no listener, Compose opens a link through the platform
+                            // handler of whichever window the text is in, past the external opener (#1229).
+                            onLinkTap = linkTap,
+                            tapGate = tapGate.takeIf { trackLinkTaps },
+                        ),
+                )
             }
         }
     }
@@ -198,67 +175,73 @@ fun OpenCodeRenderedMarkdown(
     }
 }
 
+/** What every block of one document is drawn with. */
+@Immutable
+internal data class MarkdownStyle(
+    val textColor: Color,
+    /** The fill of code blocks when the syntax preset has none of its own. */
+    val codeSurface: Color,
+    val isStreaming: Boolean,
+    val onLinkTap: ((String) -> Unit)?,
+    val tapGate: MessageTapGate?,
+)
+
+private val BlockGap = 12.dp
+private val SectionGap = 22.dp
+private val HeadingGap = 8.dp
+private val DividerGap = 20.dp
+private val ItemGap = 6.dp
+
+/** The space above [block]: more before a heading than after it, so a heading joins its text. */
+internal fun markdownBlockGap(
+    previous: MarkdownBlock?,
+    block: MarkdownBlock,
+): Dp =
+    when {
+        previous == null -> 0.dp
+        previous == MarkdownBlock.ThematicBreak || block == MarkdownBlock.ThematicBreak -> DividerGap
+        previous.opensSection() -> HeadingGap
+        block.opensSection() -> SectionGap
+        else -> BlockGap
+    }
+
+/** A heading, or a paragraph that is all bold: agents often write headings that way. */
+private fun MarkdownBlock.opensSection(): Boolean =
+    when (this) {
+        is MarkdownBlock.Heading -> true
+        is MarkdownBlock.Paragraph ->
+            inlines.firstOrNull() is MarkdownInline.Strong &&
+                inlines.drop(1).all { it is MarkdownInline.Text && it.text.trim() in setOf("", ":") }
+        else -> false
+    }
+
+@Composable
+private fun MarkdownBlocks(
+    blocks: List<MarkdownBlock>,
+    style: MarkdownStyle,
+) {
+    blocks.forEachIndexed { index, block ->
+        val gap = markdownBlockGap(blocks.getOrNull(index - 1), block)
+        if (gap > 0.dp) Spacer(Modifier.height(gap))
+        MarkdownBlockView(block, style)
+    }
+}
+
 @Composable
 private fun MarkdownBlockView(
     block: MarkdownBlock,
-    variant: OpenCodeRenderedMarkdownVariant,
-    isStreaming: Boolean,
-    onLinkTap: ((String) -> Unit)?,
-    tapGate: MessageTapGate?,
+    style: MarkdownStyle,
 ) {
     when (block) {
-        is MarkdownBlock.Paragraph ->
-            MarkdownInlineText(
-                inlines = block.inlines,
-                style = MaterialTheme.typography.bodyLarge,
-                onLinkTap = onLinkTap,
-            )
+        is MarkdownBlock.Paragraph -> MarkdownInlineText(block.inlines, ProseTextStyle, style.textColor, style.onLinkTap)
         is MarkdownBlock.Heading ->
-            MarkdownInlineText(
-                inlines = block.inlines,
-                style = headingStyle(block.level),
-                color = headingColor(block.level),
-                onLinkTap = onLinkTap,
-                modifier = Modifier.padding(top = if (variant == OpenCodeRenderedMarkdownVariant.Standalone) 2.dp else 0.dp),
-            )
-        is MarkdownBlock.BlockQuote ->
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .width(3.dp)
-                            .fillMaxHeight()
-                            .background(openCodeColor("markdown-quote-bar"), RoundedCornerShape(2.dp)),
-                )
-                MarkdownInlineText(
-                    inlines = block.inlines,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = openCodeColor("markdown-quote-text"),
-                    onLinkTap = onLinkTap,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        is MarkdownBlock.BulletList ->
-            MarkdownList(
-                markers = List(block.items.size) { "•" },
-                items = block.items.map { it.inlines },
-                onLinkTap = onLinkTap,
-            )
-        is MarkdownBlock.OrderedList ->
-            MarkdownList(
-                markers = List(block.items.size) { index -> "${block.start + index}." },
-                items = block.items.map { it.inlines },
-                onLinkTap = onLinkTap,
-            )
-        is MarkdownBlock.CodeBlock -> CodeBlockView(block, isStreaming = isStreaming, tapGate = tapGate)
-        is MarkdownBlock.DiffBlock -> DiffBlockView(block, tapGate = tapGate)
-        is MarkdownBlock.Table -> TableView(block, onLinkTap)
+            MarkdownInlineText(block.inlines, ProseTextStyles.heading(block.level), headingColor(block.level), style.onLinkTap)
+        is MarkdownBlock.BlockQuote -> QuoteView(block, style)
+        is MarkdownBlock.BulletList -> MarkdownList(items = block.items, start = null, style = style)
+        is MarkdownBlock.OrderedList -> MarkdownList(items = block.items, start = block.start, style = style)
+        is MarkdownBlock.CodeBlock -> MarkdownCodeBlock(block, style)
+        is MarkdownBlock.DiffBlock -> MarkdownDiffBlock(block, style)
+        is MarkdownBlock.Table -> TableView(block, style)
         MarkdownBlock.ThematicBreak ->
             Box(
                 modifier =
@@ -270,153 +253,127 @@ private fun MarkdownBlockView(
     }
 }
 
+private val QuoteBarWidth = 3.dp
+
+@Composable
+private fun QuoteView(
+    block: MarkdownBlock.BlockQuote,
+    style: MarkdownStyle,
+) {
+    val bar = openCodeColor("markdown-quote-bar")
+    // The bar is drawn, not laid out: a height match would ask code and tables inside for
+    // intrinsic sizes, which they do not have.
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    val width = QuoteBarWidth.toPx()
+                    val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+                    drawRoundRect(bar, Offset(x, 0f), Size(width, size.height), CornerRadius(width / 2))
+                }.padding(start = QuoteBarWidth + 12.dp),
+    ) {
+        MarkdownBlocks(block.blocks, style.copy(textColor = openCodeColor("markdown-quote-text")))
+    }
+}
+
+private val ListMarkerMinWidth = 18.dp
+
+/** A bullet list, or an ordered one counting from [start]. */
 @Composable
 private fun MarkdownList(
-    markers: List<String>,
-    items: List<List<MarkdownInline>>,
-    onLinkTap: ((String) -> Unit)?,
+    items: List<MarkdownListItem>,
+    start: Int?,
+    style: MarkdownStyle,
 ) {
-    val style = MaterialTheme.typography.bodyLarge
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val markerWidth =
-        remember(markers, style, density) {
-            if (markers.isEmpty()) {
-                16.dp
+        remember(items.size, start, density) {
+            if (start == null) {
+                ListMarkerMinWidth
             } else {
-                val maxPx =
-                    markers.maxOf { marker ->
-                        textMeasurer.measure(text = AnnotatedString(marker), style = style).size.width
-                    }
-                with(density) { maxPx.toDp() }.coerceAtLeast(16.dp)
+                val widest = items.indices.maxOfOrNull { textMeasurer.measure("${start + it}.", ProseTextStyle).size.width } ?: 0
+                with(density) { widest.toDp() }.coerceAtLeast(ListMarkerMinWidth)
             }
         }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        markers.forEachIndexed { index, marker ->
-            ListRow(
-                marker = marker,
-                markerWidth = markerWidth,
-                inlines = items[index],
-                onLinkTap = onLinkTap,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ListRow(
-    marker: String,
-    markerWidth: Dp,
-    inlines: List<MarkdownInline>,
-    onLinkTap: ((String) -> Unit)?,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Text(
-            text = marker,
-            style = MaterialTheme.typography.bodyLarge,
-            color = openCodeColor("markdown-list-marker"),
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(markerWidth),
-        )
-        MarkdownInlineText(
-            inlines = inlines,
-            style = MaterialTheme.typography.bodyLarge,
-            onLinkTap = onLinkTap,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun CodeBlockView(
-    block: MarkdownBlock.CodeBlock,
-    isStreaming: Boolean,
-    tapGate: MessageTapGate?,
-) {
-    val scrollState = rememberScrollState()
-    val colors = codeColors()
-    val annotated =
-        rememberCodeAnnotatedString(
-            code = block.code,
-            spans = block.spans,
-            colors = colors,
-            forcePlain = forcePlainStreamingCode(isStreaming, block.code.length),
-        )
-    // Code reads left to right regardless of the app's layout direction.
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
-                    .messageCodeBlockTapTarget(block.code, tapGate)
-                    .horizontalScroll(scrollState)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-        ) {
-            Text(
-                text = annotated,
-                modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
-                color = colors.plain,
-                style = CodeTextStyle,
-                softWrap = false,
-            )
-        }
-    }
-}
-
-@Composable
-private fun DiffBlockView(
-    block: MarkdownBlock.DiffBlock,
-    tapGate: MessageTapGate?,
-) {
-    val scrollState = rememberScrollState()
-    val colors = codeColors()
-    val annotatedLines = rememberDiffLineAnnotatedStrings(block.lines, colors)
-    val code = remember(block.lines) { block.lines.joinToString("\n") { it.text } }
-    // Diffs read left to right regardless of the app's layout direction.
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(colors.surface(MaterialTheme.colorScheme.surfaceVariant), CodeBlockShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CodeBlockShape)
-                    .messageCodeBlockTapTarget(code, tapGate)
-                    .horizontalScroll(scrollState)
-                    .padding(vertical = 8.dp),
-        ) {
-            block.lines.forEachIndexed { index, line ->
-                val annotated = annotatedLines.getOrElse(index) { AnnotatedString(line.text) }
-                val background =
-                    when (line.kind) {
-                        DiffLineKind.Added -> openCodeColor("diff-add").copy(alpha = 0.18f)
-                        DiffLineKind.Deleted -> openCodeColor("diff-delete").copy(alpha = 0.16f)
-                        DiffLineKind.Header -> openCodeColor("syntax-diff-unknown").copy(alpha = 0.14f)
-                        DiffLineKind.Context -> androidx.compose.ui.graphics.Color.Transparent
-                    }
-                Box(
-                    modifier =
-                        Modifier
-                            .widthIn(min = 320.dp)
-                            .background(background)
-                            .padding(horizontal = 12.dp, vertical = 1.dp),
-                ) {
+    Column(verticalArrangement = Arrangement.spacedBy(ItemGap)) {
+        items.forEachIndexed { index, item ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                val checked = item.checked
+                if (checked != null) {
+                    TaskMark(checked, Modifier.width(markerWidth))
+                } else {
                     Text(
-                        text = annotated,
-                        modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
-                        color = colors.plain,
-                        style = CodeTextStyle,
+                        text = if (start == null) "•" else "${start + index}.",
+                        style = ProseTextStyle,
+                        color = openCodeColor("markdown-list-marker"),
+                        textAlign = TextAlign.End,
                         softWrap = false,
+                        modifier = Modifier.width(markerWidth),
                     )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    ListItemContent(item, style)
                 }
             }
         }
     }
 }
+
+@Composable
+private fun ListItemContent(
+    item: MarkdownListItem,
+    style: MarkdownStyle,
+) {
+    val hasText = item.inlines.isNotEmpty() || item.blocks.isEmpty()
+    if (hasText) MarkdownInlineText(item.inlines, ProseTextStyle, style.textColor, style.onLinkTap)
+    item.blocks.forEachIndexed { index, block ->
+        if (hasText || index > 0) {
+            val isList = block is MarkdownBlock.BulletList || block is MarkdownBlock.OrderedList
+            Spacer(Modifier.height(if (isList) ItemGap else HeadingGap))
+        }
+        MarkdownBlockView(block, style)
+    }
+}
+
+/** The box of a task item, centered on the item's first line. It shows a state; it is not a control. */
+@Composable
+private fun TaskMark(
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val line = with(LocalDensity.current) { ProseTextStyle.lineHeight.toDp() }
+    val outline = openCodeColor("markdown-list-marker")
+    val fill = openCodeColor("icon-strong-base")
+    val mark = openCodeColor("icon-invert-base")
+    Box(modifier = modifier.height(line), contentAlignment = Alignment.CenterEnd) {
+        Box(
+            modifier =
+                Modifier
+                    .size(17.dp)
+                    .semantics {
+                        role = Role.Checkbox
+                        toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
+                        disabled()
+                    }.clip(RoundedCornerShape(4.dp))
+                    .then(if (checked) Modifier.background(fill) else Modifier.border(1.5.dp, outline, RoundedCornerShape(4.dp))),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) {
+                Icon(imageVector = OpenCodeIcons.Check, contentDescription = null, tint = mark, modifier = Modifier.size(13.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun headingColor(level: Int): Color =
+    when (level) {
+        1 -> openCodeColor("markdown-h1")
+        2 -> openCodeColor("markdown-h2")
+        else -> openCodeColor("markdown-h3")
+    }
 
 private val TableCellHalfGutter = (MarkdownTableColumnLayout.CELL_GUTTER / 2).toFloat().dp
 private val TableEdgeInset = MarkdownTableColumnLayout.EDGE_INSET.toFloat().dp
@@ -432,7 +389,7 @@ private class TableColumnBounds(
 @Composable
 private fun TableView(
     block: MarkdownBlock.Table,
-    onLinkTap: ((String) -> Unit)?,
+    style: MarkdownStyle,
 ) {
     val allRows = remember(block) { listOf(block.header) + block.rows }
     val columnCount = remember(allRows) { allRows.maxOfOrNull { it.cells.size } ?: 0 }
@@ -450,13 +407,13 @@ private fun TableView(
 
             fun Float.pxToDp(): Double = with(density) { toDp().value.toDouble() }
             allRows.forEachIndexed { rowIndex, row ->
-                val style = if (rowIndex == 0) headerStyle else bodyStyle
+                val textStyle = if (rowIndex == 0) headerStyle else bodyStyle
                 row.cells.take(columnCount).forEachIndexed { column, cell ->
                     if (cell.inlines.isEmpty()) return@forEachIndexed
                     // The cell laid out once on one line exactly as rendered (bold, italic, links,
                     // inline code in its own font), so every word is measured in its own styling.
                     val text = buildMarkdownAnnotatedString(cell.inlines, colors, null)
-                    val layout = textMeasurer.measure(text, style = style, softWrap = false)
+                    val layout = textMeasurer.measure(text, style = textStyle, softWrap = false)
                     val boundaries = MarkdownTableColumnLayout.wordBoundaries(text.text)
                     var widestWord = 0f
                     for (pair in boundaries.indices step 2) {
@@ -481,8 +438,8 @@ private fun TableView(
         val needsScroll = columnWidths.fold(0.dp) { acc, width -> acc + width } > available + 0.5.dp
         val scrollState = rememberScrollState()
         // The outer border reads stronger than the row dividers inside it.
-        val border = openCodeColor("border-weak-base")
-        val divider = openCodeColor("border-weaker-base")
+        val border = openCodeColor("markdown-code-border")
+        val divider = openCodeColor("border-weak-base")
         // Avoid IntrinsicSize here: nested intrinsic measurement inside LazyList is
         // far more expensive than a one-row equal-height Layout during streaming.
         Box(
@@ -495,7 +452,7 @@ private fun TableView(
             Column(
                 modifier = if (needsScroll) Modifier.horizontalScroll(scrollState) else Modifier.fillMaxWidth(),
             ) {
-                TableRowView(block.header, columnWidths = columnWidths, isHeader = true, onLinkTap = onLinkTap)
+                TableRowView(block.header, columnWidths, block.alignments, isHeader = true, markdownStyle = style)
                 block.rows.forEach { row ->
                     Box(
                         modifier =
@@ -504,7 +461,7 @@ private fun TableView(
                                 .height(1.dp)
                                 .background(divider),
                     )
-                    TableRowView(row, columnWidths = columnWidths, isHeader = false, onLinkTap = onLinkTap)
+                    TableRowView(row, columnWidths, block.alignments, isHeader = false, markdownStyle = style)
                 }
             }
         }
@@ -515,12 +472,13 @@ private fun TableView(
 private fun TableRowView(
     row: MarkdownTableRow,
     columnWidths: List<Dp>,
+    alignments: List<MarkdownTableAlignment>,
     isHeader: Boolean,
-    onLinkTap: ((String) -> Unit)?,
+    markdownStyle: MarkdownStyle,
 ) {
     val bodyStyle = MaterialTheme.typography.bodyMedium
     val style = if (isHeader) bodyStyle.copy(fontWeight = FontWeight.Medium) else bodyStyle
-    val color = if (isHeader) openCodeColor("text-weak") else MaterialTheme.colorScheme.onSurface
+    val color = if (isHeader) openCodeColor("text-weak") else markdownStyle.textColor
     EqualHeightRow {
         columnWidths.forEachIndexed { index, width ->
             val inlines =
@@ -539,11 +497,18 @@ private fun TableRowView(
                             bottom = TableCellVerticalPadding,
                         ),
             ) {
+                val alignment =
+                    when (alignments.getOrNull(index)) {
+                        MarkdownTableAlignment.Center -> TextAlign.Center
+                        MarkdownTableAlignment.End -> TextAlign.End
+                        MarkdownTableAlignment.Start, null -> TextAlign.Start
+                    }
                 MarkdownInlineText(
                     inlines = inlines,
-                    style = style,
+                    style = style.copy(textAlign = alignment),
                     color = color,
-                    onLinkTap = onLinkTap,
+                    onLinkTap = markdownStyle.onLinkTap,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -648,7 +613,7 @@ internal class MessageTextTapClassifier {
     }
 }
 
-private class MessageTapGate {
+internal class MessageTapGate {
     var onLinkTap: ((String) -> Unit)? = null
     var fallbackOpen: ((String) -> Unit)? = null
     var track: Boolean = false
@@ -657,6 +622,9 @@ private class MessageTapGate {
     /** Set by the code block the current touch started on. */
     var codeBlock: String? = null
     var codeBlockRipple: (() -> Unit)? = null
+
+    /** Set when the current touch started on a button in the message, which handles it itself. */
+    var onControl: Boolean = false
 
     fun onLink(url: String) {
         if (track) handled = true
@@ -702,6 +670,7 @@ private fun Modifier.opensMessageActionsOnTextTap(
             // for a secondary click (already consumed), which reads the block on release.
             tapGate?.codeBlock = null
             tapGate?.codeBlockRipple = null
+            tapGate?.onControl = false
             if (down.isConsumed) return@awaitEachGesture
             val startedDuringScroll = userScrollInProgress.value()
             val slop = viewConfiguration.touchSlop
@@ -729,7 +698,7 @@ private fun Modifier.opensMessageActionsOnTextTap(
                     break
                 }
             }
-            val linkHandled = tapGate?.handled == true
+            val linkHandled = tapGate?.handled == true || tapGate?.onControl == true
             tapGate?.handled = false
             val isTap =
                 classifier.isTap(
@@ -760,266 +729,7 @@ private fun Modifier.opensMessageActionsOnTextTap(
 internal fun PointerInputChange.isSyntheticCancel(): Boolean =
     !pressed && previousPressed && isConsumed && uptimeMillis == previousUptimeMillis
 
-/**
- * Marks a touch that starts on this block so a tap copies the block, and
- * plays the ripple once the message decides the touch was a tap.
- */
-@Composable
-private fun Modifier.messageCodeBlockTapTarget(
-    code: String,
-    tapGate: MessageTapGate?,
-): Modifier {
-    if (tapGate == null) return this
-    val interactionSource = remember { MutableInteractionSource() }
-    val scope = rememberCoroutineScope()
-    val currentCode = rememberUpdatedState(code)
-    return clip(CodeBlockShape)
-        .indication(interactionSource, ripple())
-        .pointerInput(tapGate) {
-            awaitEachGesture {
-                val down = awaitFirstDown(pass = PointerEventPass.Initial, requireUnconsumed = false)
-                tapGate.codeBlock = currentCode.value
-                tapGate.codeBlockRipple = {
-                    scope.launch {
-                        val press = PressInteraction.Press(down.position)
-                        interactionSource.emit(press)
-                        interactionSource.emit(PressInteraction.Release(press))
-                    }
-                }
-            }
-        }
-}
-
 private enum class EqualHeightRowSlot {
     Probe,
     Final,
-}
-
-@Composable
-private fun MarkdownInlineText(
-    inlines: List<MarkdownInline>,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-    color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
-    onLinkTap: ((String) -> Unit)?,
-) {
-    val colors = markdownTextColors()
-    // LinkAnnotation keeps link taps inside the document selection scope.
-    val annotated = rememberMarkdownAnnotatedString(inlines, colors, onLinkTap)
-    Text(
-        text = annotated,
-        modifier = modifier,
-        style = style.copy(color = color),
-    )
-}
-
-private data class MarkdownTextColors(
-    val codeText: androidx.compose.ui.graphics.Color,
-    val codeBackground: androidx.compose.ui.graphics.Color,
-    val emphasis: androidx.compose.ui.graphics.Color,
-    val strong: androidx.compose.ui.graphics.Color,
-    val link: androidx.compose.ui.graphics.Color,
-    val image: androidx.compose.ui.graphics.Color,
-)
-
-@Composable
-private fun markdownTextColors(): MarkdownTextColors =
-    MarkdownTextColors(
-        codeText = openCodeColor("markdown-code-text"),
-        codeBackground = openCodeColor("markdown-code-bg"),
-        emphasis = openCodeColor("markdown-em"),
-        strong = openCodeColor("markdown-strong"),
-        link = openCodeColor("markdown-link-text"),
-        image = openCodeColor("markdown-image"),
-    )
-
-private fun buildMarkdownAnnotatedString(
-    inlines: List<MarkdownInline>,
-    colors: MarkdownTextColors,
-    onLinkTap: ((String) -> Unit)?,
-): AnnotatedString =
-    buildAnnotatedString {
-        appendInlines(inlines, colors, onLinkTap)
-    }
-
-private fun AnnotatedString.Builder.appendInlines(
-    inlines: List<MarkdownInline>,
-    colors: MarkdownTextColors,
-    onLinkTap: ((String) -> Unit)?,
-) {
-    inlines.forEach { inline ->
-        when (inline) {
-            is MarkdownInline.Text -> append(inline.text)
-            is MarkdownInline.Code ->
-                withStyle(
-                    SpanStyle(
-                        color = colors.codeText,
-                        background = colors.codeBackground,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                ) {
-                    // Native attributed backgrounds have no CSS padding; side spaces
-                    // approximate desktop `padding: 2px 4px` horizontal inset.
-                    append('\u2009')
-                    append(inline.code)
-                    append('\u2009')
-                }
-            is MarkdownInline.Emphasis ->
-                withStyle(SpanStyle(color = colors.emphasis, fontStyle = FontStyle.Italic)) {
-                    appendInlines(inline.children, colors, onLinkTap)
-                }
-            is MarkdownInline.Strong ->
-                withStyle(SpanStyle(color = colors.strong, fontWeight = FontWeight.SemiBold)) {
-                    appendInlines(inline.children, colors, onLinkTap)
-                }
-            is MarkdownInline.Link -> {
-                val start = length
-                val destination = inline.destination
-                val openable =
-                    destination.startsWith("http://") || destination.startsWith("https://")
-                val linkStyle =
-                    SpanStyle(
-                        color = colors.link,
-                        fontWeight = FontWeight.Bold,
-                        textDecoration = TextDecoration.Underline,
-                    )
-                if (openable) {
-                    pushLink(
-                        LinkAnnotation.Url(
-                            url = destination,
-                            styles = TextLinkStyles(style = linkStyle),
-                            linkInteractionListener =
-                                onLinkTap?.let { tap ->
-                                    LinkInteractionListener { tap(destination) }
-                                },
-                        ),
-                    )
-                    appendInlines(inline.children, colors, onLinkTap)
-                    pop()
-                } else {
-                    withStyle(linkStyle) {
-                        appendInlines(inline.children, colors, onLinkTap)
-                    }
-                }
-                if (length == start) append(destination)
-            }
-            is MarkdownInline.ImageAlt ->
-                withStyle(SpanStyle(color = colors.image, fontStyle = FontStyle.Italic)) {
-                    append("[image: ${inline.alt}]")
-                }
-            MarkdownInline.SoftBreak -> append("\n")
-            MarkdownInline.HardBreak -> append("\n")
-        }
-    }
-}
-
-internal fun buildCodeAnnotatedString(
-    code: String,
-    spans: List<CodeSpan>,
-    colors: CodeColors,
-): AnnotatedString =
-    buildAnnotatedString {
-        append(code)
-        spans
-            .sortedWith(
-                compareBy<CodeSpan> { it.role.stylePriority() }
-                    .thenByDescending { it.end - it.start }
-                    .thenBy { it.start },
-            ).forEach { span ->
-                val start = span.start.coerceIn(0, code.length)
-                val end = span.end.coerceIn(start, code.length)
-                if (start < end) {
-                    addStyle(SpanStyle(color = colors.colorFor(span.role)), start, end)
-                }
-            }
-    }
-
-private fun CodeTokenRole.stylePriority(): Int =
-    when (this) {
-        CodeTokenRole.Punctuation -> 0
-        CodeTokenRole.Operator -> 1
-        CodeTokenRole.Plain -> 2
-        CodeTokenRole.Variable -> 3
-        CodeTokenRole.Property -> 4
-        CodeTokenRole.Function -> 5
-        CodeTokenRole.Number -> 6
-        CodeTokenRole.Constant -> 7
-        CodeTokenRole.String -> 8
-        CodeTokenRole.Comment -> 9
-        CodeTokenRole.Keyword -> 10
-        CodeTokenRole.Type -> 11
-        CodeTokenRole.Tag -> 12
-        CodeTokenRole.Attribute -> 13
-        CodeTokenRole.Inserted -> 14
-        CodeTokenRole.Deleted -> 15
-        CodeTokenRole.Warning -> 16
-        CodeTokenRole.Critical -> 17
-    }
-
-@Composable
-private fun headingStyle(level: Int): TextStyle =
-    when (level) {
-        1 -> MaterialTheme.typography.titleLarge
-        2 -> MaterialTheme.typography.titleMedium
-        else -> MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
-    }
-
-@Composable
-private fun headingColor(level: Int): androidx.compose.ui.graphics.Color =
-    when (level) {
-        1 -> openCodeColor("markdown-h1")
-        2 -> openCodeColor("markdown-h2")
-        else -> openCodeColor("markdown-h3")
-    }
-
-private fun blockSpacingFor(variant: OpenCodeRenderedMarkdownVariant): Dp =
-    when (variant) {
-        OpenCodeRenderedMarkdownVariant.AssistantMessage -> 8.dp
-        OpenCodeRenderedMarkdownVariant.OutgoingMessage -> 8.dp
-        OpenCodeRenderedMarkdownVariant.Standalone -> 12.dp
-    }
-
-@Composable
-private fun rememberCodeAnnotatedString(
-    code: String,
-    spans: List<CodeSpan>,
-    colors: CodeColors,
-    forcePlain: Boolean,
-): AnnotatedString {
-    // Spans are prepared in the pipeline — paint on first frame.
-    // Format-always: forcePlain is unused (always false).
-    if (forcePlain) return remember(code) { AnnotatedString(code) }
-    return remember(code, spans, colors) { buildCodeAnnotatedString(code, spans, colors) }
-}
-
-@Composable
-private fun rememberDiffLineAnnotatedStrings(
-    lines: List<dev.opencode.mobile.markdown.DiffLine>,
-    colors: CodeColors,
-): List<AnnotatedString> =
-    remember(lines, colors) {
-        lines.map { line -> buildCodeAnnotatedString(line.text, line.spans, colors) }
-    }
-
-@Composable
-private fun rememberMarkdownAnnotatedString(
-    inlines: List<MarkdownInline>,
-    colors: MarkdownTextColors,
-    onLinkTap: ((String) -> Unit)?,
-): AnnotatedString {
-    val plainText = remember(inlines) { plainTextFromMarkdownInlines(inlines) }
-    if (plainText.length < BACKGROUND_ANNOTATION_CHARACTER_THRESHOLD) {
-        return remember(inlines, colors, onLinkTap) {
-            buildMarkdownAnnotatedString(inlines, colors, onLinkTap)
-        }
-    }
-    var annotated by remember(inlines, colors, onLinkTap) { mutableStateOf<AnnotatedString?>(null) }
-    LaunchedEffect(inlines, colors, onLinkTap) {
-        annotated =
-            withContext(Dispatchers.Default) {
-                buildMarkdownAnnotatedString(inlines, colors, onLinkTap)
-            }
-    }
-    return annotated ?: remember(plainText) { AnnotatedString(plainText) }
 }

@@ -46,4 +46,11 @@ class OpenCodeTextInputTest {
         assertEquals(ImeAction.Go, openCodeTextInputImeAction(OpenCodeTextInputSubmitAction.Go, multiline = false))
         assertEquals(ImeAction.Default, openCodeTextInputImeAction(OpenCodeTextInputSubmitAction.Go, multiline = true))
     }
+
+    @Test fun searchFieldShowsTheSearchKey() {
+        assertEquals(
+            ImeAction.Search,
+            openCodeTextInputImeAction(OpenCodeTextInputSubmitAction.Done, multiline = false, isSearch = true),
+        )
+    }
 }

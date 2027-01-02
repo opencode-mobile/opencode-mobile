@@ -10,6 +10,8 @@ public nonisolated enum DiagnosticLogArea: String, Codable, Sendable, CaseIterab
     case connection
     /// Links and Settings pages handed to the system.
     case external
+    /// What the app draws, whatever screen it is on, such as the theme.
+    case ui
 }
 
 public nonisolated enum DiagnosticLogLevel: String, Codable, Sendable, CaseIterable {

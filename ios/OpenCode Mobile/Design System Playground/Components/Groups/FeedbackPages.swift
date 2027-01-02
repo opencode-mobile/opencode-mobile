@@ -5,14 +5,26 @@ import SwiftUI
 /// Pages of the `feedback` group, by catalogue id.
 enum FeedbackPages {
     static let pages: [String: SpecimenPage] = [
-        "spinner": SpecimenPage { DSSpinner(size: $0.variant("size"), tone: $0.variant("tone")) },
-        "progressBar": .wide(extra: [ExtraBlock("value", bar(0), bar(0.08), bar(0.5), bar(1))]) { props in
+        "spinner": SpecimenPage(settings: [
+            ExtraBlock("spinner", setting: "kind", ["ring", "dots", "bars", "system"]) { DSSpinner(size: .xl, tone: .muted) },
+            ExtraBlock("spinner", setting: "track", ["none", "borderSoft"]) { DSSpinner(size: .xl, tone: .muted).specimenSettings("spinner", ["kind": "ring"]) },
+        ]) { DSSpinner(size: $0.variant("size"), tone: $0.variant("tone")) },
+        "progressBar": .wide(extra: [ExtraBlock("value", bar(0), bar(0.08), bar(0.5), bar(1))], settings: [
+            ExtraBlock("progressBar", setting: "segment", ["wide", "narrow"], isWide: true) { DSProgressBar(kind: .indeterminate, accessibilityLabel: "Upload") },
+            ExtraBlock("progressBar", setting: "travel", ["eased", "even"], isWide: true) { DSProgressBar(kind: .indeterminate, accessibilityLabel: "Upload") },
+        ]) { props in
             DSProgressBar(
                 value: 0.64, kind: props.variant("kind"), tone: props.variant("tone"), isComplete: props.state == "complete",
                 accessibilityLabel: "Upload"
             )
         },
-        "progressRing": SpecimenPage { DSProgressRing(value: 0.64, label: "Synced", size: $0.variant("size"), isComplete: $0.state == "complete") },
+        "progressRing": SpecimenPage(extra: [
+            ExtraBlock(
+                "diameter: 20",
+                ExtraItem("determinate") { DSProgressRing(value: 0.64, diameter: 20, tone: .warning, isDecorative: true) },
+                ExtraItem("indeterminate") { DSProgressRing(kind: .indeterminate, diameter: 20, tone: .muted, isDecorative: true) }
+            ),
+        ]) { DSProgressRing(value: 0.64, label: "Synced", size: $0.variant("size"), isComplete: $0.state == "complete") },
         "inlineNotice": .wide(extra: [
             ExtraBlock(
                 "emphasis: solid",
@@ -50,6 +62,12 @@ enum FeedbackPages {
                     }
                 }
             ),
+            ExtraBlock("actionContent", ExtraItem("under the words", isWide: true) { ownAction }, ExtraItem("actionPlace: end", isWide: true) {
+                ownAction.specimenSettings("inlineNotice", ["actionPlace": "end", "accent": "none"])
+            }),
+            ExtraBlock(
+                "actionOverflow", overflowing("under"), overflowing("squeeze"), overflowing("halves")
+            ),
             ExtraBlock("media", ExtraItem(isWide: true) {
                 Dismissable { dismiss in
                     DSInlineNotice(
@@ -58,6 +76,9 @@ enum FeedbackPages {
                     )
                 }
             }),
+        ], settings: [
+            ExtraBlock("inlineNotice", setting: "fill", ["surface", "tonal", "tint"], isWide: true) { danger },
+            ExtraBlock("inlineNotice", setting: "bodyColor", ["text", "tone"], isWide: true) { danger },
         ]) { props in
             let action: DSInlineNotice.Action = props.variant("action")
             Dismissable { dismiss in
@@ -78,7 +99,13 @@ enum FeedbackPages {
             }
         },
         "snackbar": snackbar,
-        "emptyState": .wide { EmptyStateSample(kind: $0.variant("kind")) },
+        "emptyState": .wide(extra: [
+            ExtraBlock("two actions", ExtraItem("secondaryAction", isWide: true) { twoActions }),
+            ExtraBlock("glyph: none", ExtraItem(isWide: true) { DSEmptyState(title: "Nothing here yet", body: "Trips you save show up in this list.", showsGlyph: false) }),
+        ], settings: [
+            ExtraBlock("emptyState", setting: "actionWidth", ["hug", "fill"], isWide: true) { twoActions },
+            ExtraBlock("emptyState", setting: "iconSize", ["iconLg", "controlMd"], isWide: true) { EmptyStateSample(kind: .empty) },
+        ]) { EmptyStateSample(kind: $0.variant("kind")) },
         "statusStack": .wide(settings: [
             ExtraBlock("statusStack", setting: "collapsed", ["list", "pile"], isWide: true) { StackSample() },
         ]) { StackSample(isExpanded: $0.state == "expanded") },
@@ -88,11 +115,33 @@ enum FeedbackPages {
             ExtraBlock("pullToRefresh", setting: "color", ["text", "accent"], isWide: true) { PullSample().dsPreviewState(.refreshing) },
             ExtraBlock("elevation", disc("none"), disc("low"), disc("high")),
         ]) { _ in PullSample() },
-        "statusLabel": SpecimenPage { props in
+        "statusLabel": SpecimenPage(settings: [
+            ExtraBlock("statusLabel", setting: "gap", ["xs", "sm"]) { DSStatusLabel("Connected", tone: .success).specimenSettings("statusLabel", ["marker": "dot"]) },
+            ExtraBlock("statusLabel", setting: "color", ["text", "textMuted"]) { DSStatusLabel("Connected", tone: .success).specimenSettings("statusLabel", ["marker": "dot"]) },
+        ]) { props in
             let label = ["neutral": "Paused", "success": "Connected", "warning": "Slow connection", "danger": "Offline"][props["tone"]] ?? "Connecting"
             DSStatusLabel(label, tone: props.variant("tone"))
         },
     ]
+
+    private static var danger: some View { DSInlineNotice(title: "Upload failed", body: "Check the connection and try again.", tone: .danger) }
+
+    private static var ownAction: some View {
+        DSInlineNotice(body: "Twelve photos wait for Wi-Fi.", tone: .neutral, actionContent: { DSButton("Send now", emphasis: .tertiary, size: .compact) {} })
+    }
+
+    /// Too narrow for the longest word beside the action.
+    private static func overflowing(_ word: String) -> ExtraItem {
+        ExtraItem(word, isWide: true) {
+            DSInlineNotice(body: "Waiting for harbourmaster.example.com", tone: .neutral, actionContent: { DSButton("Send reminder now", emphasis: .tertiary, size: .compact) {} })
+                .frame(width: 240)
+                .specimenSettings("inlineNotice", ["actionPlace": "end", "accent": "none", "actionOverflow": word])
+        }
+    }
+
+    private static var twoActions: some View {
+        DSEmptyState(kind: .error, title: "Could not load trips", body: "The list did not arrive.", actionLabel: "Try again", secondaryAction: "Change the server")
+    }
 
     private static func disc(_ elevation: String) -> ExtraItem {
         ExtraItem(elevation, isWide: true) {

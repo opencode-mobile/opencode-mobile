@@ -1,6 +1,9 @@
 package dev.opencode.designsystem.draw
 
+import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -13,6 +16,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
@@ -22,6 +27,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
+import dev.opencode.designsystem.spec.DSCut
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -29,6 +35,12 @@ import dev.opencode.designsystem.theme.LocalDSStrongTitles
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+
+/**
+ * For an app that moves to the library, as [DSPressHook] is, and no choice of a style. Words with no limit on their lines, in less height
+ * than they need: true cuts them off where the room ends, false ends the last line that fits with "…".
+ */
+val LocalDSCutsAtHeight = staticCompositionLocalOf { false }
 
 /** Hears of the lines of every label inside, which a test cannot ask for where a component has a name of its own. */
 internal val LocalDSLabelLines = staticCompositionLocalOf<((label: Any, lines: TextLayoutResult) -> Unit)?> { null }
@@ -45,6 +57,14 @@ internal fun DSLabel(
     align: TextAlign = TextAlign.Unspecified,
     /** `Ltr` for a number with its sign, `Content` for words that may be one. Otherwise the layout's own. */
     direction: TextDirection = TextDirection.Unspecified,
+    /** How small the words get, as a share of their size, before [maxLines] cuts them. */
+    minScale: Float = 1f,
+    /** Whether [maxLines] cuts the words without a mark. */
+    clips: Boolean = false,
+    /** Where a single line is cut. */
+    cut: DSCut = DSCut.end,
+    /** False keeps the words on one line, so that they are cut or get smaller and never go on to a second. */
+    wraps: Boolean = true,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     val words = type.cased(text)
@@ -95,14 +115,37 @@ internal fun DSLabel(
         modifier = modifier.readable(text, type.text).tightLines(type.text).spoken(drawn),
         style = style,
         maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
+        overflow = if (clips || maxLines == Int.MAX_VALUE && LocalDSCutsAtHeight.current) TextOverflow.Clip else cut.overflow(maxLines),
+        softWrap = wraps,
         onTextLayout = laidOut,
+        autoSize = if (minScale < 1f) smaller(type.text, minScale) else null,
     )
 }
 
+/** The layout's own direction, for words that are cut: they are drawn as they are given, with no number moved to its unit. */
+@Composable
+internal fun directionOfLayout(): TextDirection =
+    if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextDirection.Rtl else TextDirection.Ltr
+
+/** The direction of words whose setting `unitOrder` is [order]: a line of the interface, or with each number before its unit. */
+@Composable
+internal fun directionOfUnits(order: String): TextDirection = if (order == "reading") directionOfLayout() else TextDirection.Unspecified
+
+internal fun DSCut.overflow(lines: Int): TextOverflow =
+    when (if (lines == 1) this else DSCut.end) {
+        DSCut.end -> TextOverflow.Ellipsis
+        DSCut.middle -> TextOverflow.MiddleEllipsis
+        DSCut.start -> TextOverflow.StartEllipsis
+    }
+
+private fun smaller(
+    type: TextStyle,
+    least: Float,
+): TextAutoSize = TextAutoSize.StepBased(minFontSize = type.fontSize * least, maxFontSize = type.fontSize)
+
 /** [color], or `textStrong` for a title that would be in `text`. */
 @Composable
-private fun titleInk(
+internal fun titleInk(
     color: Color,
     type: DSTypeRole,
 ): Color {
@@ -119,7 +162,8 @@ internal fun Modifier.tightLines(
     /** The share of that size that the text has in a room this wide, where a number can make it smaller. */
     share: ((room: Int) -> Float)? = null,
 ): Modifier {
-    if (type.lineHeight.value >= type.fontSize.value * FONT_LINE) return this
+    // Trimmed text has the font's own height above the first line and below the last, and is as high as that makes it.
+    if (type.isTrimmed || type.lineHeight.value >= type.fontSize.value * FONT_LINE) return this
     return layout { measurable, constraints ->
         val part = share?.invoke(constraints.maxWidth) ?: 1f
         val line = lineOf(type) * part
@@ -165,12 +209,35 @@ internal fun DSTypeRole.cased(
     locale: Locale,
 ): String = if (uppercase) text.uppercase(locale) else text
 
-/** The height of one line, which grows with the system text size. */
+/** The height of a text of one line, which grows with the text size. */
 @Composable
 internal fun DSTypeRole.lineHeight(): Dp = with(LocalDensity.current) { lineOf(text).toDp() }
+
+/** The height of a text of [count] lines. */
+@Composable
+internal fun DSTypeRole.lineHeights(count: Int): Dp = with(LocalDensity.current) { (lineOf(text) + lineStep(text) * (count - 1)).toDp() }
 
 /**
  * The height of a line in pixels, as Compose draws it: the size of the letters times the role's own proportion. Large text sizes
  * scale small and large numbers differently, so the line height by itself would come out too low.
  */
-internal fun Density.lineOf(type: TextStyle): Float = type.fontSize.toPx() * type.lineHeight.value / type.fontSize.value
+internal fun Density.lineOf(type: TextStyle): Float = if (type.isTrimmed) fontLine(type) else lineStep(type)
+
+/** From one line to the next in pixels, which is also the height of a line where the style does not trim the first and the last. */
+internal fun Density.lineStep(type: TextStyle): Float = type.fontSize.toPx() * type.lineHeight.value / type.fontSize.value
+
+/** Whether the first line has nothing above the font's own height and the last nothing below it: `lines: trimmed` of a style. */
+internal val TextStyle.isTrimmed: Boolean get() = lineHeightStyle?.trim == LineHeightStyle.Trim.Both
+
+/** A line as high as the font makes it, in whole pixels as Compose lays it out. */
+private fun Density.fontLine(type: TextStyle): Float {
+    val paint = Paint()
+    paint.textSize = type.fontSize.toPx()
+    paint.typeface =
+        when (type.fontFamily) {
+            FontFamily.Serif -> Typeface.SERIF
+            FontFamily.Monospace -> Typeface.MONOSPACE
+            else -> Typeface.DEFAULT
+        }
+    return paint.fontMetricsInt.let { (it.descent - it.ascent).toFloat() }
+}

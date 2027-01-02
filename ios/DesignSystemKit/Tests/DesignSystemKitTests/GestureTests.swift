@@ -44,6 +44,19 @@ struct GestureTests {
         #expect(DSSwipe.resisted(100, past: 160) == 100)
         #expect(DSSwipe.resisted(200, past: 160) == 165)
         #expect(DSSwipe.resisted(-80, past: 0) == -10)
+        #expect(DSSwipe.resisted(200, past: 160, share: 0.5) == 180)
+    }
+
+    /// `letGo: projected`: the speed does not count, and where the row would have come to rest does.
+    @Test func aRowOpensWhereItWouldComeToRest() {
+        func end(at x: CGFloat, further: CGFloat, speed: CGFloat = 100) -> DSSwipe.End {
+            DSSwipe.end(at: x, from: 0, room: 160, width: 400, speed: speed, isFull: false, further: further, flingAt: 1.5)
+        }
+        #expect(end(at: 81, further: 0) == .open)
+        #expect(end(at: 30, further: 200, speed: 900) == .close)
+        #expect(end(at: 30, further: 211) == .open)
+        #expect(end(at: -30, further: -211) == .open)
+        #expect(end(at: -30, further: 211) == .close)
     }
 
     // MARK: Pull to Refresh

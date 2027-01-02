@@ -239,6 +239,7 @@ private fun PaneColumn(content: @Composable () -> Unit) =
 private fun PaneSettings() {
     SettingSection("splitPane", "handle") { SamplePanes("resting") }
     SettingSection("splitPane", "activeColor") { Picture("dragging") { SamplePanes("dragging") } }
+    SettingSection("splitPane", "handlePress", hint = "Put a finger on the handle.") { SamplePanes("resting") }
 }
 
 private const val RAIL_ROWS = 8

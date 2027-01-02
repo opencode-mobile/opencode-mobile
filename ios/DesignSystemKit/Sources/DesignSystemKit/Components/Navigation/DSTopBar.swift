@@ -13,12 +13,18 @@ public struct DSTopBar: View {
     private enum ActionGroup: String, CaseIterable { case separate, joined }
     private enum BackGlyph: String, CaseIterable { case arrow, chevron }
     private enum SubtitlePlace: String, CaseIterable { case below, above }
+    private enum TitleTarget: String, CaseIterable { case words, row }
+    private enum TitlePress: String, CaseIterable { case auto, system }
 
     /// Set by a Media Header, whose title is on the page.
     enum Media { case onPicture, scrolled }
 
     private let title: String?
     private let subtitle: String?
+    private let titleAction: (() -> Void)?
+    private let titleOpen: Bool?
+    private let titleOpenValue, titleClosedValue: String
+    private let titleContent: AnyView?
     private let status: DSStatusLabel.Tone?
     private let search: DSSearchField?
     private let size: Size
@@ -49,12 +55,17 @@ public struct DSTopBar: View {
     @Environment(\.dsScreenHasWash) private var screenHasWash
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.dsTextBounds) private var textBounds
     @Environment(\.dsHasSide) private var hasSide
     @Environment(\.dsPaneBack) private var paneBack
     @Environment(\.dsPageMargin) private var pageMargin
 
     /// - Parameters:
     ///   - title: Without one the bar holds only its buttons, for a page with a heading of its own.
+    ///   - titleAction: Makes the title a button, with a mark after it. It is still the heading.
+    ///   - titleOpen: Whether what `titleAction` opens is open now: the mark turns. Nil for a title that leads to a page.
+    ///   - titleOpenValue: What VoiceOver reads after the title while `titleOpen` is true, such as "Expanded".
+    ///   - titleClosedValue: The same while it is false.
     ///   - status: The state of what the page is about: its dot before the title, and the title in its colour.
     ///     Such a title may take a second line, and the bar grows with it.
     ///   - search: Stands in the row in place of the title, the subtitle and the status, at both sizes.
@@ -69,14 +80,20 @@ public struct DSTopBar: View {
     ///   - leadingContent: Takes the place of that button: a compact Button with a label, or an Avatar.
     ///   - actionsContent: Follows `actions`, for compact Buttons with a label.
     ///   - below: One part under the row that stays with the bar, such as Chips under a `search`.
+    ///   - titleContent: Takes the place of the title and all that goes with it, at the regular size and without a `search`. It gets the
+    ///     height it asks for, and the row grows with it. What a touch does, how it is pressed and what VoiceOver reads are its own.
     ///
     /// When the bar's buttons do not fit on one line, those with a glyph drop their label, from the end and a primary
     /// one last. A regular title counts with at least its start, and a `search` with a width to type in. If that is not
     /// enough, the actions wrap to a line of their own while a label is left. Before all that, and before a regular
     /// title is cut, the buttons grow less with the text size, or not at all.
-    public init<LeadingContent: View, ActionsContent: View, Below: View>(
+    public init<LeadingContent: View, ActionsContent: View, Below: View, TitleContent: View>(
         _ title: String? = nil,
         subtitle: String? = nil,
+        titleAction: (() -> Void)? = nil,
+        titleOpen: Bool? = nil,
+        titleOpenValue: String = "",
+        titleClosedValue: String = "",
         status: DSStatusLabel.Tone? = nil,
         search: DSSearchField? = nil,
         size: Size = .regular,
@@ -89,10 +106,15 @@ public struct DSTopBar: View {
         onLeading: @escaping () -> Void = {},
         @ViewBuilder leadingContent: () -> LeadingContent = { EmptyView() },
         @ViewBuilder actionsContent: () -> ActionsContent = { EmptyView() },
-        @ViewBuilder below: () -> Below = { EmptyView() }
+        @ViewBuilder below: () -> Below = { EmptyView() },
+        @ViewBuilder titleContent: () -> TitleContent = { EmptyView() }
     ) {
         self.title = title
         self.subtitle = subtitle
+        self.titleAction = titleAction
+        self.titleOpen = titleOpen
+        self.titleOpenValue = titleOpenValue
+        self.titleClosedValue = titleClosedValue
         self.status = status
         self.search = search
         self.size = size
@@ -106,6 +128,7 @@ public struct DSTopBar: View {
         self.leadingContent = LeadingContent.self == EmptyView.self ? nil : AnyView(leadingContent())
         self.actionsContent = ActionsContent.self == EmptyView.self ? nil : AnyView(actionsContent())
         self.below = Below.self == EmptyView.self ? nil : AnyView(below())
+        self.titleContent = TitleContent.self == EmptyView.self || size == .large || search != nil ? nil : AnyView(titleContent())
     }
 
     private var style: DSComponentStyle { theme.component("topBar", look: ownLook) }
@@ -118,7 +141,7 @@ public struct DSTopBar: View {
     private func buttons(_ side: HorizontalEdge) -> some View {
         HStack(spacing: rowLook(isCentered: false).gap) { trailingSide }
             .padding(.leading, side == .leading && actions.first.map { [.tertiary, .danger].contains($0.emphasis) } == true ? hang : 0)
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .dsTextSize(atMost: .accessibility1)
     }
 
     private var bar: some View {
@@ -148,7 +171,7 @@ public struct DSTopBar: View {
     }
 
     private func line(_ rule: CGFloat, isShown: Bool) -> some View {
-        Rectangle().fill(theme.colors.border).frame(height: rule).opacity(isShown ? 1 : 0)
+        Rectangle().fill(style.color("ruleColor")).frame(height: rule).opacity(isShown ? 1 : 0)
             .ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
     }
 
@@ -156,29 +179,31 @@ public struct DSTopBar: View {
         var readable = look
         readable.asksForReadableTitle = true
         return VStack(spacing: 0) {
-            DSGrowingWhileItFits(isOn: size == .regular && title != nil && search == nil, side: self.look.circle ?? theme.component("iconButton").size("sizeCompact")) {
+            DSGrowingWhileItFits(isOn: size == .regular && title != nil && search == nil && titleContent == nil, side: self.look.circle ?? theme.component("iconButton").size("sizeCompact")) {
             DSTopBarRow(look: readable) {
-                // A short field lies lower than the buttons, which would be read first by their place.
-                leadingSide.accessibilitySortPriority(search == nil ? 0 : 3)
+                // A short field or view lies lower than the buttons, which would be read first by their place.
+                leadingSide.accessibilitySortPriority(hasOwnMiddle ? 3 : 0)
                 if let search {
                     // Its text grows as far as in any other place.
-                    search.environment(\.dynamicTypeSize, textSize).accessibilitySortPriority(2)
+                    search.environment(\.dynamicTypeSize, textSize).environment(\.dsTextBounds, textBounds).accessibilitySortPriority(2)
+                } else if let titleContent {
+                    titleContent.accessibilitySortPriority(2)
                 } else if title != nil {
                     smallTitles(smallText, align: align)
                         .opacity(showsLargeTitle || isOnPicture ? 0 : 1)
                         .accessibilityHidden(showsLargeTitle || media != nil)
                 }
-                trailingSide.accessibilitySortPriority(search == nil ? 0 : 1)
+                trailingSide.accessibilitySortPriority(hasOwnMiddle ? 1 : 0)
                 if search != nil {
                     Color.clear.frame(width: Self.searchWidth, height: 0)
                         .accessibilityHidden(true)
                         .layoutValue(key: DSTopBarSide.self, value: .measure)
-                } else if size == .regular, let title { readableStart(of: title, smallText) }
+                } else if size == .regular, titleContent == nil, let title { readableStart(of: title, smallText) }
             }
             }
             .frame(minHeight: theme.size.controlLg)
             // Larger icons would leave the title no room.
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .dsTextSize(atMost: .accessibility1)
             .dsGlassGroup(gap: look.gap)
             if showsLargeTitle {
                 titles(style.text("largeTitleText"), align: align, isLarge: true)
@@ -191,6 +216,8 @@ public struct DSTopBar: View {
         }
     }
 
+    /// What stands between the buttons is no title of this bar.
+    private var hasOwnMiddle: Bool { search != nil || titleContent != nil }
     private var smallText: DSTextStyle { titleText ?? style.text("titleText") }
     /// Without the large title. A page that is hardly longer than its room keeps it.
     private var isFolded: Bool { isScrolled && (isMarkedScrolled || media != nil || !keepsLargeTitle) }
@@ -219,7 +246,7 @@ public struct DSTopBar: View {
                 DSReadableTitle {
                     titles
                     ForEach([title, title.prefix(Self.readableLength) + "…"], id: \.self) {
-                        Text($0).dsTextStyle(text).lineLimit(1).hidden().accessibilityHidden(true)
+                        Text($0).dsTextStyle(text).lineLimit(1).padding(.trailing, titleMarkRoom).hidden().accessibilityHidden(true)
                     }
                 }
                 // The bar keeps its height, and VoiceOver still reads them.
@@ -241,7 +268,7 @@ public struct DSTopBar: View {
         DSNarrowest {
             ForEach([title, title.prefix(Self.readableLength) + "…"], id: \.self) {
                 // Any state has the dot, and this one does not move.
-                DSTopBarTitle(title: String($0), text: text, status: status == nil ? nil : .neutral).lineLimit(1).fixedSize()
+                DSTopBarTitle(title: String($0), text: text, status: status == nil ? nil : .neutral).lineLimit(1).fixedSize().padding(.trailing, titleMarkRoom)
             }
         }
         .hidden()
@@ -255,9 +282,7 @@ public struct DSTopBar: View {
         return VStack(alignment: align == .center ? .center : .leading, spacing: style.space("textGap")) {
             if isAbove, title != nil { small }
             if let title {
-                DSTopBarTitle(title: title, text: text, status: status)
-                    // A state is worth reading whole.
-                    .lineLimit(isLarge ? nil : status == nil ? 1 : 2)
+                heading(title, text, align: align, isLarge: isLarge)
                     .accessibilitySortPriority(isAbove ? 1 : 0)
             }
             if !isAbove, title != nil { small }
@@ -265,6 +290,43 @@ public struct DSTopBar: View {
         .modifier(DSContained(isOn: isAbove && subtitle != nil))
         .multilineTextAlignment(align == .center ? .center : .leading)
         .foregroundStyle(theme.colors.text)
+    }
+
+    /// The title, as a button where it has an action.
+    @ViewBuilder private func heading(_ title: String, _ text: DSTextStyle, align: TitleAlign, isLarge: Bool) -> some View {
+        // A state is worth reading whole.
+        let words = DSTopBarTitle(title: title, text: text, status: status).lineLimit(isLarge ? nil : status == nil ? 1 : 2)
+        if let titleAction {
+            let fillsRow = style.option("titleTarget", as: TitleTarget.self) == .row, radius = theme.shape.sm
+            let isSystem = style.option("titlePress", as: TitlePress.self) == .system
+            Button(action: titleAction) {
+                HStack(spacing: theme.space.xs) {
+                    words
+                    DSIcon(.chevronDown, tone: .muted).sized(titleMark).fixedSize()
+                        .rotationEffect(.degrees(titleOpen == true ? 180 : 0))
+                        .dsAnimates(.standard, value: titleOpen == true)
+                }
+                .padding(.trailing, fillsRow ? 0 : theme.space.xs)
+                .frame(maxWidth: fillsRow ? .infinity : nil, alignment: align == .center ? .center : .leading)
+                .modifier(DSTitleInSystemButton(radius: isSystem ? radius : nil))
+            }
+            .modifier(DSTitlePress(box: isSystem ? nil : DSBox(theme.fill(.ghost), radius: radius)))
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(titleOpen.map { $0 ? titleOpenValue : titleClosedValue } ?? "")
+            .dsHooksFocus(radius: radius, activate: titleAction)
+            .modifier(DSTouchReach(gap: isLarge ? nil : touchGaps.title))
+        } else {
+            words
+        }
+    }
+
+    private var titleMark: CGFloat { style.between("titleMark") ?? theme.size.iconSm }
+    /// What the mark and the gap before it take of the title's room.
+    private var titleMarkRoom: CGFloat { titleAction == nil ? 0 : titleMark + theme.space.xs }
+
+    private var touchGaps: DSTopBarTouchGaps {
+        let look = rowLook(isCentered: false)
+        return DSTopBarTouchGaps(leading: look.leadingGap, trailing: look.trailingGap, actions: look.gap, titleIsButton: titleAction != nil && title != nil && !hasOwnMiddle)
     }
 
     private var hasCircles: Bool { isOnPicture || style.option("actionFill", as: ActionFill.self) == .tonal }
@@ -336,6 +398,7 @@ public struct DSTopBar: View {
         }
         .environment(\.dsBarGlyph, look.glyph)
         .environment(\.dsKeepsGlyphColor, true)
+        .modifier(DSTouchReach(gap: touchGaps.leading))
         .layoutValue(key: DSTopBarSide.self, value: .leading)
     }
 
@@ -358,7 +421,7 @@ public struct DSTopBar: View {
         }
         .environment(\.dsBarGlyph, look.glyph)
         .environment(\.dsKeepsGlyphColor, true)
-        .dsTouchGap(horizontal: rowLook(isCentered: false).gap)
+        .dsTouchGap(horizontal: touchGaps.actions)
         .layoutValue(key: DSTopBarSide.self, value: .trailing)
     }
 
@@ -405,6 +468,40 @@ public struct DSTopBarLeadingAction {
         self.emphasis = emphasis
         self.look = look
         self.badge = badge
+    }
+}
+
+/// How a title that is a button is pressed. Nil is the platform's own plain button.
+private struct DSTitlePress: ViewModifier {
+    let box: DSBox?
+    func body(content: Content) -> some View { if let box { content.buttonStyle(.dsPressable(box)) } else { content.buttonStyle(.plain) } }
+}
+
+private struct DSTitleInSystemButton: ViewModifier {
+    let radius: CGFloat?
+    func body(content: Content) -> some View { if let radius { content.dsInSystemButton(radius: radius) } else { content } }
+}
+
+/// How far apart the parts of a bar's row are to a touch. Each area grows up to the middle of its gap, so that no two overlap. A title that is no
+/// button takes no touch, and limits nothing.
+struct DSTopBarTouchGaps: Equatable {
+    /// Nil where nothing is near.
+    let leading, title: CGFloat?
+    let actions: CGFloat
+
+    /// The gaps as they are drawn: before the title, after it, and between two actions.
+    init(leading: CGFloat, trailing: CGFloat, actions: CGFloat, titleIsButton: Bool) {
+        self.leading = titleIsButton ? leading : nil
+        title = titleIsButton ? min(leading, trailing) : nil
+        self.actions = titleIsButton ? min(actions, trailing) : actions
+    }
+}
+
+private struct DSTouchReach: ViewModifier {
+    let gap: CGFloat?
+
+    func body(content: Content) -> some View {
+        content.transformEnvironment(\.dsTouchReach) { if let gap { $0 = CGSize(width: gap / 2, height: .infinity) } }
     }
 }
 

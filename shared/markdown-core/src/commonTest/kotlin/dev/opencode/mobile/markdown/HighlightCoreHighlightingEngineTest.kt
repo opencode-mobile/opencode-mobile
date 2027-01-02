@@ -15,6 +15,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HighlightCoreHighlightingEngineTest {
+    /** No deadline, so a busy machine cannot turn a complete result into a partial one. */
+    private fun untimedEngine() = HighlightCoreHighlightingEngine(deadlineMillis = Double.POSITIVE_INFINITY)
+
     private var nextRevision = 0L
 
     private fun request(
@@ -43,7 +46,7 @@ class HighlightCoreHighlightingEngineTest {
 
     @Test
     fun streamedRevisionsEqualAOneShotHighlightInEveryLanguage() {
-        val engine = HighlightCoreHighlightingEngine()
+        val engine = untimedEngine()
         for ((language, source) in samples) {
             var end = 0
             while (end < source.length) {
@@ -58,7 +61,7 @@ class HighlightCoreHighlightingEngineTest {
 
     @Test
     fun anAppendReLexesFromTheLastChangedLineOnly() {
-        val engine = HighlightCoreHighlightingEngine()
+        val engine = untimedEngine()
         val head = (1..40).joinToString("\n") { "val value$it = \"text\" // note" } + "\n"
         engine.highlightNow(request("fence", "kotlin", head))
         val call = engine.highlightReporting(request("fence", "kotlin", head + "fun main() {}"))
@@ -71,7 +74,7 @@ class HighlightCoreHighlightingEngineTest {
 
     @Test
     fun aMidTextEditStopsWhereStatesMatchAndShiftsTheRest() {
-        val engine = HighlightCoreHighlightingEngine()
+        val engine = untimedEngine()
         val lines = (1..30).map { "const item$it = { name: \"n$it\", count: $it };" }
         engine.highlightNow(request("fence", "ts", lines.joinToString("\n")))
         val edited = lines.toMutableList().also { it[10] = "const renamed = { name: \"longer name\", count: 100 };" }
@@ -90,7 +93,7 @@ class HighlightCoreHighlightingEngineTest {
 
     @Test
     fun aCancelledCallReturnsNoSpansAndKeepsTheSessionForTheNextRequest() {
-        val engine = HighlightCoreHighlightingEngine()
+        val engine = untimedEngine()
         val source = samples.getValue("python")
         val cancelled = HighlightCancelFlag().also { it.cancel() }
 
@@ -106,7 +109,7 @@ class HighlightCoreHighlightingEngineTest {
 
     @Test
     fun aCancelledEditKeepsTheLinesBeforeItAndTheNextRequestContinues() {
-        val engine = HighlightCoreHighlightingEngine()
+        val engine = untimedEngine()
         val head = (1..40).joinToString("\n") { "val value$it = \"text\" // note" } + "\n"
         engine.highlightNow(request("fence", "kotlin", head))
         val cancelled = HighlightCancelFlag().also { it.cancel() }
@@ -131,7 +134,7 @@ class HighlightCoreHighlightingEngineTest {
 
     @Test
     fun aFailedCallReportsAHighlighterFallbackAndDropsTheSession() {
-        val engine = HighlightCoreHighlightingEngine()
+        val engine = untimedEngine()
         val throwing =
             object : HighlightCancellation {
                 override val isCancelled: Boolean
@@ -154,7 +157,7 @@ class HighlightCoreHighlightingEngineTest {
 
     @Test
     fun anOlderRevisionThanTheAppliedOneIsCancelled() {
-        val engine = HighlightCoreHighlightingEngine()
+        val engine = untimedEngine()
         engine.highlightNow(request("fence", "json", "{\"a\": 1}", revision = 5))
 
         val stale = engine.highlightNow(request("fence", "json", "{\"a\": 2}", revision = 4))
@@ -227,7 +230,7 @@ class HighlightCoreHighlightingEngineTest {
 
     @Test
     fun unsupportedOrMissingLanguagesComeBackPlainAndUnsupported() {
-        val engine = HighlightCoreHighlightingEngine()
+        val engine = untimedEngine()
 
         val unsupported = runSuspend { engine.highlight(request("a", "brainfuck", "++[>+<-].")) }
         val none = runSuspend { engine.highlight(request("b", null, "plain")) }
@@ -249,7 +252,7 @@ class HighlightCoreHighlightingEngineTest {
     fun anUnsupportedResultAttachesAsPlainText() {
         val document = OpenCodeMarkdownParser.parse("```brainfuck\n++[>+<-].\n```", OpenCodeStructureOnlyHighlighter)
         val fence = document.codeFences(ownerKey = "message", revision = HighlightRevision(1), policyEpoch = 0).single()
-        val result = runSuspend { HighlightCoreHighlightingEngine().highlight(fence.request(HighlightIntent.InteractiveFinal)) }
+        val result = runSuspend { untimedEngine().highlight(fence.request(HighlightIntent.InteractiveFinal)) }
 
         val attached = assertIs<MarkdownHighlightAttachment.Attached>(document.attachTextMateResult(fence, result))
         assertTrue(assertIs<MarkdownBlock.CodeBlock>(attached.document.blocks.single()).spans.isEmpty())
@@ -257,7 +260,7 @@ class HighlightCoreHighlightingEngineTest {
 
     @Test
     fun sessionsStayWithinTheirBoundsLeastRecentlyUsedFirst() {
-        val engine = HighlightCoreHighlightingEngine(maxSessions = 3, maxCharacters = 100)
+        val engine = HighlightCoreHighlightingEngine(maxSessions = 3, maxCharacters = 100, deadlineMillis = Double.POSITIVE_INFINITY)
         engine.highlightNow(request("a", "json", "[1]"))
         engine.highlightNow(request("b", "json", "[2]"))
         engine.highlightNow(request("c", "json", "[3]"))
@@ -276,7 +279,7 @@ class HighlightCoreHighlightingEngineTest {
 
     @Test
     fun trimDropsSessionsByPressure() {
-        val engine = HighlightCoreHighlightingEngine(maxSessions = 8)
+        val engine = HighlightCoreHighlightingEngine(maxSessions = 8, deadlineMillis = Double.POSITIVE_INFINITY)
         repeat(8) { index -> engine.highlightNow(request("k$index", "diff", "+ line $index")) }
 
         runSuspend { engine.trim(MemoryPressure.Normal) }
@@ -290,7 +293,7 @@ class HighlightCoreHighlightingEngineTest {
 
     @Test
     fun moderateTrimHalvesWhatIsHeldNotTheLimits() {
-        val engine = HighlightCoreHighlightingEngine()
+        val engine = untimedEngine()
         repeat(4) { index -> engine.highlightNow(request("k$index", "diff", "+ line $index")) }
 
         runSuspend { engine.trim(MemoryPressure.Moderate) }
@@ -302,7 +305,7 @@ class HighlightCoreHighlightingEngineTest {
     @Test
     fun rolesMapOneToOneByName() {
         assertEquals(HighlightRole.entries.map { it.name }, CodeTokenRole.entries.map { it.name })
-        val engine = HighlightCoreHighlightingEngine()
+        val engine = untimedEngine()
         val source = "@@ -1 +1 @@ fun main\n-old\n+new"
         val spans = HighlightCore.highlight("diff", source, HighlightCancellation.Never, HighlightDeadline.never).spans
         val result = engine.highlightNow(request("diff", "diff", source))

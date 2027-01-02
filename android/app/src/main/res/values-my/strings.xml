@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ကို လော့ခ်ချထားသည်</string>
     <string name="privacy_cover_unlock">လော့ခ်ဖွင့်ရန်</string>
     <string name="servers_title">ဆာဗာများ</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">ဆာဗာချိတ်ဆက်မှု %1$d ခု</item>
-    </plurals>
-    <string name="servers_saved">သိမ်းထားသည်</string>
     <string name="server_health_title">ဆာဗာ အခြေအနေ</string>
     <string name="server_health_now">ယခု</string>
     <string name="server_health_range_hour">၁ နာရီ</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">အော့ဖ်လိုင်း</string>
     <string name="server_health_status_auth_failed">အထောက်အထားစိစစ်မှု မအောင်မြင်</string>
     <string name="server_health_status_stopped">မတိုင်းတာနေပါ</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">လည်ပတ်ချိန် %1$s · ယနေ့ ပြန်ချိတ်မှု %2$d ကြိမ်</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">၂၄ နာရီအတွင်း ပြန်ချိတ်မှု %1$d ကြိမ်</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">တိုင်းတာနေသည်…</string>
-    <string name="server_health_details">အသေးစိတ်</string>
     <string name="server_health_open_details">ဆာဗာ အခြေအနေ ဖွင့်ရန်</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">လွန်ခဲ့သော %1$s</string>
@@ -272,8 +266,6 @@
     <string name="common_terminal">တာမီနယ်</string>
     <string name="common_selected">ရွေးထားသည်</string>
     <string name="home_sessions_title">ဆက်ရှင်များ</string>
-    <string name="home_servers_sheet_using_now">ယခု သုံးနေသည်</string>
-    <string name="home_servers_sheet_switch_to">ပြောင်းရန်</string>
     <string name="home_servers_sheet_manage">ဆက်တင်များတွင် စီမံရန်</string>
     <string name="home_servers_sheet_sign_in_failed">လက်မှတ်ထိုးဝင်ခြင်း မအောင်မြင်ပါ</string>
     <string name="home_servers_sheet_sign_in_failed_hint">ဆာဗာက သိမ်းထားသော လက်မှတ်ထိုးဝင်မှုကို ပယ်ချလိုက်သည်။</string>
@@ -300,21 +292,13 @@
         <item quantity="other">ပရောဂျက် %1$d ခု</item>
     </plurals>
     <string name="home_main_checkout">ပင်မ checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">worktree %1$d ခု</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">worktree %1$d ခုလုံး</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">%1$d ခု လည်ပတ်နေသည်</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">%1$d ခုလုံး ပြရန်</item>
-    </plurals>
     <string name="home_show_fewer">လျှော့ပြရန်</string>
-    <string name="home_show_worktrees">%1$s ၏ worktree များ ပြရန်</string>
-    <string name="home_hide_worktrees">%1$s ၏ worktree များ ဖျောက်ရန်</string>
     <string name="home_reorder_note">ပရောဂျက်၏ အိုင်ကွန်ကို ပြောင်းရန် တို့ပါ။ အစီအစဉ်ပြန်စီရန် ဆွဲပါ။ worktree များသည် ၎င်းတို့၏ ပရောဂျက်နှင့်အတူ ရှိနေပါမည်။</string>
     <string name="home_session_actions_title">ဆက်ရှင် လုပ်ဆောင်ချက်များ</string>
     <string name="home_session_actions_rename">ဆက်ရှင် အမည်ပြောင်းရန်</string>
@@ -584,6 +568,7 @@
     <string name="session_chat_variant_default">မူလ</string>
     <string name="session_chat_model_chip_placeholder">မော်ဒယ်</string>
     <string name="session_chat_model_chip_loading">မော်ဒယ် ဖွင့်နေသည်…</string>
+    <string name="session_chat_folder_missing">ဆာဗာပေါ်တွင် ဖိုလ်ဒါ မတွေ့ပါ။ ရွှေ့ထားခြင်း သို့မဟုတ် ဖျက်ထားခြင်း ဖြစ်နိုင်သည်။</string>
     <string name="session_chat_model_notice_load_failed">မော်ဒယ်များကို ဖွင့်၍ မရပါ။ ပြန်ကြိုးစားရန် မော်ဒယ်ကို နှိပ်ပါ။</string>
     <string name="session_chat_model_notice_none_usable">သုံးနိုင်သော မော်ဒယ် မရှိပါ။ ပြန်ကြိုးစားရန် မော်ဒယ်ကို နှိပ်ပါ။</string>
     <string name="session_chat_model_notice_variant_unavailable">မှတ်ထားသော မူကွဲ မရနိုင်ပါ။ မူလကို သုံးနေသည်။</string>
@@ -621,6 +606,7 @@
     <string name="session_chat_activity_review_permission_request">ခွင့်ပြုချက်တောင်းဆိုမှု ပြန်စစ်ရန်</string>
     <string name="session_chat_activity_answer_question">မေးခွန်း ဖြေရန်</string>
     <string name="session_chat_activity_request_failed">တောင်းဆိုမှု မအောင်မြင်ပါ</string>
+    <string name="session_chat_activity_usage_limit">အသုံးပြုမှု ကန့်သတ်ချက် ပြည့်သွားပါပြီ</string>
     <string name="session_chat_activity_btw_failed">/btw မအောင်မြင်ပါ · ပြန်ကြိုးစားပါ</string>
     <string name="session_chat_activity_btw_failed_count">/btw မအောင်မြင်ပါ ×%1$d · ပြန်ကြိုးစားပါ</string>
     <string name="session_chat_activity_btw_ready">/btw အဖြေ အဆင်သင့်</string>
@@ -674,6 +660,7 @@
     <string name="new_session_discard_draft">မူကြမ်းကို ပယ်ပါ</string>
     <string name="new_session_run_in_caption">ဆက်ရှင်ကို ဤနေရာတွင် လုပ်ဆောင်ရန်</string>
     <string name="new_session_project">ပရောဂျက်</string>
+    <string name="new_session_choose_project">ပရောဂျက် ရွေးပါ</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">စတင်ရာနေရာ</string>
     <string name="new_session_local">ဒေသတွင်း</string>
@@ -682,6 +669,7 @@
     <string name="new_session_created_on_send">ပို့သည့်အခါ ဖန်တီးမည်</string>
     <string name="new_session_search_projects">ပရောဂျက်များ ရှာရန်</string>
     <string name="new_session_no_project_matches">ကိုက်ညီသော ပရောဂျက် မရှိပါ</string>
+    <string name="new_session_folder_not_found">ဖိုလ်ဒါ မတွေ့ပါ</string>
     <string name="new_session_add_project">ပရောဂျက် ထည့်ရန်…</string>
     <string name="new_session_run_in_project">%1$s တွင် လုပ်ဆောင်ရန်</string>
     <string name="new_session_current_checkout">%1$s · လက်ရှိ checkout</string>
@@ -847,6 +835,36 @@
     <string name="timeline_step_skill_named">Skill %1$s</string>
     <string name="timeline_step_thought_duration">စဉ်းစားခဲ့သည် · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s ကို ပြင်ခဲ့သည်</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="other">ဖိုင် %1$d ခု ပြင်ခဲ့သည်</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="other">အမိန့် %1$d ခု လုပ်ဆောင်ခဲ့သည်</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s ကို သုံးခဲ့သည်</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="other">အေးဂျင့် %1$d ခု သုံးခဲ့သည်</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s ကို ဖတ်ခဲ့သည်</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="other">ဖိုင် %1$d ခု ဖတ်ခဲ့သည်</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s ကို ရှာခဲ့သည်</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="other">%1$d ကြိမ် ရှာခဲ့သည်</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s ကို ရယူခဲ့သည်</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="other">စာမျက်နှာ %1$d ခု ရယူခဲ့သည်</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="other">ကိရိယာ %1$d ခု သုံးခဲ့သည်</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="other">%1$d ကြိမ် စဉ်းစားခဲ့သည်</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">လေ့လာခဲ့သည် — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">သင်</string>
@@ -886,6 +904,10 @@
     <string name="timeline_failure_session_work_failed">ဆက်ရှင်အလုပ် မအောင်မြင်ပါ</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">မော်ဒယ် ရွေးပါ</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="other">%1$d ကြိမ်</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">ချုံ့ရန်</string>
     <string name="session_chat_compact_status">ချုံ့နေသည်…</string>
     <string name="session_chat_turn_sending">ပို့နေသည်…</string>
@@ -1069,6 +1091,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">လမ်းကြောင်းပေါ်တွင် အဆင့်တစ်ခုလျှင် စာကြောင်းတစ်ကြောင်း၊ အေးဂျင့်အလုပ်လုပ်နေစဉ် တိုက်ရိုက်ပြသည်</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">လုပ်ဆောင်ချက်ကတ်</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">လုပ်ဆောင်နေသောအဆင့်များကို တိုက်ရိုက်ကတ်တစ်ခုတည်းတွင်ပြပြီး အနှစ်ချုပ်အဖြစ် ခေါက်သိမ်းသည်</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">ရိုးရှင်း</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">အဆင့်အတွဲတစ်ခုစီအတွက် ရိုးရှင်းသော စာကြောင်းတစ်ကြောင်း၊ အသေးစိတ်ကို တစ်ချက်နှိပ်ရုံဖြင့် ကြည့်နိုင်သည်</string>
     <string name="session_chat_sheet_picker_model">မော်ဒယ်</string>
     <string name="session_chat_sheet_picker_agent_mode">အေးဂျင့်မုဒ်</string>
     <string name="session_chat_sheet_picker_back_to_providers">ဝန်ဆောင်မှုပေးသူများသို့ ပြန်သွားရန်</string>
@@ -1222,6 +1246,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">လမ်းကြောင်းပေါ်တွင် အဆင့်တစ်ခုလျှင် စာကြောင်းတစ်ကြောင်း၊ အေးဂျင့်အလုပ်လုပ်နေစဉ် တိုက်ရိုက်ပြသည်</string>
     <string name="settings_timeline_style_activity_card_title">လုပ်ဆောင်ချက်ကတ်</string>
     <string name="settings_timeline_style_activity_card_subtitle">လုပ်ဆောင်နေသောအဆင့်များကို တိုက်ရိုက်ကတ်တစ်ခုတည်းတွင်ပြပြီး အနှစ်ချုပ်အဖြစ် ခေါက်သိမ်းသည်</string>
+    <string name="settings_timeline_style_minimal_title">ရိုးရှင်း</string>
+    <string name="settings_timeline_style_minimal_subtitle">အဆင့်အတွဲတစ်ခုစီအတွက် ရိုးရှင်းသော စာကြောင်းတစ်ကြောင်း၊ အသေးစိတ်ကို တစ်ချက်နှိပ်ရုံဖြင့် ကြည့်နိုင်သည်</string>
     <string name="settings_follow_up_title">အလုပ်လုပ်နေစဉ် ပို့ခြင်း</string>
     <string name="settings_follow_up_steer">လမ်းညွှန်ခြင်း</string>
     <string name="settings_follow_up_queue">တန်းစီခြင်း</string>
@@ -1270,6 +1296,11 @@
     <string name="settings_rate_app_subtitle">ပြန်လည်သုံးသပ်ချက်က အခြားသူများ အက်ပ်ကို ရှာတွေ့ရန် ကူညီသည်</string>
     <string name="settings_star_on_github_title">GitHub တွင် Star ပေးရန်</string>
     <string name="settings_follow_on_x_title">X တွင် Follow လုပ်ရန်</string>
+    <string name="settings_support_us_title">ကျွန်ုပ်တို့ကို အားပေးရန်</string>
+    <string name="settings_support_us_subtitle">အဆင့်သတ်မှတ်ရန်၊ Star ပေးရန် သို့မဟုတ် Follow လုပ်ရန်</string>
+    <string name="support_us_body">OpenCode Mobile သည် အခမဲ့ဖြစ်ပြီး open source ဖြစ်သည်။ ကူညီနိုင်သည့် လွယ်ကူမြန်ဆန်သော နည်းလမ်းအချို့ ရှိပါသည်။</string>
+    <string name="support_prompt_see_how">ကူညီနိုင်မည့်နည်းများ ကြည့်ရန်</string>
+    <string name="support_prompt_not_now">နောက်တစ်ကြိမ်မှပါ</string>
     <string name="diagnostics_title">Diagnostic မှတ်တမ်းများ</string>
     <string name="diagnostics_loading">Diagnostic မှတ်တမ်းများကို ဖွင့်နေသည်</string>
     <string name="diagnostics_entries_title">ထည့်သွင်းချက်များ</string>
@@ -1579,11 +1610,17 @@
     <string name="dictation_record_more">ထပ်အသံသွင်းရန်</string>
     <string name="dictation_rerecord">ပြန်အသံသွင်းရန်</string>
     <string name="dictation_insert_all">အားလုံးထည့်ရန်</string>
+    <string name="dictation_send_all">အားလုံးပို့ပါ</string>
+    <string name="dictation_review_instead">အရင်ပြန်စစ်ရန်</string>
+    <string name="dictation_will_send">အဆင်သင့်ဖြစ်လျှင် ပို့ပါမည်</string>
+    <string name="dictation_changed">စာသား ပြောင်းသွားသည်။ မပို့မီ ပြန်စစ်ပါ။</string>
+    <string name="dictation_incomplete">စာသားပြောင်းခြင်း မပြီးမီ ရပ်သွားသည်။ ဘာမှ မပို့ခဲ့ပါ။</string>
     <string name="dictation_discard">အသံဖြင့်ရိုက်ခြင်းကို ပယ်ရန်</string>
     <string name="dictation_clear_selection">ရွေးချယ်မှု ဖယ်ရန်</string>
     <string name="dictation_delete_recording">အသံသွင်းချက် ဖျက်ရန်</string>
     <string name="dictation_cancel_recording">အသံသွင်းခြင်း မလုပ်တော့</string>
     <string name="dictation_done">ပြီးပြီ</string>
+    <string name="dictation_review">ပြန်စစ်ရန်</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">အသံသွင်းချက် %d ခု</item>
     </plurals>
@@ -1616,6 +1653,9 @@
     <string name="component_composer_model_effort">မော်ဒယ် %1$s၊ အားထုတ်မှု %2$s</string>
     <string name="component_activity_card_working">လုပ်ဆောင်နေသည်</string>
     <string name="component_activity_card_opens_activity">%1$s၊ လုပ်ဆောင်မှုကို ဖွင့်သည်</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="other">%1$d ခု မအောင်မြင်ပါ</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s၊ ဖွင့်နေသည်</string>
     <string name="session_list_dock_new_session">ဆက်ရှင်အသစ်</string>
     <string name="component_composer_always_allows">အမြဲခွင့်ပြုသည်- %1$s</string>
@@ -1769,6 +1809,15 @@
     <string name="component_truncation_row_full_message_title">မက်ဆေ့ချ်အပြည့်အစုံ ပြရန်</string>
     <string name="component_truncation_row_full_message_caption">စာလုံး %2$s လုံးအနက် %1$s လုံး ပြထားသည်</string>
     <string name="component_truncation_row_full_message_hint">မက်ဆေ့ချ်တစ်ခုလုံးကို ဖွင့်သည်</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repository · %1$s</string>
+    <string name="component_link_card_file">ဖိုင် · %1$s</string>
+    <string name="component_link_card_folder">ဖိုလ်ဒါ · %1$s</string>
+    <string name="component_link_card_release">ထုတ်ဝေမှု · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">ဆွေးနွေးမှု · %1$s</string>
+    <string name="component_link_card_local_server">ဒေသတွင်းဆာဗာ · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">နောက်ထပ် လင့်ခ် %1$d ခု</item>
     </plurals>
@@ -1838,6 +1887,15 @@
     <string name="component_activity_sheet_working_count">လုပ်ဆောင်နေသည် %1$d</string>
     <string name="session_list_status_retrying">ပြန်ကြိုးစားနေသည်</string>
     <string name="component_attachment_remove">%1$s ကို ဖယ်ရှားရန်</string>
+    <string name="component_composer_attachments_show_all">အားလုံး ပြရန်</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">အားလုံး ပြရန်၊ ပူးတွဲဖိုင် %1$d ခု</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">ပူးတွဲဖိုင် %1$d ခု</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">အားလုံး ဖယ်ရှားရန်</string>
+    <string name="component_composer_attachments_remove_all_title">ပူးတွဲဖိုင်အားလုံး ဖယ်ရှားမလား။</string>
     <string name="component_composer_send_steer">လမ်းညွှန်အဖြစ် ပို့ရန်</string>
     <string name="component_composer_next_permission">နောက် ခွင့်ပြုချက်တောင်းဆိုမှု</string>
     <string name="session_list_dock_project_filter">ပရောဂျက်စစ်ထုတ်မှု</string>

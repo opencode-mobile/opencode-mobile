@@ -28,6 +28,8 @@ nonisolated struct HomeSessionRowsResult: Sendable, Equatable {
     /// Sessions with a pending permission or question whose root is not known; resolving them may
     /// mark or add a row (#1217).
     var unresolvedPendingInputIDs: [String] = []
+    /// Root of each busy sub-session, remembered for the next cached paint.
+    var busyRoots: [String: String] = [:]
 
     /// Every id whose root Home should look up.
     var unresolvedIDs: [String] {
@@ -93,7 +95,8 @@ nonisolated enum HomeSessionRows {
         return HomeSessionRowsResult(
             items: items,
             unresolvedBusyIDs: rollup.unresolved,
-            unresolvedPendingInputIDs: unresolvedPendingInputIDs
+            unresolvedPendingInputIDs: unresolvedPendingInputIDs,
+            busyRoots: rollup.rootByDescendant
         )
     }
 

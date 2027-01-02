@@ -163,7 +163,7 @@ fun OpenCodeServerAddressInput(
                             .semantics {
                                 contentDescription = schemeDescription
                             }.clip(SchemeStartShape)
-                            .openCodeFocusRing(SchemeStartShape, enabled)
+                            .openCodeFocusRing(SchemeStartShape)
                             .clickable(
                                 enabled = enabled,
                                 interactionSource = schemeInteractionSource,

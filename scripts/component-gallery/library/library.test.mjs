@@ -20,6 +20,18 @@ vm.runInContext(specScript(join(here, "../../..")), sandbox);
 for (const file of scripts) vm.runInContext(readFileSync(join(here, file), "utf8"), sandbox, { filename: file });
 const lib = sandbox.DSLibrary, plain = (x) => JSON.parse(JSON.stringify(x));
 const ctx = (style = "linear") => lib.createContext({ style });
+/** OpenCode with `changes`, a piece of a style file, laid over it: for what no shipped style says. */
+const over = (changes) => {
+  const own = { console, structuredClone }, lay = (base, more) => { for (const [key, x] of Object.entries(more)) base[key] = x && typeof x === "object" ? lay(base[key] && typeof base[key] === "object" ? base[key] : {}, x) : x; return base; };
+  own.window = own;
+  vm.createContext(own);
+  vm.runInContext(specScript(join(here, "../../..")), own);
+  lay([own.DS_SPEC.styles].flatMap((x) => (Array.isArray(x) ? x : Object.values(x))).find((s) => s.id === "opencode"), changes);
+  for (const file of scripts) vm.runInContext(readFileSync(join(here, file), "utf8"), own, { filename: file });
+  return own.DSLibrary.createContext({ style: "opencode" });
+};
+/** The same for sizes between two steps: `{ fab: { quiet: { sizeSmall: 36 } } }`. */
+const sized = (between) => over({ between });
 
 test("only a glyph marked solid is filled, and only its listed paths", () => {
   const c = ctx(), filled = /ds-glyph-fill/;
@@ -321,6 +333,32 @@ test("the divider of a Split Pane is a named separator between the panes", () =>
   assert.match(html, /<i>a<\/i>[\s\S]*role="separator" tabindex="0"[^>]*aria-label="Width of the &lt;list&gt;"[\s\S]*<i>b<\/i>/);
 });
 
+test("marked gaps without one value are drawn and not empty, and an unknown bar keeps its value", () => {
+  const draw = (more) => ctx("opencode").render("charts", { accessibilityLabel: "Climb", emptyText: "Nothing yet", summary: "Down", ...more });
+  const gaps = [null, null, null].map((value, i) => ({ label: `${i}`, value })), down = draw({ kind: "sparkline", gaps: "mark", points: gaps });
+  assert.equal(down.match(/ds-charts-gap/g).length, 3);
+  assert.match(down, /aria-label="Climb, Down"/);
+  assert.doesNotMatch(down, /NaN|Infinity|ds-charts-none/);
+  for (const more of [{ gaps: "break", points: gaps }, { gaps: "mark", points: [] }]) assert.match(draw({ kind: "sparkline", ...more }), /ds-charts-none/);
+  assert.match(draw({ kind: "bar", points: [{ label: "a", value: 3, unknown: true }, { label: "b", value: 6 }] }), /ds-charts-unknown"><\/i><i class="ds-charts-bar"/);
+});
+
+test("the divider of a Split Pane is heard as a button with a hint where the style says so, and is no stop without its keys", () => {
+  const draw = (settings, props) => ctx("opencode").withSettings("splitPane", { heardAs: "button", ...settings }).render("splitPane", { primary: "a", secondary: "b", label: "Resize", hint: "Drag", ...props });
+  assert.match(draw({}), /role="button" tabindex="0" aria-label="Resize" aria-description="Drag"/);
+  assert.doesNotMatch(draw({}), /role="separator"|aria-value/);
+  assert.match(draw({ handleKeys: "off" }), /role="button" tabindex="-1"/);
+  assert.match(draw({}, { locked: true }), /data-locked[\s\S]*tabindex="-1"/);
+});
+
+test("with `halves` the shorter of key and value has its line up to half of the room, and the other the rest", () => {
+  const at = (room, key, value) => lib.keyOfHalves(room, key, value);
+  assert.deepEqual([at(288, 45, 388), at(288, 91, 388), at(288, 267, 388), at(148, 91, 388)], [45, 91, 144, 74]);
+  assert.deepEqual([at(288, 388, 45), at(288, 388, 267)], [243, 144]);
+  assert.equal(at(288, 100, 120), 100, "both fit");
+  assert.equal(at(288, 150, 120), 168, "both fit, and the key has what it asks for");
+});
+
 test("Rendered Markdown draws every block, drops nothing it does not know, and never names a picture's address", () => {
   const { samples } = sandbox.DS_SPEC, draw = (name) => ctx().render("renderedMarkdown", { document: samples[name].document, imageLabel: "Image" }), guide = draw("guide");
   assert.deepEqual([...guide.matchAll(/aria-level="(\d)"/g)].map((m) => m[1]).join(""), "12324");
@@ -486,7 +524,9 @@ test("a component colours its words and glyphs with an ink, which glass can chan
   // These stand on a fill of their own.
   const OWN = /-soft\)|successSoft|dangerSoft/i;
   // The glyph of a destructive action, with its word beside it.
-  const WITH_WORD = ['.ds-menu-item[data-danger] > .ds-glyph', '.ds-root .ds-iconButton[data-emphasis="danger"] > .ds-iconButton-shape'];
+  // And the word itself where a style asks for it, not on glass: `check` holds it on a menu's own ground.
+  const PLAIN = '.ds-root .ds-menu-panel[data-set-danger-color="danger"]:not(.ds-glass) .ds-menu-item[data-danger]:not([aria-disabled="true"])';
+  const WITH_WORD = [PLAIN, `${PLAIN} > .ds-glyph`, '.ds-menu-item[data-danger] > .ds-glyph', '.ds-root .ds-iconButton[data-emphasis="danger"] > .ds-iconButton-shape'];
   for (const file of readdirSync(join(here, "components")).filter((x) => x.endsWith(".css"))) for (const [, selector, body] of sheet(`components/${file}`).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const found = body.match(new RegExp(`(?<![\\w-])color: var\\(--ds-color-(${[...lib.INKS, "danger"].join("|")})\\)`));
     if (found && !WITH_WORD.includes(selector.trim())) assert.match(body, OWN, `${file}: ${selector.trim()}`);
@@ -504,11 +544,12 @@ test("words in the danger tone are `dangerText`, and what is painted is `danger`
   assert.deepEqual([lib.resolveFill(style, "solid", "danger").bg, lib.resolveFill(style, "solid", "danger").fg], ["var(--ds-color-danger)", "var(--ds-color-onDanger)"]);
   for (const { themes } of lib.styles) for (const theme of themes) for (const mode of ["light", "dark"]) assert.ok(theme[mode].dangerText);
 });
+const dock = (made) => made.withSettings("floatingDock", { material: "glass" }).render("floatingDock");
 test("glass, line 5: not for a person who asked for less transparency or more contrast", () => {
   assert.equal(lib.drawsGlass({ ...GLASS, less: true }), false);
   const asked = (wish) => libraryWith({ matchMedia: (query) => ({ matches: query.split(", ").includes(wish), addEventListener() {} }) });
-  for (const wish of ["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)", "(forced-colors: active)"]) assert.ok(!isGlass(asked(wish).render("floatingDock")), wish);
-  const none = asked("nothing").render("floatingDock"), fallback = asked("(prefers-contrast: more)").render("floatingDock");
+  for (const wish of ["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)", "(forced-colors: active)"]) assert.ok(!isGlass(dock(asked(wish))), wish);
+  const none = dock(asked("nothing")), fallback = dock(asked("(prefers-contrast: more)"));
   assert.ok(isGlass(none));
   const solid = (html) => html.replace(/ data-set-material="\w+"/, "");
   assert.equal(solid(fallback), solid(drawnWith("floatingDock", { material: "solid" })), "the fallback is the component as with solid");
@@ -516,8 +557,8 @@ test("glass, line 5: not for a person who asked for less transparency or more co
 });
 test("glass, line 5b: only in a browser that can blur what is behind", () => {
   assert.equal(lib.drawsGlass({ ...GLASS, able: false }), false);
-  assert.ok(!isGlass(libraryWith({ CSS: { supports: () => false } }).render("floatingDock")));
-  assert.ok(isGlass(libraryWith({ CSS: { supports: () => true } }).render("floatingDock")));
+  assert.ok(!isGlass(dock(libraryWith({ CSS: { supports: () => false } }))));
+  assert.ok(isGlass(dock(libraryWith({ CSS: { supports: () => true } }))));
 });
 test("the see-through fill is the component's own, laid over the page and then at 84%", () => {
   const { vars } = lib.createContext({ style: "linear", mode: "dark" }); // surfaceSunken is white at 8% over #0D0D0D there.
@@ -653,9 +694,22 @@ test("what is below a Top Bar's row comes after it, and there is nothing without
   assert.doesNotMatch(ctx().render("topBar"), /ds-topBar-below/);
 });
 
-/** What the web calls something else than the catalogue, and why. An exception that is no longer needed fails too. */
+/** What the web calls something else than the catalogue, or has no need to read, and why. An exception that is no longer needed fails too. */
 const NAMED_DIFFERENTLY = {
   "emptyState.action": "The web takes the words alone, as `actionLabel`, and picks the Button's emphasis from the kind.",
+  "textInput.submit: next, done, go": "Drawn as `enterkeyhint`, which only repeats the name of the option, so the check cannot see it.",
+  "bottomSheet.keyboard: dismiss, expand": "The browser decides about the on-screen keyboard.",
+  "textInput.onSubmit": "A page hears it from the field itself, with the browser's own event.",
+  "textInput.onFocusChange": "A page hears it from the field itself, with the browser's own event.",
+  "textInput.onEscape": "A page hears it from the field itself, with the browser's own event.",
+  "textArea.onFocusChange": "A page hears it from the field itself, with the browser's own event.",
+  "textArea.onReturn": "A page hears it from the field itself, with the browser's own event.",
+  "textArea.onEscape": "A page hears it from the field itself, with the browser's own event.",
+  "searchField.onSubmit": "A page hears it from the field itself, with the browser's own event.",
+  "searchField.onFocusChange": "A page hears it from the field itself, with the browser's own event.",
+  "searchField.onEscape": "A page hears it from the field itself, with the browser's own event.",
+  "snackbar.onHeightChange": "A page measures the element.",
+  "bottomSheet.onStopChange": "The element sends `ds-stop` with the same two words.",
 };
 
 test("the web reads every variant option, content field and setting of the catalogue, and no option beyond it", () => {
@@ -680,9 +734,9 @@ test("the coverage check names what is missing on either side", () => {
     entry("surface").variants.level = ["base", "raised", "sunken"];
     entry("dialog").variants.kind = entry("dialog").variants.kind.filter((kind) => kind !== "destructive");
   }));
-  assert.deepEqual(missing.options.filter((name) => !PENDING.options.includes(name)).sort(), ["card.mood: calm, loud", "divider.axis: diagonal, curved"]);
+  assert.deepEqual(missing.options.filter((name) => !NAMED_DIFFERENTLY[name] && !PENDING.options.includes(name)).sort(), ["card.mood: calm, loud", "divider.axis: diagonal, curved"]);
   assert.deepEqual(missing.content.filter((name) => !NAMED_DIFFERENTLY[name] && !PENDING.content.includes(name)).sort(), ["dialog.picture", "listItem.ribbon"]);
-  assert.deepEqual(missing.settings.filter((name) => !PENDING.settings.includes(name)).sort(), ["table.shine", "treeRow.shadow"]);
+  assert.deepEqual(missing.settings.filter((name) => !PENDING.settings.includes(name) && !NAMED_DIFFERENTLY[name]).sort(), ["table.shine", "treeRow.shadow"]);
   assert.ok(unknown.includes("surface.level: inverse") && unknown.includes("dialog.kind: destructive"), unknown.join());
 });
 
@@ -925,6 +979,12 @@ test("a size between two steps reaches the control it names, and a style without
   assert.equal(ctx("spotify").vars["--ds-slider-gap"], "0px");
   assert.equal(ctx("spotify").vars["--ds-mediaHeader-height"], "384px");
   assert.equal("--ds-slider-gap" in plainStyle, false);
+  const own = sized({ segmentedControl: { height: 36, radius: 10 }, actionTile: { radius: 14 } });
+  assert.equal(own.vars["--ds-segmentedControl-height"], "36px");
+  assert.equal(own.vars["--ds-segmentedControl-radius"], "10px");
+  assert.match(own.render("actionTile"), /--ds-box-radius:var\(--ds-actionTile-radius\)/);
+  assert.match(own.withSettings("actionTile", { radius: "xl" }).render("actionTile"), /--ds-box-radius:var\(--ds-radius-xl\)/, "a step that is asked for wins");
+  assert.match(ctx("hex").render("actionTile"), /--ds-box-radius:var\(--ds-radius-/);
   assert.match(ctx("reddit").render("button", { size: "compact", look: "reddit.filter" }), /--ds-button-heightCompact:36px/);
   assert.doesNotMatch(ctx("reddit").render("button", { size: "compact" }), /heightCompact:36px/);
   assert.match(linear["--ds-button-textMini"], /^500 calc\(0\.90625rem \* var\(--ds-text-scale, 1\)\)\/calc\(/);
@@ -954,7 +1014,394 @@ test("what counts as a number is what samples/numbers.json says", () => {
   for (const { text, numbers } of cases) assert.deepEqual(lib.numbersIn(text).map(({ from, to, digits }) => [text.slice(from, to), text.slice(...digits)]).join("|"), numbers.map((n) => [n.whole, n.digits]).join("|"), text);
 });
 
+test("on a raised segment in dark the unseen dot is the label's colour only where the accent cannot be seen", () => {
+  const lifted = { indicator: "raised", thumbFill: "raised" }, segments = [{ label: "All", count: 2, unseen: true }, { label: "Mine" }], turned = [];
+  for (const style of lib.styles) for (const theme of style.themes) for (const mode of ["light", "dark"]) {
+    const own = lib.createContext({ style: style.id, theme: theme.id, mode }), html = own.render("segmentedControl", { segments });
+    if (/data-dot="text"/.test(html)) turned.push(`${style.id} ${theme.id} ${mode}`);
+    assert.doesNotMatch(own.withSettings("segmentedControl", { thumbFill: "bg" }).render("segmentedControl", { segments }), /data-dot/);
+    if (mode === "light") assert.doesNotMatch(own.withSettings("segmentedControl", lifted).render("segmentedControl", { segments }), /data-dot/);
+  }
+  assert.deepEqual(turned.sort(), ["bolt moss dark", "hex indigo dark", "linear standard dark", "reddit coal dark"]);
+});
+
+test("a Menu is as tall as samples/menu.json says, and on the side it says", () => {
+  const { defaults, cases } = JSON.parse(readFileSync(new URL("../../../shared/design-system/samples/menu.json", import.meta.url), "utf8"));
+  assert.equal(cases.length, 18);
+  for (const { name, side, y, height, ...given } of cases) {
+    const got = plain(lib.menuPlace({ ...defaults, ...given })), all = { ...defaults, ...given };
+    assert.deepEqual({ ...got, y: +got.y.toFixed(2), height: +got.height.toFixed(2) }, { side, y, height }, name);
+    assert.ok(side === "below" ? y >= all.bottom : y + height <= all.top, `${name}: it lies over its button`);
+  }
+});
+
+test("what a Menu reads on its panel is there", () => {
+  for (const id of ["menu", "contextMenu"]) for (const [key, value] of [["tallest", "room"], ["strokePlace", "over"], ["countDigits", "tabular"], ["separatorStroke", "system"]])
+    assert.match(ctx("linear").withSettings(id, { [key]: value }).render(id, { state: "open" }), new RegExp(`ds-menu-panel[^>]* data-set-${key.replace(/[A-Z]/g, (x) => `-${x.toLowerCase()}`)}="${value}"`), `${id} ${key}`);
+});
+
+test("an Action Row gives its actions the widths samples/actionRow.json says", () => {
+  const { defaults: { touch, ...defaults }, cases } = JSON.parse(readFileSync(new URL("../../../shared/design-system/samples/actionRow.json", import.meta.url), "utf8")), round = (x) => +x.toFixed(2);
+  // Only the first half of a joined Split Button has a least width.
+  for (const row of cases) for (const a of row.actions) if (a.menu && !a.halfGap) a.least = touch;
+  assert.equal(cases.length, 36);
+  // The cases hold whether or not the size of a pixel is known.
+  for (const pixel of [0, 1 / 4, 1 / 3, 1 / 2.625, 1 / 2, 1]) for (const { name, lines, menus, ...row } of cases) {
+    const drawn = plain(lib.actionRow({ ...defaults, ...row, pixel }));
+    assert.deepEqual(drawn.map((line) => line.map((x) => round(x.width))), lines, name);
+    assert.deepEqual(drawn.flat().filter((x) => x.menu).map((x) => round(x.menu)), menus, name);
+  }
+  // Without a word of the style the steps are those of the cases.
+  const { padStep, padLeast, menuLeast, ...without } = defaults;
+  for (const { name, lines, menus, ...row } of cases.filter((x) => !("padStep" in x))) assert.deepEqual(plain(lib.actionRow({ ...without, ...row })).map((line) => line.map((x) => round(x.width))), lines, name);
+  // Half a pixel that the room is short is none, and a little more is.
+  const { lines, menus, name, ...row } = cases[0], first = (room, pixel) => plain(lib.actionRow({ ...defaults, ...row, room, pixel }))[0].map((x) => x.width);
+  for (const pixel of [1 / 3, 1 / 2, 1]) {
+    assert.deepEqual(first(292 - pixel / 2 + 0.001, pixel), lines[0], `${pixel}`);
+    assert.deepEqual(first(292 - pixel / 2 - 0.001, pixel), [120, 60, 72], `${pixel}`);
+  }
+});
+
+test("a notice with iconUnlessNeutral has the picture of its kind, and a neutral one only its own", () => {
+  const draw = (accent, props) => ctx("hex").withSettings("inlineNotice", { accent }).render("inlineNotice", { title: "Late", ...props }), same = (html) => html.replace(/data-set-accent="\w+"/, "");
+  for (const tone of ["info", "success", "warning", "danger"]) assert.equal(same(draw("iconUnlessNeutral", { tone })), same(draw("icon", { tone })), tone);
+  assert.equal(same(draw("iconUnlessNeutral", { tone: "neutral" })), same(draw("none", { tone: "neutral" })));
+  assert.equal(same(draw("iconUnlessNeutral", { tone: "neutral", glyph: "clock" })), same(draw("icon", { tone: "neutral", glyph: "clock" })));
+  assert.match(draw("iconUnlessNeutral", { tone: "danger", emphasis: "plain" }), /ds-tone/);
+});
+
+test("a Split Button that is loading has its spinner and its label, and its second half is off", () => {
+  for (const halves of ["joined", "apart"]) {
+    const html = (state) => ctx("hex").withSettings("splitButton", { halves }).render("splitButton", { state, label: "Merge", longPress: true });
+    assert.match(html("loading"), /aria-busy="true"[^]*>Merge<[^]*ds-spinner/, halves);
+    assert.match(html("loading").slice(html("loading").lastIndexOf("<button")), / disabled/, halves);
+    assert.doesNotMatch(html("loading"), /data-long-press/, halves);
+    assert.doesNotMatch(html("enabled"), /ds-spinner|aria-busy| disabled/, halves);
+  }
+});
+
 test("a variant that is left out has the value the catalogue names", () => {
   assert.match(ctx().render("icon", { glyph: "home" }), /data-size="medium"/);
   for (const c of lib.catalog.components) for (const [key, value] of Object.entries(c.defaults ?? {})) assert.ok(c.variants[key].includes(value), `${c.id} ${key} ${value}`);
+});
+
+test("Input Chips takes the line and the placeholder of the style's Text Input", () => {
+  for (const [style, line, placeholder] of [[over({ components: { textInput: { lineColor: "borderSoft", placeholderColor: "textFaint" } } }), "borderSoft", "textFaint"], [ctx("hex"), "border", "textMuted"]]) {
+    const html = style.render("inputChips", { state: "empty" });
+    assert.match(html, new RegExp(`data-set-line-color="${line}"`));
+    assert.match(html, new RegExp(`data-set-placeholder-color="${placeholder}"`));
+  }
+});
+
+test("a tint is the tone at the strength the style names, 12% without one, and the raised ground in neutral", () => {
+  const own = over({ tint: { tag: { success: 0.14 }, inlineNotice: { danger: 0.1 } }, components: { tag: { fill: "tint" }, inlineNotice: { fill: "tint" } } });
+  const tag = (props) => own.render("tag", props), notice = (props) => own.render("inlineNotice", props);
+  assert.match(tag({ tone: "success" }), /--ds-color-success\) 14%/);
+  assert.match(tag({ tone: "accent" }), /--ds-color-accent\) 12%/);
+  assert.match(tag({ tone: "neutral" }), /surfaceRaised/);
+  assert.match(notice({ tone: "danger" }), /--ds-color-danger\) 10%/);
+  assert.doesNotMatch(notice({ tone: "danger", emphasis: "plain" }), /ds-box-bg/);
+});
+
+test("a caller's own action takes the place of the library's, beside the words where the style says so", () => {
+  const html = ctx("opencode").render("inlineNotice", { action: "button", actionLabel: "Retry", actionContent: "<b>own</b>" });
+  assert.match(html, /<b>own<\/b>/);
+  assert.doesNotMatch(html, /Retry/);
+  const end = (actionPlace) => { const x = ctx("opencode").withSettings("inlineNotice", { actionPlace }).render("inlineNotice", { action: "button", actionContent: "<b>own</b>" }); return x.indexOf("</div>") < x.indexOf("<b>own"); };
+  assert.equal(end("end"), true);
+  assert.equal(end("below"), false);
+});
+
+test("rows of a List Group carry their identity, and two cannot share one", () => {
+  const group = (...ids) => ctx("hex").render("listGroup", { rows: ids.map((id) => ({ title: "Row", id })) });
+  assert.match(group("a", "b"), /data-key="a".*data-key="b"/s);
+  assert.throws(() => group("a", "a"), /same id/);
+});
+
+test("a segment says its count and what is new, and shrinks only where the style asks for it", () => {
+  const props = { segments: [{ label: "All", count: 12, unseen: true }, { label: "Mine" }], unseenLabel: "new" };
+  const html = ctx("opencode").withSettings("segmentedControl", { overflow: "shrink" }).render("segmentedControl", props);
+  assert.match(html, /aria-label="All, 12, new"/);
+  assert.match(html, /data-max-lines="1" data-min-scale="0.8"/);
+  assert.doesNotMatch(ctx("hex").render("segmentedControl", props), /data-max-lines/);
+  assert.doesNotMatch(ctx("hex").render("segmentedControl", { segments: [{ label: "Mine" }] }), /aria-label="Mine"/);
+});
+
+test("an Empty State takes the caller's own actions, two of them, and no glyph", () => {
+  const html = ctx("opencode").render("emptyState", { glyph: "none", actionContent: "<b>one</b>", secondaryActionContent: "<b>two</b>" });
+  assert.match(html, /<b>one<\/b>.*<b>two<\/b>/s);
+  assert.doesNotMatch(html, /ds-button|ds-emptyState-glyph/);
+});
+
+test("a look of Chips can have its corner between two steps", () => {
+  const own = sized({ chips: { "opencode.menu": { radius: 16 } } });
+  const chips = (look) => own.render("chips", { look, items: [{ label: "One" }], selected: [0] });
+  assert.match(chips("opencode.menu"), /--ds-chips-radius:16px/);
+  assert.match(chips("opencode.menu"), /--ds-box-radius:var\(--ds-chips-radius\)/);
+  assert.doesNotMatch(chips(), /--ds-chips-radius:16px/);
+});
+
+test("OpenCode's Spinner is the platform's own, with a track where a look asks for one, and a style may say how thick it is and how fast a Progress Bar fills", () => {
+  const own = over({ looks: { spinner: { "opencode.track": { track: "borderSoft" } } }, between: { spinner: { strokeXl: 2.5 }, progressBar: { fill: 250 } } });
+  const spinner = (props) => own.render("spinner", { accessibilityLabel: "Loading", ...props });
+  assert.match(spinner({ size: "xl", tone: "muted", look: "opencode.track" }), /data-set-kind="system"[^>]*data-set-track="borderSoft"|data-set-track="borderSoft"[^>]*data-set-kind="system"/);
+  assert.match(spinner({}), /data-set-track="none"/);
+  const vars = own.vars;
+  assert.equal(vars["--ds-spinner-strokeXl"], "2.5px");
+  assert.equal(vars["--ds-progressBar-fill"], "250ms");
+});
+
+test("a line breaks at a gap or marks it, and keeps every point in its place", () => {
+  const points = [1, 2, null, 3, null, 4, 5].map((value, i) => ({ label: `${i}`, value })), draw = (gaps, more) => ctx("hex").render("charts", { accessibilityLabel: "Climb", points, gaps, ...more });
+  const starts = (html) => html.match(/<path d="([^"]*)"\/>/)[1].split("M").length - 1;
+  assert.equal(starts(draw("skip")), 1);
+  assert.equal(starts(draw("break")), 2);
+  assert.equal(draw("break").split("<b style").length - 1, 1, "a point alone is a dot");
+  assert.equal(draw("mark").split("ds-charts-gap").length - 1, 2);
+  assert.doesNotMatch(draw("break", { points: [...points, { label: "7", value: null }] }), /<i style/, "no dot at the end when the last one is a gap");
+});
+
+test("a strip draws every point, says what was not measured, and hides when its place says it", () => {
+  const points = [{ label: "8", value: 1, tone: "success", text: "calm" }, { label: "9", unknown: true, text: "not measured" }, { label: "10", unknown: true }];
+  const html = ctx("opencode").render("charts", { kind: "strip", points, accessibilityLabel: "Wind" });
+  assert.equal(html.split("<i data-unknown>").length - 1, 2);
+  assert.match(html, /<li>8, calm<\/li><li>9, not measured<\/li><\/ul>/);
+  const quiet = ctx("opencode").render("charts", { kind: "strip", points, accessibilityLabel: "" });
+  assert.match(quiet, /aria-hidden="true"/);
+  assert.doesNotMatch(quiet, /<ul|role="group"/);
+});
+
+test("bars that are all zero stay on the ground", () => {
+  const html = ctx("hex").render("charts", { kind: "bar", accessibilityLabel: "Rain", points: [{ label: "a", value: 0 }, { label: "b", value: 0 }] });
+  assert.equal(html.split("data-zero style=\"block-size:0%\"").length - 1, 2);
+});
+
+test("a notice is announced, and not where a style says so", () => {
+  const draw = (made) => made.render("inlineNotice", { tone: "danger", title: "", body: "Not on this phone" });
+  assert.doesNotMatch(draw(ctx("opencode").withSettings("inlineNotice", { announce: "none" })), /role="(alert|status)"/);
+  for (const style of ["opencode", "hex"]) assert.match(draw(ctx(style)), /role="alert"/);
+});
+
+test("a share in percent takes the place of the last two digits", () => {
+  assert.equal(ctx("opencode").vars["--ds-color-surfaceSunken"], "rgb(23 23 23 / 0.08)");
+});
+
+test("code in pieces keeps the caller's colours, wraps and has no copy button when it is told so", () => {
+  const html = ctx("opencode").render("codeSnippet", { kind: "block", copy: "none", lines: "wrap", runs: [{ text: "a < b", color: "#112233" }, { text: " c" }], codeColors: { ground: "#445566" } });
+  assert.match(html, /<span style="color:#112233">a &lt; b<\/span> c/);
+  assert.match(html, /background-color:#445566/);
+  assert.doesNotMatch(html, /<button|tabindex/);
+  assert.match(ctx("hex").render("codeSnippet", { kind: "block", code: "x" }), /<button/);
+});
+
+test("a Selectable Card draws its mark, its preview and its tag", () => {
+  const option = over({ looks: { selectableCard: { "opencode.option": { selected: "wash" } } } }).render("selectableCard", { look: "opencode.option", title: "Quiet", body: "One line", tag: "New", preview: "<b>picture</b>", accessibilityLabel: "Quiet, One line, New" });
+  assert.match(option, /ds-selectableCard-ring/);
+  assert.match(option, /data-set-selected="wash"/);
+  assert.match(option, /ds-selectableCard-line.*data-ds="tag"/s);
+  assert.match(option, /aria-label="Quiet, One line, New"/);
+  const plain = ctx("opencode").render("selectableCard", { title: "Quiet" });
+  assert.match(plain, /ds-selectableCard-chosen/);
+  assert.doesNotMatch(plain, /ds-selectableCard-(ring|preview|line|check")/);
+});
+
+test("the blur under the thumb of a Segmented Control may differ from the step's, on one platform", () => {
+  const read = (file) => JSON.parse(readFileSync(new URL(`../../../shared/design-system/${file}`, import.meta.url)));
+  assert.deepEqual(read("catalog.json").components.find((c) => c.id === "segmentedControl").between.shadow, [2, 8]);
+  const style = read("styles/opencode.json");
+  assert.deepEqual([style.platforms.ios.pixels, style.platforms.ios.glass, style.platforms.android.pixels, style.platforms.android.glass], ["system", "system", undefined, undefined]);
+  assert.equal(over({ platforms: { ios: { between: { segmentedControl: { shadow: 4 } } } } }).vars["--ds-segmentedControl-shadow"], undefined, "the web reads no platform");
+});
+
+test("a Tree Row has a second line, a slot for its picture, a tag, and a state while it loads", () => {
+  const row = ctx("opencode").render("treeRow", { kind: "branch", state: "loading", title: "Walks", subtitle: "a / b", subtitleMaxLines: 1, subtitleCut: "start", leading: "<b>pic</b>", tag: "closed", dimmed: true, accessibilityLabel: "Walks, closed", loadingLabel: "Loading" });
+  assert.match(row, /ds-tree-leading"><b>pic<\/b>/);
+  assert.match(row, /data-dimmed data-two aria-label="Walks, closed" aria-description="Loading"/);
+  assert.match(row, /data-cut="start"><bdi>a \/ b<\/bdi>/);
+  assert.match(row, /data-ds="tag".*data-ds="spinner"/s);
+  assert.doesNotMatch(ctx("opencode").render("treeRow", { title: "Walks", state: "loading" }), /aria-description/);
+  assert.match(ctx("hex").render("treeRow", { title: "abcdefghijklmnopqrstuvwxyz", titleMaxLines: 1, titleCut: "middle" }), /<span>abcdefghijklmnop<\/span><span>qrstuvwxyz<\/span>/);
+});
+
+test("the box of a Feature Item takes the tint of its tone", () => {
+  const own = over({ tint: { featureItem: { success: 0.14 } }, components: { featureItem: { iconContainer: "surface" } } });
+  assert.match(own.render("featureItem", { title: "Done", body: "", tone: "success" }), /14%, transparent/);
+  assert.doesNotMatch(own.render("featureItem", { title: "Done", body: "" }), /14%/);
+});
+
+test("an Action Tile has a badge, a label of its own for a screen reader, and changes its ground where the style says so", () => {
+  const tile = ctx("opencode").withSettings("actionTile", { press: "ground" }).render("actionTile", { label: "Bell", caption: "", labelMaxLines: 1, badge: "<b>3</b>", accessibilityLabel: "Bell, 3 new" });
+  assert.match(tile, /aria-label="Bell, 3 new"/);
+  assert.match(tile, /ds-actionTile-badge"><b>3<\/b>/);
+  assert.doesNotMatch(tile, /ds-press/);
+  assert.match(ctx("hex").render("actionTile", { label: "Bell" }), /ds-press/);
+});
+
+test("Grid, Flow Layout, Readable Column and Bottom Fade take a size for one call", () => {
+  const draw = (id, props) => ctx("hex").render(id, props);
+  assert.match(draw("grid", { columns: "adaptive", minItemWidth: 160, minColumns: 2, maxColumns: 4 }), /--item:160px;--fewest:2;--most:4/);
+  assert.doesNotMatch(draw("grid", { columns: "adaptive" }), /--item|--most/);
+  assert.match(draw("flowLayout", { gap: "md", lineGap: 6 }), /gap:6px var\(--ds-space-md\)/);
+  assert.match(draw("readableColumn", { maxWidth: 720 }), /max-inline-size:720px/);
+  assert.match(draw("bottomFade", { height: 96, strength: "part" }), /data-strength="part"[^>]*|block-size:96px/);
+});
+
+test("a Progress Ring turns without a value, and a decorative one is silent", () => {
+  const ring = ctx("opencode").render("progressRing", { kind: "indeterminate", decorative: true, diameter: 20, label: "Loading" });
+  assert.match(ring, /--dial:20px/);
+  assert.match(ring, /stroke-dasharray="28 100"/);
+  assert.match(ring, /aria-hidden="true"/);
+  assert.doesNotMatch(ring, /role="progressbar"|aria-valuenow|Loading/);
+  assert.doesNotMatch(ctx("hex").render("progressRing", { kind: "indeterminate" }), /aria-valuenow|%/);
+});
+
+test("a stepped Slider names its steps and marks the default one, and a Meter fits on one line", () => {
+  const slider = ctx("opencode").render("slider", { kind: "stepped", steps: 3, value: 50, stepLabels: ["Small", "Middle", "Large"], defaultStep: 1, accessibilityLabel: "Size" });
+  assert.match(slider, /aria-valuetext="Middle"/);
+  assert.equal(slider.match(/data-passed/g).length, 2);
+  assert.equal(slider.match(/data-default/g).length, 1);
+  assert.doesNotMatch(ctx("opencode").render("meter", { value: 0.004 }), /data-none/, "a little is still something");
+  assert.match(ctx("opencode").render("meter", { value: 0 }), /data-none/);
+  assert.match(ctx("opencode").render("meter", { layout: "row", label: "Rain", valueText: "4", tone: "info" }), /ds-meter-label.*ds-meter-track.*ds-meter-value/s);
+});
+
+test("a Section Header has a detail, a value and a title that can be pressed, and stays a heading", () => {
+  const draw = (props) => ctx("opencode").render("sectionHeader", { title: "Fruit", action: "none", ...props });
+  const count = draw({ detail: "3", accessibilityLabel: "Fruit, 3 items" });
+  assert.match(count, /role="heading" aria-level="3" aria-label="Fruit, 3 items"/);
+  assert.match(count, /ds-sectionHeader-detail"[^>]* aria-hidden="true">3</);
+  const press = draw({ value: "Newest", pressable: true, accessibilityLabel: "Fruit, newest first" });
+  assert.match(press, /role="heading"[^>]*><button type="button"[^>]*aria-label="Fruit, newest first"><span>Fruit \u00b7 <span class="ds-sectionHeader-value">Newest/);
+  assert.doesNotMatch(press, /aria-level="3" aria-label/);
+  assert.doesNotMatch(draw({}), /<button|ds-sectionHeader-detail/);
+  assert.match(draw({ emphasis: "quiet", maxLines: 1, titleCut: "middle" }), /data-cut="middle"/);
+});
+
+test("a Button keeps its strength when it is disabled, fades when it is pressed, and asks for more when it is held, where the style says so", () => {
+  const draw = (style, props) => ctx(style).render("button", props);
+  assert.match(ctx("opencode").withSettings("button", { disabledLook: "plain" }).render("button", { state: "disabled" }), /data-off="plain"/);
+  assert.doesNotMatch(draw("hex", { state: "disabled" }), /data-off/);
+  assert.match(ctx("opencode").withSettings("button", { press: "fade" }).render("iconButton", { emphasis: "accent" }), /data-press="fade"/);
+  assert.match(draw("hex", { longPress: true }), /data-long-press/);
+  assert.match(draw("hex", { shape: "pill", maxLines: 1, minScale: 0.7 }), /--ds-box-radius:var\(--ds-radius-full\).*data-min-scale="0.7"/s);
+  assert.match(ctx("opencode").withSettings("iconButton", { dangerFill: "solid" }).render("iconButton", { emphasis: "danger" }), /--ds-box-fg:var\(--ds-color-onDanger\)/);
+  assert.match(ctx("opencode").render("iconButton", { shape: "square" }), /--ds-box-radius:var\(--ds-radius-sm\)/);
+  assert.match(ctx("opencode").render("iconButton", { letters: "ab", accessibilityLabel: "Two letters" }), /aria-label="Two letters".*ds-iconButton-letters"[^>]*>ab</s);
+});
+
+test("a joined Button Group is one pill with lines in it, and a Split Button may be two halves", () => {
+  const group = ctx("opencode").render("buttonGroup", { look: "joined", accessibilityLabel: "Map", buttons: [{ label: "Walks", active: true }, { label: "Boats" }, { label: "Snow", state: "disabled" }] });
+  assert.equal(group.match(/ds-buttonGroup-line/g).length, 2);
+  assert.equal(group.match(/aria-pressed="true"/g).length, 1);
+  assert.doesNotMatch(ctx("hex").render("buttonGroup", { buttons: [{ label: "Walks" }, { label: "Boats" }] }), /aria-pressed|ds-buttonGroup-line/);
+  const split = ctx("opencode").withSettings("splitButton", { halves: "apart" }).render("splitButton", { size: "medium", longPress: true, menuOpen: true });
+  assert.match(split, /ds-button [^>]*>.*ds-iconButton/s);
+  assert.match(split, /aria-haspopup="menu" aria-expanded="true"/);
+  assert.match(split, /data-long-press/);
+  assert.match(ctx("hex").render("splitButton", {}), /ds-splitButton-menu/);
+});
+
+test("a quiet Floating Action Button is a pill, lower and on a fill of its own where the style has one", () => {
+  const draw = (own = ctx("opencode")) => own.render("fab", { look: "quiet", size: "small", label: "extended", labelContent: "To the end" });
+  assert.match(draw(), /--ds-box-radius:var\(--ds-radius-full\)/);
+  assert.doesNotMatch(draw(), /--ds-fab-sizeSmall/);
+  assert.match(draw(sized({ fab: { quiet: { sizeSmall: 36 } } })), /--ds-fab-sizeSmall:36px/);
+  assert.match(ctx("opencode").withSettings("fab", { color: "surface", surfaceFill: "floating" }).render("fab"), /surfaceFloating/);
+});
+
+test("a chip may open a menu, begin with a letter, have a name of its own, and be on or off by itself", () => {
+  const draw = (style, props) => ctx(style).render("chips", { accessibilityLabel: "Show", ...props });
+  const menu = draw("opencode", { look: "opencode.menu", selection: "none", selected: [0], items: [{ label: "Harbour", leadingLetter: { text: "H", fill: "#D6F0F5", color: "#0B5566" }, trailing: "menu", menuOpen: true, accessibilityLabel: "Place, Harbour" }] });
+  assert.match(menu, /data-menu aria-haspopup="menu" aria-expanded="true" aria-label="Place, Harbour" data-chosen/);
+  assert.match(menu, /ds-chip-letter"[^>]*aria-hidden="true">H</);
+  assert.match(draw("hex", { selection: "multiple", items: [{ label: "Past ones", role: "switch" }] }), /type="checkbox"[^>]*role="switch"/);
+  assert.doesNotMatch(draw("hex", {}), /data-menu|data-chosen|role="switch"|ds-chip-letter/);
+});
+
+test("a List Item says a caption, a status and a detail, shows what was found, and asks for more when it is held", () => {
+  const draw = (style, props) => ctx(style).render("listItem", { title: "Harbour walk", ...props });
+  const row = draw("opencode", { look: "opencode.compact", lines: "two", subtitle: "Along the water", caption: "9:41", captionMark: { glyph: "pin", accessibilityLabel: "Kept" }, status: { label: "Under way", tone: "accent" }, highlight: [0, 7], longPress: true });
+  assert.match(row, /role="img" aria-label="Kept, 9:41"/);
+  assert.match(row, /<mark class="ds-listItem-found">Harbour<\/mark> walk/);
+  assert.match(row, /data-long-press/);
+  assert.equal(row.match(/ds-listItem-row/g).length, 2);
+  assert.match(draw("hex", { status: { label: "Two left" } }), /ds-listItem-side/);
+  assert.doesNotMatch(draw("hex", { highlight: [4, 90] }), /<mark/);
+  assert.doesNotMatch(draw("hex", { lines: "two", subtitle: "Along the water" }), /ds-listItem-(row|side|status|caption|run)|data-(long-press|wrap|emphasized)/);
+  assert.match(draw("opencode", { look: "opencode.card", footer: "<i>Bring a coat</i>" }), /ds-listItem-whole[^>]*data-card>.*ds-listItem-footer"><i>Bring a coat/s);
+  const { "opencode.card": card, "opencode.row": plain } = JSON.parse(readFileSync(join(here, "../../../shared/design-system/styles/opencode.json"), "utf8")).platforms.android.between.listItem;
+  assert.deepEqual([card.footerPadX, card.footerPadY, plain.footerPadX], [0, 0, 0]);
+});
+
+test("a swipe action may be words alone, on a card of its own, and the caller may say whether the row is open", () => {
+  const draw = (style, props) => ctx(style).render("swipeActions", props), one = { trailing: [{ label: "Remove", tone: "danger", accessibilityLabel: "Remove Harbour walk" }] };
+  const open = draw("opencode", { look: "opencode.reveal", open: "trailing", ...one });
+  assert.match(open, /data-state="revealed"/);
+  assert.match(open, /aria-label="Remove Harbour walk" data-plain><span class="ds-swipeActions-label">Remove</);
+  assert.match(open, /data-set-shape="card"/);
+  assert.match(draw("hex", { open: "", ...one }), /data-state="resting"/);
+  assert.doesNotMatch(draw("hex", {}), /data-plain|data-set-shape="card"/);
+});
+
+test("a size between two steps counts only where a style gives it, and not for every look", () => {
+  for (const file of readdirSync(join(here, "components")).filter((x) => x.endsWith(".css"))) {
+    for (const [, selector, body] of sheet(join("components", file)).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      for (const [, id] of selector.matchAll(/\.ds-(\w+)\[data-look\]/g)) assert.ok(!body.includes(`var(--ds-${id}-`), `${file}: ${selector.trim()} reaches the looks of every style`);
+    }
+  }
+});
+
+test("the web moves as a style says, and leaves out only what the README names", () => {
+  const css = ["core/base.css", ...readdirSync(join(here, "components")).filter((x) => x.endsWith(".css")).map((x) => join("components", x))].map(sheet).join("\n");
+  const readme = readFileSync(join(here, "../../../shared/design-system/README.md"), "utf8"), without = new Set(["button.enable", "iconButton.enable", "buttonGroup.press", "buttonGroup.state", "slider.thumb", "listItem.pop", "listItem.settle", "bottomSheet.resize", "textInput.focus"]);
+  const catalog = JSON.parse(readFileSync(join(here, "../../../shared/design-system/catalog.json"), "utf8"));
+  for (const { id, moves = [] } of catalog.components) for (const move of moves) assert.equal(css.includes(`var(--ds-move-${id}-${move}`), !without.has(`${id}.${move}`), `${id}.${move}`);
+  for (const name of without) assert.ok(readme.includes(`\`${name}\``), name);
+  const { vars } = over({ moves: { segmentedControl: { thumb: { ms: 180, curve: "out" } }, actionTile: { press: { spring: 260, damping: 0.62 } } } }), hex = ctx("hex").vars;
+  assert.equal(vars["--ds-move-segmentedControl-thumb"], "180ms cubic-bezier(0, 0, 0.58, 1)");
+  const spring = vars["--ds-move-actionTile-press"].match(/^(\d+)ms linear\((.*)\)$/), way = spring[2].split(", ").map(Number);
+  assert.ok(+spring[1] > 260 && +spring[1] < 800 && way[0] === 0 && way.at(-1) === 1, spring[1]);
+  assert.ok(Math.max(...way) > 1.05 && Math.max(...way) < 1.12, "it swings past its end once, by about 8%");
+  assert.ok(!Object.keys(hex).some((x) => x.startsWith("--ds-move-")));
+});
+
+test("a size between two steps that is a strength has no unit, and a floating Surface takes its look's", () => {
+  const catalog = JSON.parse(readFileSync(join(here, "../../../shared/design-system/catalog.json"), "utf8")), { style, render, vars } = over({ between: { surface: { "opencode.dock": { radius: 26, edge: 0.12, ground: 0.95 } } }, looks: { surface: { "opencode.dock": { strokePlace: "over" } } } });
+  const flat = (sizes) => Object.entries(sizes).flatMap(([key, x]) => (typeof x === "object" ? flat(x) : [[key, x]]));
+  for (const [id, sizes] of Object.entries(plain(style.between))) for (const [key, value] of flat(sizes)) {
+    const range = catalog.components.find((c) => c.id === id).between[key];
+    if (value > 0 && value < 1) assert.ok(typeof range[1] === "number", `${id}.${key}`);
+    const drawn = [vars[`--ds-${id}-${key}`], ...lib.looksOf(style, id).map(([look]) => render(id, { ...lib.components.get(id).compare?.[0], look }).match(new RegExp(`--ds-${id}-${key}:([^;"]*)`))?.[1])].filter(Boolean);
+    if (range[1] <= 1 && key !== "tracking") for (const x of drawn) assert.doesNotMatch(String(x), /px$/, `${id}.${key} is ${x}`);
+  }
+  const dock = render("surface", { level: "raised", look: "opencode.dock", content: "x" });
+  for (const x of ["--ds-surface-radius:26px", "--ds-surface-edge:0.12;", "--ds-surface-ground:0.95;", 'data-set-stroke-place="over"', 'data-set-material="solid"']) assert.ok(dock.includes(x), x);
+  const glass = (props) => ctx("opencode").withSettings("surface", { material: "glass" }).render("surface", { content: "x", ...props });
+  assert.match(glass({ level: "raised" }), /ds-glass/);
+  assert.doesNotMatch(glass({ level: "base" }), /ds-glass/, "only the raised level floats");
+});
+
+test("a Top Bar's title may open something, its subtitle has two slots, and the caller may say the whole", () => {
+  const bar = (p, style = "linear", settings = {}) => ctx(style).withSettings("topBar", settings).render("topBar", { title: "Trip", ...p });
+  assert.match(bar({ titleAction: true }), /role="heading"[^>]*><button type="button"[^>]*><span>Trip<\/span><svg/);
+  assert.doesNotMatch(bar({ titleAction: true }), /aria-expanded/, "nothing is said of a title that may lead to a page");
+  for (const titleOpen of [true, false]) assert.match(bar({ titleAction: true, titleOpen }), new RegExp(`<button[^>]*aria-expanded="${titleOpen}"`));
+  assert.doesNotMatch(bar({ titleOpen: true }), /aria-expanded/, "it counts only with titleAction");
+  const mine = bar({ actions: [], titleContent: "<b>Mine</b>", subtitle: "Three", status: "success", titleAction: true, accessibilityLabel: "Said" });
+  assert.match(mine, /ds-topBar-content"><b>Mine<\/b><\/div>/);
+  assert.doesNotMatch(mine, /Trip|Three|Said|role="heading"|<button/, "nothing of the bar's own is on it");
+  assert.doesNotMatch(bar({ titleContent: "<b>Mine</b>", search: { state: "empty" } }), /Mine/);
+  assert.doesNotMatch(bar({ titleContent: "<b>Mine</b>", size: "large" }), /Mine/);
+  const both = bar({ subtitle: "Three", subtitleLeading: "<b>A</b>", subtitleTrailing: "<b>Z</b>", accessibilityLabel: "Trip, three, ready" });
+  assert.match(both, /<b>A<\/b>.*Three.*<b>Z<\/b>/s);
+  assert.match(both, /role="heading" aria-level="1" aria-label="Trip, three, ready"/);
+  assert.match(both, /class="ds-topBar-line" aria-hidden="true"/);
+  const alone = bar({ subtitleLeading: "<b>A</b>", subtitleTrailing: "<b>Z</b>" });
+  assert.ok(!alone.includes("<b>A</b>") && alone.includes("<b>Z</b>"), "a state may stand alone, a mark before nothing may not");
+  assert.match(bar({ divider: "hidden" }), /data-divider="hidden"/);
+  assert.doesNotMatch(bar({ divider: "style" }), /data-divider/);
+  const own = bar({ actions: [{ glyph: "more", label: "More" }] }, "opencode", { actionFill: "own", actionMaterial: "solid" });
+  assert.match(own, /ds-iconButton[^>]*data-emphasis="secondary" data-size="regular"/, "an action is drawn as it is");
+  assert.doesNotMatch(own, /ds-topBar-glass/);
+  assert.match(bar({ actions: [{ glyph: "more", label: "More" }] }, "opencode", { actionFill: "own", actionMaterial: "glass" }), /ds-topBar-glass/);
 });

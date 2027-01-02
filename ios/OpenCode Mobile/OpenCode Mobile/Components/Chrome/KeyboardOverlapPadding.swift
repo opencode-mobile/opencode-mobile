@@ -19,7 +19,8 @@ enum KeyboardOverlap {
 
     /// Close match for the system keyboard's own curve (an overdamped spring, about half a
     /// second). Chrome that follows the keyboard on this curve moves with it, not behind it.
-    static let animation = Animation.interpolatingSpring(mass: 3, stiffness: 1000, damping: 500, initialVelocity: 0)
+    static let curve = MessageListTimelineInsetCurve.spring(mass: 3, stiffness: 1000, damping: 500)
+    static let animation = curve.animation
 
     static func animationDuration(from notification: Notification) -> Double {
         (notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber)?

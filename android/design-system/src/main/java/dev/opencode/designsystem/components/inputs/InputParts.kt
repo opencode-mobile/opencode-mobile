@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.components.inputs
 
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -17,12 +18,19 @@ import androidx.compose.ui.semantics.semantics
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSPress
+import dev.opencode.designsystem.draw.LocalDSPressHook
+import dev.opencode.designsystem.draw.around
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsInsetFocusRing
+import dev.opencode.designsystem.draw.dsPointer
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.dsRingOverTouch
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.indication
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.ringLiesOverTouch
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -42,9 +50,12 @@ internal val LocalChoiceInRow = staticCompositionLocalOf { false }
 
 /** The press state of an input. A disabled Form Field stops its input too, but has already dimmed it. */
 @Composable
-internal fun rememberInputPress(enabled: Boolean): DSPress {
+internal fun rememberInputPress(
+    enabled: Boolean,
+    move: FiniteAnimationSpec<Float>? = null,
+): DSPress {
     val formOff = LocalFormField.current?.enabled == false
-    return rememberDSPress(enabled = enabled || formOff, busy = formOff)
+    return rememberDSPress(enabled = enabled || formOff, busy = formOff, move = move)
 }
 
 internal val DSPress.takesInput: Boolean get() = enabled && !busy
@@ -64,19 +75,27 @@ internal fun Modifier.innerPressable(
     press: DSPress,
     onClick: () -> Unit,
     shape: Shape,
+    /** What a press draws over it where the style asks for that, null for nothing. */
+    over: DSOverTint?,
     elevation: DSElevation = DSTheme.elevation.none,
     role: Role? = Role.Button,
-): Modifier =
-    focusShape(isControl = press.takesInput)
+): Modifier {
+    val hook = LocalDSPressHook.current
+    val ringOver = ringLiesOverTouch()
+    return focusShape(isControl = press.takesInput)
+        .dsPointer(press.takesInput)
+        .then(hook.around(shape, press.takesInput))
+        .then(if (ringOver) Modifier.dsRingOverTouch(press.focused, shape) else Modifier)
         .clickable(
             interactionSource = press.interactions,
-            indication = press.touch,
+            indication = press.indication(over),
             enabled = press.takesInput,
             role = role,
             onClick = onClick,
         ).dsPressMotion(press, elevation)
         .dsDisabled(!press.enabled)
-        .dsInsetFocusRing(press.focused, shape)
+        .then(if (ringOver) Modifier else Modifier.dsInsetFocusRing(press.focused, shape))
+}
 
 /** Lets a [DSForcedState] around a group reach only one of its items. */
 @Composable

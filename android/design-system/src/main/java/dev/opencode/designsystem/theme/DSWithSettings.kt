@@ -13,5 +13,5 @@ internal fun WithSettings(
 ) {
     val style = DSTheme.style
     val changed = remember(style, component, settings) { style.withSettings(mapOf(component to settings)) }
-    DSTheme(changed, DSTheme.colorTheme.id, dark, content)
+    DSTheme(changed, DSTheme.colorTheme.id, dark, content = content)
 }

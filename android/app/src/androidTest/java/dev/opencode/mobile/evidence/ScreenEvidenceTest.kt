@@ -13,6 +13,8 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import dev.opencode.mobile.MainActivity
+import dev.opencode.mobile.domain.connection.ConnectionProfile
+import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
 import dev.opencode.mobile.harness.seedConnectionProfile
@@ -76,7 +78,24 @@ class ScreenEvidenceTest {
         serverUrl: String,
         password: String,
     ) {
-        seedConnectionProfile(url = serverUrl, password = password, name = "Studio Mac", worktrees = WORKTREES)
+        seedConnectionProfile(
+            url = serverUrl,
+            password = password,
+            name = "Studio Mac",
+            worktrees = WORKTREES,
+            otherServers =
+                listOf(
+                    ConnectionProfile(
+                        // Long enough to be shortened in a row.
+                        baseUrl = "https://a1b2c3d4e5f6a7b8.home-server.tunnel.example.com",
+                        username = "opencode",
+                        password = password,
+                        serverProtocol = ServerProtocol.V2,
+                        id = "home-server",
+                        name = "Home server",
+                    ),
+                ),
+        )
         // A fresh install starts on Activity Card; the seeded profile would otherwise read as an existing install.
         SessionChatDisplayPreferences.updateTimelineStyle(SessionChatTimelineStyle.ActivityCard)
     }
@@ -95,7 +114,12 @@ class ScreenEvidenceTest {
         out: File,
     ) {
         setDark(false)
-        open(steps)
+        // A menu that gains a row as it opens can take the tap meant for the next one.
+        try {
+            open(steps)
+        } catch (_: StepFailure) {
+            open(steps)
+        }
         write(settledScreenshot(), File(out, "android-$name-light.png"))
         setDark(true)
         // The activity restarts, and an open sheet does not always survive that.
@@ -127,7 +151,9 @@ class ScreenEvidenceTest {
         timeoutMs: Long = STEP_TIMEOUT_MS,
         before: String? = null,
     ) {
-        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        // A long page takes many scrolls.
+        val limitMs = if (step.action.startsWith("scroll")) SCROLL_TIMEOUT_MS else timeoutMs
+        val deadline = SystemClock.uptimeMillis() + limitMs
         while (SystemClock.uptimeMillis() < deadline) {
             try {
                 val found = find(step.target)
@@ -144,8 +170,10 @@ class ScreenEvidenceTest {
                         return
                     }
                 }
-                if (step.action == "scroll") {
-                    device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, SCROLL_FRACTION)
+                if (step.action.startsWith("scroll")) closeKeyboard()
+                when (step.action) {
+                    "scroll" -> page()?.scroll(Direction.DOWN, SCROLL_FRACTION)
+                    "scrollUp" -> page()?.scroll(Direction.UP, SCROLL_FRACTION)
                 }
             } catch (_: StaleObjectException) {
                 // The screen changed between finding and using the element; look again.
@@ -154,6 +182,17 @@ class ScreenEvidenceTest {
         }
         throw StepFailure("${step.action} \"${step.target}\" timed out")
     }
+
+    /** A drag that starts on the keyboard scrolls nothing. */
+    private fun closeKeyboard() {
+        if ("mInputShown=true" in device.executeShellCommand("dumpsys input_method")) {
+            device.pressBack()
+            SystemClock.sleep(TAP_SETTLE_MS)
+        }
+    }
+
+    /** The scrolling page: the tallest scrollable, not a chip row above it that scrolls sideways. */
+    private fun page(): UiObject2? = device.findObjects(By.scrollable(true)).maxByOrNull { it.visibleBounds.height() }
 
     /** An element whose text or description is [target], else one whose text starts with it. */
     private fun find(target: String): UiObject2? {
@@ -195,6 +234,7 @@ class ScreenEvidenceTest {
 
     private companion object {
         const val STEP_TIMEOUT_MS = 20_000L
+        const val SCROLL_TIMEOUT_MS = 60_000L
         const val RESTART_TIMEOUT_MS = 3_000L
         const val POLL_MS = 100L
         const val TAP_SETTLE_MS = 250L

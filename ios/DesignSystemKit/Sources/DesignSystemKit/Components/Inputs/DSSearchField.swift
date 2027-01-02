@@ -54,7 +54,7 @@ public struct DSSearchField: View {
         DSFieldContent(look: look, trailing: trailing, hasClear: !text.isEmpty, rule: style.stroke("trailingRule")) {
             if icon == .search { DSIcon(.search, tone: inverse == nil ? .muted : .inverse).allowsHitTesting(false) }
         } words: {
-            TextField(text: $text, prompt: theme.placeholder(placeholder, color: inverse?.opacity(Self.inverseMuted))) { EmptyView() }
+            TextField(text: $text, prompt: theme.placeholder(placeholder, look, color: inverse?.opacity(Self.inverseMuted))) { EmptyView() }
                 .textFieldStyle(.plain)
                 .dsStartsWithTheApp(Self.alignment(text, in: theme))
                 .dsTextStyle(look.text)

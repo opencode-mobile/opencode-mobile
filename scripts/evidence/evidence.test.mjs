@@ -34,7 +34,7 @@ test("a step can name a different text per platform", () => {
   screens.a.steps = [{ tap: { ios: "Edit" } }];
   assert.throws(() => planFor("android", screens, ["a"], ""), /a step 1: no text for android/);
   screens.a.steps = [{ press: "Edit" }];
-  assert.throws(() => planFor("ios", screens, ["a"], ""), /one of tap, scroll, wait/);
+  assert.throws(() => planFor("ios", screens, ["a"], ""), /one of tap, scroll, scrollUp, wait/);
 });
 
 test("an unknown screen fails with the available ones, before any build", () => {

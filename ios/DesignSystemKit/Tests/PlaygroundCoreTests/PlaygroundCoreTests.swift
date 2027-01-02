@@ -212,9 +212,9 @@ struct SpecimenPlanTests {
 
     @Test func hasABlockForEachVariantInTheOrderOfTheFile() throws {
         let button = try plan("button")
-        #expect(button.variants.map(\.title) == ["emphasis", "size", "width", "words"])
-        #expect(button.variants[0].items.map(\.caption) == ["primary", "secondary", "tertiary", "danger"])
-        #expect(button.variants[1].items[1].props == SpecimenProps(variants: ["emphasis": "primary", "size": "compact", "width": "hug", "words": "shown"], state: "enabled"))
+        #expect(button.variants.map(\.title) == ["emphasis", "size", "width", "words", "shape"])
+        #expect(button.variants[0].items.map(\.caption) == ["primary", "secondary", "tertiary", "danger", "accent"])
+        #expect(button.variants[1].items[1].props == SpecimenProps(variants: ["emphasis": "primary", "size": "compact", "width": "hug", "words": "shown", "shape": "auto"], state: "enabled"))
     }
 
     @Test func statesUseTheDefaultVariant() throws {

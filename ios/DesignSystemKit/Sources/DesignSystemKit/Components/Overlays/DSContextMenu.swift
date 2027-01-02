@@ -166,12 +166,8 @@ private struct DSContextMenuStage<Target: View>: View {
                     DSPinnedLayout(frame: anchor, isRightToLeft: isRightToLeft) { target }
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
-                    DSAnchoredRoomLayout(
-                        placement: DSAnchoredPlacement(edge: .bottom, alignment: .start, gap: theme.space.xs, margin: theme.space.xs, isRightToLeft: isRightToLeft),
-                        anchor: anchor.insetBy(dx: -reach, dy: 0)
-                    ) {
-                        DSContextMenu<EmptyView>.menu(sections, onDismiss: onDismiss)
-                    }
+                    let layout = DSMenu.layout(theme, anchor: anchor.insetBy(dx: -reach, dy: 0), window: area.windowHeight, isRightToLeft: isRightToLeft)
+                    layout { DSContextMenu<EmptyView>.menu(sections, onDismiss: onDismiss) }
                 }
             }
         }
@@ -208,10 +204,18 @@ private struct DSHoldGesture: ViewModifier {
 
     func body(content: Content) -> some View {
         let held = content.highPriorityGesture(LongPressGesture(minimumDuration: Self.time, maximumDistance: Self.slip).onEnded { _ in onHold() })
+        held.modifier(DSSecondaryClicks(action: onSecondaryClick))
+    }
+}
+
+struct DSSecondaryClicks: ViewModifier {
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
         #if os(iOS)
-            if #available(iOS 18, *) { held.gesture(DSSecondaryClick(action: onSecondaryClick)) } else { held }
+            if #available(iOS 18, *) { content.gesture(DSSecondaryClick(action: action)) } else { content }
         #else
-            held
+            content
         #endif
     }
 }

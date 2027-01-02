@@ -3,6 +3,7 @@ package dev.opencode.designsystem.components.data
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -25,11 +26,14 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.lists.lineOnEdge
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.LocalDSKeepsNumbers
 import dev.opencode.designsystem.draw.asGround
+import dev.opencode.designsystem.draw.directionOfUnits
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -40,6 +44,9 @@ enum class DSStatTileTrend { none, up, down }
  * One number with its label, as wide as its parent allows. A [value] of several words breaks between them. [delta] is the change, shown with an arrow when there is a [trend].
  *
  * [deltaAccessibilityLabel] is the change in words, such as "Up 12%", for a screen reader, which does not see the arrow.
+ *
+ * [detail] is a line under the value for what a trend cannot say. The three line limits cut their text, which a screen reader still
+ * hears whole. With one, the value first shrinks to [minScale] of its size.
  */
 @Composable
 fun DSStatTile(
@@ -49,20 +56,45 @@ fun DSStatTile(
     trend: DSStatTileTrend = DSStatTileTrend.none,
     delta: String? = null,
     deltaAccessibilityLabel: String? = null,
+    detail: String? = null,
+    labelMaxLines: Int = Int.MAX_VALUE,
+    valueMaxLines: Int = Int.MAX_VALUE,
+    detailMaxLines: Int = Int.MAX_VALUE,
+    minScale: Float = 1f,
 ) {
     val style = DSTheme.component("statTile")
+    val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke")).asGround().copy(dashed = style.option("line") == "dashed")
+    val shape = style.shape("radius")
+    val strokePlace = style.option("strokePlace")
+    val onEdge = strokePlace == "edge"
+    val direction = directionOfUnits(style.option("unitOrder"))
     // Its value breaks between words only.
     CompositionLocalProvider(LocalDSKeepsNumbers provides false) {
         DSContainer(
-            fill = dsFill("surface", stroke = style.stroke("stroke")).asGround(),
-            shape = style.shape("radius"),
+            fill = if (onEdge) fill.copy(borderWidth = 0.dp) else fill,
+            shape = shape,
             modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
             elevation = style.elevation("elevation"),
+            clipContent = strokePlace == "over",
         ) {
-            Column(Modifier.padding(style.space("pad")), verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
-                DSLabel(label, style.text("labelText"), color = DSTheme.colors.textMuted)
+            Column(
+                Modifier.padding(
+                    horizontal = style.sizeBetween("padX") ?: style.space("pad"),
+                    vertical = style.sizeBetween("padY") ?: style.space("pad"),
+                ),
+                verticalArrangement = Arrangement.spacedBy(style.space("gap")),
+            ) {
+                DSLabel(label, style.text("labelText"), color = style.color("labelColor"), maxLines = labelMaxLines)
                 ValueAndChange(
-                    value = { DSLabel(value, style.text("valueText").tabular()) },
+                    value = {
+                        DSLabel(
+                            text = value,
+                            type = style.text("valueText").tabular(),
+                            maxLines = valueMaxLines,
+                            direction = direction,
+                            minScale = minScale,
+                        )
+                    },
                     change = {
                         if (trend != DSStatTileTrend.none &&
                             delta != null
@@ -71,7 +103,17 @@ fun DSStatTile(
                         }
                     },
                 )
+                if (!detail.isNullOrEmpty()) {
+                    DSLabel(
+                        text = detail,
+                        type = style.text("detailText"),
+                        color = DSTheme.colors.textMuted,
+                        maxLines = detailMaxLines,
+                        direction = direction,
+                    )
+                }
             }
+            if (onEdge) Spacer(Modifier.matchParentSize().lineOnEdge(fill, shape))
         }
     }
 }

@@ -7,12 +7,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SessionChatLinkCardsTest {
-    private val document = OpenCodeMarkdownParser.parse("See https://example.com/a and https://example.com/b")
+    private val document = documentLinking(1..2)
 
     @Test
     fun settingOnShowsTheDocumentsLinks() {
         assertEquals(
-            listOf("https://example.com/a", "https://example.com/b"),
+            listOf("https://github.com/example/app/pull/1", "https://github.com/example/app/pull/2"),
             sessionChatLinkCards(document, enabled = true).map { it.url },
         )
     }
@@ -34,9 +34,12 @@ class SessionChatLinkCardsTest {
 
     @Test
     fun threeCardsShowUntilExpanded() {
-        val links = OpenCodeMarkdownParser.parse("https://example.com/1 https://example.com/2 https://example.com/3 https://example.com/4").links
+        val links = documentLinking(1..4).links
 
         assertEquals(3, linkCardsShown(links, expanded = false).size)
         assertEquals(4, linkCardsShown(links, expanded = true).size)
     }
+
+    private fun documentLinking(pulls: IntRange) =
+        OpenCodeMarkdownParser.parse(pulls.joinToString(" and ") { "https://github.com/example/app/pull/$it" })
 }

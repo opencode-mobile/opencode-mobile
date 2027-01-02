@@ -62,6 +62,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.draw.isSolid
 import dev.opencode.designsystem.draw.lineHeight
+import dev.opencode.designsystem.draw.lineOf
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.saysItsWidth
@@ -255,7 +256,7 @@ private fun CountOnGlyph(
     val around = (DSTheme.space.xxs + badge.stroke("stroke")) * 2
     val place =
         countPlace(density.fontScale, over + glyph * COUNT_FOOT) { scale ->
-            with(Density(density.density, scale)) { type.fontSize.toDp() * (type.lineHeight.value / type.fontSize.value) } + around
+            with(Density(density.density, scale)) { lineOf(type).toDp() } + around
         }
     CompositionLocalProvider(LocalDensity provides Density(density.density, place.scale)) {
         DSBadge(Modifier.onGlyphCorner(glyph, inside = true, down = place.down), DSBadgeKind.count, tone, count)

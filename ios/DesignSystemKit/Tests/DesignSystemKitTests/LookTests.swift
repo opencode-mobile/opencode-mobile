@@ -46,14 +46,14 @@ struct LookTests {
     @Test func theCommonNamesAreThoseOfTheCatalogue() {
         func names<Look: DSLook>(_: Look.Type) -> [String] { Look.common.map(\.name) }
         let types = [
-            "avatar": names(DSAvatarLook.self), "surface": names(DSSurfaceLook.self), "divider": names(DSDividerLook.self), "image": names(DSImageLook.self), "button": names(DSButtonLook.self),
+            "avatar": names(DSAvatarLook.self), "fab": names(DSFloatingActionButtonLook.self), "surface": names(DSSurfaceLook.self), "divider": names(DSDividerLook.self), "image": names(DSImageLook.self), "button": names(DSButtonLook.self),
             "iconButton": names(DSIconButtonLook.self), "chips": names(DSChipsLook.self), "listItem": names(DSListItemLook.self),
             "listGroup": names(DSListGroupLook.self), "tag": names(DSTagLook.self), "topBar": names(DSTopBarLook.self), "tabs": names(DSTabsLook.self),
             "screenScaffold": names(DSScreenScaffoldLook.self), "bottomSheet": names(DSBottomSheetLook.self), "modal": names(DSModalLook.self),
             "chatMessage": names(DSChatMessageLook.self), "mediaHeader": names(DSMediaHeaderLook.self), "pageSection": names(DSPageSectionLook.self),
-            "buttonGroup": names(DSButtonGroupLook.self), "carousel": names(DSCarouselLook.self), "textInput": names(DSTextInputLook.self), "card": names(DSCardLook.self),
+            "buttonGroup": names(DSButtonGroupLook.self), "carousel": names(DSCarouselLook.self), "textInput": names(DSTextInputLook.self), "card": names(DSCardLook.self), "link": names(DSLinkLook.self),
         ]
-        #expect(types == DSLibrary.shared.catalog.components.filter { !$0.looks.isEmpty }.reduce(into: [:]) { $0[$1.id] = $1.looks })
+        #expect(types == DSLibrary.shared.catalog.components.filter { !$0.looks.isEmpty && !CatalogPending.looks.contains($0.id) }.reduce(into: [:]) { $0[$1.id] = $1.looks })
     }
 
     /// Every look a style ships resolves, and changes what it says it changes.
@@ -61,7 +61,8 @@ struct LookTests {
         for style in DSLibrary.shared.styles {
             let theme = DSTheme(style: style)
             for (id, looks) in style.looks {
-                #expect(Set(theme.looks(of: id)) == Set(looks.keys))
+                // One built on another component has that one's looks too.
+                #expect(Set(theme.looks(of: id)).isSuperset(of: looks.keys))
                 for (name, values) in looks {
                     let settings = theme.component(id, look: DSButtonLook.own(name)).settings
                     for (key, value) in values { #expect(settings.first { $0.key == key }?.value == value, "\(style.id) \(id).\(name).\(key)") }

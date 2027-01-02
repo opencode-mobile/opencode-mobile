@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -26,6 +27,8 @@ internal fun OverlayColumn(
     modifier: Modifier = Modifier,
     fills: Boolean = false,
     scroll: ScrollState = rememberScrollState(),
+    // What the body scrolls in: its own part, or the whole place where all scrolls as one.
+    view: MutableIntState = remember { mutableIntStateOf(0) },
     head: @Composable () -> Unit = {},
     foot: @Composable () -> Unit = {},
     body: @Composable () -> Unit,
@@ -34,9 +37,7 @@ internal fun OverlayColumn(
     val whole = rememberScrollStop()
     // Written just before the column that reads it is measured. Inside a scroll there is no telling how high the place is.
     val place = remember { mutableIntStateOf(0) }
-    // What the body scrolls in: its own part, or the whole place where all scrolls as one.
-    val view = remember { mutableIntStateOf(0) }
-    val viewed = remember { { view.intValue } }
+    val viewed = remember(view) { { view.intValue } }
     val least = DSTheme.size.touch * LEAST_TOUCHES
     Layout(
         contents =

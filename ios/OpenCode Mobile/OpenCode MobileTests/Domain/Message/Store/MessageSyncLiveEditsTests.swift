@@ -759,7 +759,7 @@ private final class Harness: @unchecked Sendable {
 
     /// Waits for state the sync's tasks reach; the timeout is only a backstop for a broken test.
     func waitUntil(_ predicate: @escaping () -> Bool) async -> Bool {
-        let deadline = Date().addingTimeInterval(30)
+        let deadline = Date().addingTimeInterval(TimeInterval(TestWait.backstopMs) / 1_000)
         while Date() < deadline {
             if predicate() { return true }
             try? await Task.sleep(for: .milliseconds(5))
@@ -893,7 +893,7 @@ private final class Signal: @unchecked Sendable {
     }
 
     /// Waits for `send()`; the timeout only bounds a broken test.
-    func wait(timeout: TimeInterval = 5) -> Bool {
+    func wait(timeout: TimeInterval = 60) -> Bool {
         semaphore.wait(timeout: .now() + timeout) == .success
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -611,6 +612,8 @@ fun OpenCodeBottomSheet(
                         ),
                     color = openCodeColor("surface-base"),
                     contentColor = openCodeColor("text-strong"),
+                    // In dark themes the sheet and the dimmed screen are nearly the same colour.
+                    border = BorderStroke(1.dp, openCodeColor("border-weak-base")),
                 ) {
                     BottomSheetContent(
                         title = shown.title,
@@ -1477,7 +1480,7 @@ fun OpenCodeBottomSheetEntry(
                         else -> Color.Transparent
                     },
                 ).defaultMinSize(minHeight = BottomSheetEntryMinHeight)
-                .openCodeFocusRing(entryShape, enabled)
+                .openCodeFocusRing(entryShape)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = ripple(bounded = true),
@@ -1539,7 +1542,7 @@ private fun BottomSheetEntryActionButton(
                     Modifier
                         .size(BottomSheetEntryActionSize)
                         .clip(shape)
-                        .openCodeFocusRing(shape, enabled)
+                        .openCodeFocusRing(shape)
                         .clickable(
                             enabled = enabled,
                             role = Role.Checkbox,
@@ -1571,7 +1574,7 @@ private fun BottomSheetEntryActionButton(
                         .minimumInteractiveComponentSize()
                         .clip(shape)
                         .background(openCodeColor("surface-raised-base"))
-                        .openCodeFocusRing(shape, enabled)
+                        .openCodeFocusRing(shape)
                         .clickable(enabled = enabled, role = Role.Button, onClick = action.onClick)
                         // Read as one button named for what it acts on, not the bare title.
                         .clearAndSetSemantics { contentDescription = action.contentDescription }

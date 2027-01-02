@@ -43,6 +43,8 @@ Pick by the product concept, not the file the code lives in:
 - `push`: registration and delivery.
 - `system` (Android) / `external` (iOS): hand-offs to the system. Converge on
   one name when touching either.
+- `ui`: how the app draws, whatever screen it is on: the theme and the design
+  system underneath.
 - `hang`: the main-thread watchdog only.
 
 A new area goes into both enums in the same change, with the same wire value.

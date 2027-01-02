@@ -36,7 +36,7 @@ public struct DSClampedContent<Content: View>: View {
     @State private var full: CGFloat = 0
     @State private var lines: [CGFloat] = []
     @State private var button = DSClampAnchor()
-    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @DSScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     @Environment(\.dsTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 

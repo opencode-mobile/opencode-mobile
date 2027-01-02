@@ -58,7 +58,7 @@ internal class ReadableNode(
     /** The same, line by line. Without a [type] it counts as one. */
     fun eachLineIn(page: LayoutCoordinates): List<Lines>? {
         val all = linesIn(page) ?: return null
-        val line = type?.let { requireDensity().lineOf(it) } ?: return listOf(all)
+        val line = type?.let { requireDensity().lineStep(it) } ?: return listOf(all)
         return all.inLines(line)
     }
 }

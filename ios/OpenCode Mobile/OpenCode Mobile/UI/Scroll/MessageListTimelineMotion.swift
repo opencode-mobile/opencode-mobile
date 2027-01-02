@@ -1,4 +1,6 @@
 import QuartzCore
+import SwiftUI
+import UIKit
 
 /// Session Chat timeline motion while the list follows the end: growth glides instead of
 /// jumping a line at a time, and rows that arrive at the newest edge fade and rise into place.
@@ -17,6 +19,8 @@ enum MessageListTimelineMotion {
     static let followGlideMaxViewports: CGFloat = 1.5
 
     static let arrivalDuration: TimeInterval = 0.26
+    /// How long the rows above a growing row take to make room for it.
+    static let rowEaseDuration: TimeInterval = 0.28
     /// How far an arriving row rises while it fades in. Android uses the same 12 dp.
     static let arrivalRise: CGFloat = 12
     /// Only the newest rows can arrive: the last message and the turn indicator below it.
@@ -77,6 +81,39 @@ enum MessageListTimelineMotion {
         guard previous.allSatisfy(nextSet.contains) else { return [] }
         let previousSet = Set(previous)
         return Set(next.suffix(newestEdge).filter { !previousSet.contains($0) })
+    }
+}
+
+/// Curve shared by SwiftUI chrome (composer, keyboard padding) and the UIKit rows that follow it.
+/// The rows run it as layer animations, which a row that joins part way in can copy; UIKit
+/// leaves none behind when it runs a SwiftUI `Animation`.
+nonisolated enum MessageListTimelineInsetCurve: Equatable, Sendable {
+    case easeInOut(duration: TimeInterval)
+    case spring(mass: CGFloat, stiffness: CGFloat, damping: CGFloat)
+
+    var animation: Animation {
+        switch self {
+        case .easeInOut(let duration):
+            .easeInOut(duration: duration)
+        case .spring(let mass, let stiffness, let damping):
+            .interpolatingSpring(mass: mass, stiffness: stiffness, damping: damping, initialVelocity: 0)
+        }
+    }
+
+    @MainActor
+    func makeAnimator() -> UIViewPropertyAnimator {
+        switch self {
+        case .easeInOut(let duration):
+            UIViewPropertyAnimator(duration: duration, curve: .easeInOut)
+        case .spring(let mass, let stiffness, let damping):
+            // The spring sets its own length; the duration is ignored.
+            UIViewPropertyAnimator(
+                duration: 0,
+                timingParameters: UISpringTimingParameters(
+                    mass: mass, stiffness: stiffness, damping: damping, initialVelocity: .zero
+                )
+            )
+        }
     }
 }
 

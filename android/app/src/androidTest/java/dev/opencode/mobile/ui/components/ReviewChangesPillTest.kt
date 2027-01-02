@@ -1,6 +1,7 @@
 package dev.opencode.mobile.ui.components
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -20,21 +21,23 @@ class ReviewChangesPillTest {
     fun exposesPluralizedAccessibilityAndBlocksDisabledClick() {
         var clickCount = 0
         composeTestRule.setContent {
-            OpenCodeReviewChangesPill(
-                variant = OpenCodeReviewChangesPillVariant.LatestTurn,
-                changedFileCount = 1,
-                additions = 12,
-                deletions = 3,
-                onClick = { clickCount += 1 },
-            )
-            OpenCodeReviewChangesPill(
-                variant = OpenCodeReviewChangesPillVariant.LatestTurn,
-                changedFileCount = 4,
-                additions = 0,
-                deletions = 0,
-                enabled = false,
-                onClick = { clickCount += 1 },
-            )
+            Column {
+                OpenCodeReviewChangesPill(
+                    variant = OpenCodeReviewChangesPillVariant.LatestTurn,
+                    changedFileCount = 1,
+                    additions = 12,
+                    deletions = 3,
+                    onClick = { clickCount += 1 },
+                )
+                OpenCodeReviewChangesPill(
+                    variant = OpenCodeReviewChangesPillVariant.LatestTurn,
+                    changedFileCount = 4,
+                    additions = 0,
+                    deletions = 0,
+                    enabled = false,
+                    onClick = { clickCount += 1 },
+                )
+            }
         }
 
         composeTestRule
@@ -69,7 +72,8 @@ class ReviewChangesPillTest {
                 .getUnclippedBoundsInRoot()
         val textBounds =
             composeTestRule
-                .onNodeWithText("5 files  +85  −34", useUnmergedTree = true)
+                // The counts beside it carry invisible direction marks.
+                .onNodeWithText("5 files", substring = true, useUnmergedTree = true)
                 .getUnclippedBoundsInRoot()
 
         val pillCenterY = ((pillBounds.top + pillBounds.bottom) / 2).value

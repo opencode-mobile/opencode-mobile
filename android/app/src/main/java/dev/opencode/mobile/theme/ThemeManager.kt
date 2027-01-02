@@ -17,7 +17,10 @@ object ThemeManager {
     private const val KEY_SELECTED_SYNTAX_ID = "selectedSyntaxID"
     private const val PRESET_ASSET_DIR = "theme-presets"
     private const val SYNTAX_ASSET_DIR = "syntax-presets"
-    private const val DEFAULT_PRESET_ID = "porcelain"
+    internal const val DEFAULT_PRESET_ID = "porcelain"
+
+    /** Porcelain from code, for when its file cannot be read. */
+    internal const val FALLBACK_THEME_ID = "porcelain-fallback"
     const val MATCH_SYNTAX_PRESET_ID = SyntaxHighlightPreset.MATCH_SYNTAX_PRESET_ID
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -259,7 +262,7 @@ object ThemeManager {
             )
         return OpenCodeTheme(
             name = "Porcelain",
-            id = "porcelain-fallback",
+            id = FALLBACK_THEME_ID,
             light = ThemeVariant(palette = lightPalette),
             dark = ThemeVariant(palette = darkPalette),
         )

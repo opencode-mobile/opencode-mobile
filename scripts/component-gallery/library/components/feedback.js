@@ -1,6 +1,6 @@
 // Feedback and status. Recipe: ../README.md
 (() => {
-  const { define, components, esc, focus: { leave } } = window.DSLibrary;
+  const { define, components, esc, cutTo, focus: { leave } } = window.DSLibrary;
 
   /* ---------- Parts shared by the feedback, navigation and overlay groups ---------- */
   let ids = 0;
@@ -71,9 +71,9 @@
     const watch = new ResizeObserver(back);
     for (const x of [row, ...row.querySelectorAll(".ds-press")]) watch.observe(x);
   };
-  /** Calls `fire(target)` when something in `el` that `match(element)` accepts is held for HOLD ms, or gets a secondary click, the menu key or Shift+F10. */
+  /** Calls `fire(target)` when something in `el` that `match(element)` accepts is held for `wait` ms, or gets a secondary click, the menu key or Shift+F10. */
   const HOLD = 500, SLIP = 10;
-  const hold = (el, match, fire) => {
+  const hold = (el, match, fire, wait = HOLD) => {
     let timer, from, swallow = false;
     const stop = () => { clearTimeout(timer); from = undefined; };
     el.addEventListener("pointerdown", (e) => {
@@ -82,7 +82,7 @@
       const target = e.button === 0 && !e.isSpent && match(e.target);
       if (!target) return;
       from = [e.clientX, e.clientY];
-      timer = setTimeout(() => { stop(); swallow = true; fire(target); }, HOLD);
+      timer = setTimeout(() => { stop(); swallow = true; fire(target); }, wait);
     });
     el.addEventListener("pointermove", (e) => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > SLIP) stop(); });
     for (const type of ["pointerup", "pointercancel"]) el.addEventListener(type, stop);
@@ -112,8 +112,10 @@
     id: "spinner",
     sample: { accessibilityLabel: "Loading" },
     compare: [{ size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", tone: "accent" }],
+    // The web has no indicator of its own, so `system` is drawn as `ring`.
+    settings: [{ key: "kind", values: ["ring", "dots", "bars"] }, { key: "track" }],
     render(p, ctx) {
-      const parts = { ring: 1, dots: 3, bars: 3 }[ctx.settings("spinner").kind];
+      const parts = { ring: 1, system: 1, dots: 3, bars: 3 }[ctx.settings("spinner").kind];
       return `<span ${ctx.attrs("spinner", p)} role="progressbar" aria-label="${esc(p.accessibilityLabel)}">${ctx.draw("spinner", p, () => `<span class="ds-spinner-default">${"<i></i>".repeat(parts)}</span>`)}</span>`;
     },
   });
@@ -125,6 +127,7 @@
     id: "progressBar",
     sample: { value: 0.64, accessibilityLabel: "Upload" },
     wide: true,
+    settings: [{ key: "segment", props: { kind: "indeterminate" } }],
     extra: [{ title: "value", items: [0, 0.08, 0.5, 1].map((value) => ({ label: `${value * 100}%`, props: { value } })) }],
     compare: [{ value: 0.64 }, { tone: "success", value: 0.4 }, { kind: "indeterminate" }, { tone: "danger", value: 0.85 }],
     render(p, ctx) {
@@ -137,11 +140,13 @@
     id: "progressRing",
     sample: { value: 0.64, label: "Synced" },
     compare: [{ size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", state: "complete" }],
+    extra: [{ title: "diameter: 20, decorative", items: [{ label: "", props: { diameter: 20, decorative: true, tone: "text", value: 0.3 } }, { label: "indeterminate", props: { diameter: 20, decorative: true, tone: "text", kind: "indeterminate" } }] }],
+    // `diameter`, in units, takes the place of `size`, and has no room for text either. `decorative` is a ring beside words that say the same.
     // The small ring has no room for text, so its label is for assistive technology only. A label that only repeats the value is not drawn twice.
     render(p, ctx) {
-      const n = percent(p), done = p.state === "complete", small = p.size === "small";
-      const inside = done ? ctx.icon("check", small ? "small" : p.size) : small ? "" : `<span ${ctx.look({ class: "ds-progressRing-value", text: p.size === "large" ? "heading" : "labelSmall" })}>${n}%</span>`;
-      return `<span ${ctx.attrs("progressRing", p)} role="progressbar" aria-label="${esc(p.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"><span class="ds-progressRing-dial"><svg aria-hidden="true"><circle/>${n ? `<circle pathLength="100" stroke-dasharray="${n} 100"/>` : ""}</svg>${inside}</span>${small || p.label === `${n}%` ? "" : `<span ${ctx.look({ class: "ds-progressRing-label", text: "caption" })}>${esc(p.label)}</span>`}</span>`;
+      const done = p.state === "complete", moving = p.kind === "indeterminate" && !done, n = moving ? 28 : percent(p), small = p.size === "small" || !!p.diameter || !!p.decorative;
+      const inside = done ? ctx.icon("check", small ? "small" : p.size) : small || moving ? "" : `<span ${ctx.look({ class: "ds-progressRing-value", text: p.size === "large" ? "heading" : "labelSmall" })}>${n}%</span>`;
+      return `<span ${ctx.attrs("progressRing", p, p.diameter ? { vars: { "--dial": `${+p.diameter}px` } } : {})} ${p.decorative ? 'aria-hidden="true"' : `role="progressbar" aria-label="${esc(p.label)}"${moving ? "" : ` aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"`}`}><span class="ds-progressRing-dial"><svg aria-hidden="true"><circle/>${n ? `<circle pathLength="100" stroke-dasharray="${n} 100"/>` : ""}</svg>${inside}</span>${small || p.label === `${n}%` ? "" : `<span ${ctx.look({ class: "ds-progressRing-label", text: "caption" })}>${esc(p.label)}</span>`}</span>`;
     },
   });
 
@@ -161,15 +166,17 @@
     sample: { title: "Backup finished", body: "Twelve photos were added to the album.", actionLabel: "Show album" },
     wide: true,
     keep: keepDismissed,
-    extra: [{ title: "emphasis: solid", items: [{ label: "with a button", props: { emphasis: "solid", tone: "danger", title: "Upload failed", body: "Check the connection and try again.", action: "button", actionLabel: "Try again", dismissible: true } }, { label: "with a link", props: { emphasis: "solid", tone: "neutral", action: "link" } }] }, { title: "dismissible", items: [{ label: "with a link", props: { action: "link", dismissible: true } }, { label: "with a button", props: { tone: "warning", title: "Storage is almost full", body: "Remove old files to keep saving.", action: "button", actionLabel: "Clean up", dismissible: true } }] }, { title: "media", items: [{ label: "", props: { tone: "neutral", media: "sample:5", title: "", body: "See which friends are already here.", action: "link", actionLabel: "Look them up", dismissible: true } }] }],
+    extra: [{ title: "emphasis: plain", items: [{ label: "with a button", props: { emphasis: "plain", tone: "danger", title: "", body: "Could not refresh. You are offline.", action: "button", actionLabel: "Retry" } }, { label: "neutral", props: { emphasis: "plain", tone: "neutral", title: "", body: "The chosen route is closed today." } }] }, { title: "emphasis: solid", items: [{ label: "with a button", props: { emphasis: "solid", tone: "danger", title: "Upload failed", body: "Check the connection and try again.", action: "button", actionLabel: "Try again", dismissible: true } }, { label: "with a link", props: { emphasis: "solid", tone: "neutral", action: "link" } }] }, { title: "dismissible", items: [{ label: "with a link", props: { action: "link", dismissible: true } }, { label: "with a button", props: { tone: "warning", title: "Storage is almost full", body: "Remove old files to keep saving.", action: "button", actionLabel: "Clean up", dismissible: true } }] }, { title: "media", items: [{ label: "", props: { tone: "neutral", media: "sample:5", title: "", body: "See which friends are already here.", action: "link", actionLabel: "Look them up", dismissible: true } }] }],
     compare: [{ tone: "info", action: "link" }, { tone: "warning", title: "Storage is almost full", body: "Remove old files to keep saving.", action: "dismiss" }, { tone: "danger", title: "Upload failed", body: "Check the connection and try again." }, { tone: "neutral", title: "Quiet hours are on", body: "Alerts start again at eight." }],
     attach: dismissable,
-    // `media` is a picture in place of the icon. `dismissible` adds the close button to any `action`.
+    settings: [{ key: "fill", props: { tone: "danger" } }, { key: "actionPlace", props: { action: "button" } }, { key: "bodyColor", props: { tone: "danger", title: "" } }, { key: "ground", props: { tone: "danger" }, with: { fill: "tint" } }, { key: "actionOverflow", props: { action: "button", body: "Bring waterproofs, thunderstorms are likely.", actionLabel: "Weather and tide tables for this week" }, with: { actionPlace: "end" } }],
+    // `actionContent` is HTML in place of the button or link that `action` draws. `media` is a picture in place of the icon. `dismissible` adds the close button to any `action`.
     render(p, ctx) {
-      const s = ctx.settings("inlineNotice"), mark = p.media ? `<span class="ds-inlineNotice-media" aria-hidden="true">${ctx.render("image", { source: p.media, ratio: "wide", accessibilityLabel: "" })}</span>` : s.accent === "icon" ? `<span ${ctx.look({ class: "ds-tone", text: "bodyStrong" })}>${ctx.icon(p.glyph ?? TONE_GLYPH[p.tone])}</span>` : "";
+      const s = ctx.settings("inlineNotice"), mark = p.media ? `<span class="ds-inlineNotice-media" aria-hidden="true">${ctx.render("image", { source: p.media, ratio: "wide", accessibilityLabel: "" })}</span>` : s.accent === "icon" || (s.accent === "iconUnlessNeutral" && (p.glyph || p.tone !== "neutral")) ? `<span ${ctx.look({ class: "ds-tone", text: p.title || !p.body ? "bodyStrong" : "caption" })}>${ctx.icon(p.glyph ?? TONE_GLYPH[p.tone])}</span>` : "";
       const link = () => optional(ctx, "link", { label: p.actionLabel, placement: "standalone" }, () => `<button type="button" ${ctx.look({ class: "ds-notice-link", text: "label", press: true })}>${esc(p.actionLabel)}</button>`);
-      const text = `<div class="ds-inlineNotice-text">${p.title ? `<span ${ctx.look({ class: "ds-inlineNotice-title", text: "bodyStrong" })}>${esc(p.title)}</span>` : ""}${p.body ? `<span ${ctx.look({ class: "ds-inlineNotice-body", text: "caption" })}>${esc(p.body)}</span>` : ""}${p.action === "link" ? `<span class="ds-inlineNotice-link">${link()}</span>` : p.action === "button" ? `<span class="ds-inlineNotice-button">${actionButton(ctx, p.actionLabel)}</span>` : ""}</div>`;
-      return `<div ${ctx.attrs("inlineNotice", p, { ...(p.emphasis === "solid" ? { fill: p.tone === "neutral" ? "inverse" : "solid", tone: p.tone } : { fill: s.fill, tone: s.fill === "surface" ? "neutral" : p.tone, stroke: s.stroke }), radius: s.radius })} ${urgency(p.tone)}>${mark}${text}${p.action === "dismiss" || p.dismissible ? dismiss(ctx, ctx.settings("iconButton").secondaryFill === "tonal" ? "secondary" : "tertiary") : ""}</div>`;
+      const action = p.actionContent ? `<span class="ds-inlineNotice-button">${p.actionContent}</span>` : p.action === "link" ? `<span class="ds-inlineNotice-link">${link()}</span>` : p.action === "button" ? `<span class="ds-inlineNotice-button">${actionButton(ctx, p.actionLabel)}</span>` : "";
+      const text = `<div class="ds-inlineNotice-text">${p.title ? `<span ${ctx.look({ class: "ds-inlineNotice-title", text: "bodyStrong" })}>${esc(p.title)}</span>` : ""}${p.body ? `<span ${ctx.look({ class: "ds-inlineNotice-body", text: "caption" })}>${esc(p.body)}</span>` : ""}${s.actionPlace === "below" ? action : ""}</div>${s.actionPlace === "end" ? action : ""}`;
+      return `<div ${ctx.attrs("inlineNotice", p, { ...(p.emphasis === "solid" ? { fill: p.tone === "neutral" ? "inverse" : "solid", tone: p.tone } : p.emphasis === "plain" ? {} : { fill: s.fill, tone: s.fill === "surface" ? "neutral" : p.tone, stroke: s.stroke }), radius: s.radius })}${s.announce === "none" ? "" : ` ${urgency(p.tone)}`}>${mark}${text}${p.action === "dismiss" || p.dismissible ? dismiss(ctx, ctx.settings("iconButton").secondaryFill === "tonal" ? "secondary" : "tertiary") : ""}</div>`;
     },
   });
 
@@ -188,6 +195,8 @@
   });
 
   const READING_TIME = 5000;
+  /** The messages that wait for the one that is up to go. */
+  const waiting = [];
   define({
     id: "snackbar",
     // Shown is what a screen draws; entering and leaving are the two ends of its movement.
@@ -196,13 +205,17 @@
       { title: "over a screen", items: [{ label: "shown", props: { framed: true, action: "button" } }] },
       { title: "open it", items: [{ label: "neutral", props: { trigger: true, action: "button" } }, { label: "success", props: { trigger: true, tone: "success", message: "Link copied" } }, { label: "danger", props: { trigger: true, tone: "danger", message: "Could not save", actionLabel: "Retry", action: "button" } }] },
     ],
-    settings: [{ key: "material", with: { fill: "surface" }, props: { action: "button" } }],
-    compare: [{ action: "button" }, { tone: "success", message: "Link copied" }, { tone: "danger", message: "Could not save", action: "button", actionLabel: "Retry" }],
+    settings: [{ key: "material", with: { fill: "surface" }, props: { action: "button" } }, { key: "fill", props: { action: "button" } }, { key: "toneShows", props: { tone: "danger", message: "Could not save", action: "button", actionLabel: "Retry" } }, { key: "width" },
+      { key: "actionOverflow", props: { framed: true, action: "button", message: "The route was saved without its pictures", actionLabel: "Send the pictures again" } }, { key: "detailText", values: ["caption", "bodyTight"], props: { detail: "Harbour to the lighthouse" } },
+      { key: "shadowForm", with: { elevation: "mid" } }, ...["queue", "hold", "tap", "travel"].map((key) => ({ key, props: { trigger: true } }))],
+    compare: [{ action: "button" }, { detail: "Harbour to the lighthouse" }, { tone: "success", message: "Link copied" }, { tone: "danger", message: "Could not save", action: "button", actionLabel: "Retry" }],
     render(p, ctx) {
-      const s = ctx.settings("snackbar");
-      const chip = p.tone === "neutral" ? "" : `<span ${ctx.look({ class: "ds-snackbar-chip", fill: "solid", tone: p.tone, radius: "full" })}>${ctx.icon(p.tone === "success" ? "check" : "close", "small")}</span>`;
-      const action = p.action === "button" ? `<span class="ds-snackbar-action">${ctx.render("button", { emphasis: "tertiary", size: "compact", label: p.actionLabel })}</span>` : "";
-      const bar = `<div ${ctx.attrs("snackbar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("snackbar") })} ${urgency(p.tone)}>${chip}<span class="ds-snackbar-words"><span ${ctx.look({ class: "ds-snackbar-message", text: "body" })}>${esc(p.message)}</span>${action}</span></div>`;
+      // `detail` is a second line. `actionContent` is HTML in place of the Button. The element sends `ds-height`: how far it reaches above the foot of its place, 0 when it is gone.
+      const s = ctx.settings("snackbar"), whole = s.toneShows === "bar" && p.tone !== "neutral";
+      const chip = p.tone === "neutral" || whole ? "" : `<span ${ctx.look({ class: "ds-snackbar-chip", fill: "solid", tone: p.tone, radius: "full" })}>${ctx.icon(p.tone === "success" ? "check" : "close", "small")}</span>`;
+      const action = p.actionContent || p.action === "button" ? `<span class="ds-snackbar-action">${p.actionContent ?? ctx.render("button", { emphasis: "tertiary", size: "compact", label: p.actionLabel })}</span>` : "";
+      const message = `<span ${ctx.look({ class: p.detail ? "" : "ds-snackbar-message", text: s.text })}>${esc(p.message)}</span>`;
+      const bar = `<div ${ctx.attrs("snackbar", p, { ...(whole ? { fill: "solid", tone: p.tone } : { fill: s.fill }), stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: !whole && ctx.glass("snackbar") })}${whole ? " data-whole" : ""}${action ? " data-acts" : ""} data-does="${s.queue} ${s.hold === "none" ? "leaves" : "stays"} ${s.tap === "dismiss" ? "taps" : ""}"${s.announce === "none" ? "" : ` ${urgency(s.announce === "polite" ? "neutral" : p.tone)}`}>${chip}<span class="ds-snackbar-words">${p.detail ? `<span class="ds-snackbar-message">${message}<span ${ctx.look({ class: "ds-snackbar-detail", text: s.detailText })}>${esc(p.detail)}</span></span>` : message}${action}</span></div>`;
       if (p.trigger) return `<div class="ds-snackbar-live">${ctx.render("button", { emphasis: "secondary", label: "Show message" })}<div class="ds-snackbar-float" popover="manual">${bar}</div></div>`;
       return p.framed || p.state !== "shown" ? frame(ctx, `<div class="ds-snackbar-dock">${bar}</div>`, { crop: "bottom" }) : bar;
     },
@@ -211,17 +224,34 @@
       const live = el.closest(".ds-snackbar-live");
       if (!live) return;
       const float = live.querySelector(".ds-snackbar-float");
+      const does = el.dataset.does.split(" "), time = parseFloat(getComputedStyle(el).getPropertyValue("--ds-snackbar-time")) || READING_TIME;
       let timer;
       let before;
+      const tell = (height) => el.dispatchEvent(new CustomEvent("ds-height", { bubbles: true, detail: height }));
       const hide = () => {
         clearTimeout(timer);
+        const at = waiting.indexOf(show);
+        if (at >= 0) waiting.splice(at, 1);
         if (!float.isConnected || !float.matches(":popover-open")) return;
         if (float.contains(document.activeElement)) before?.focus({ preventScroll: true }); // Back to where it was.
         float.hidePopover();
+        tell(0);
+        waiting.shift()?.();
       };
-      const wait = () => { clearTimeout(timer); timer = setTimeout(hide, READING_TIME); };
-      live.querySelector("button").addEventListener("click", (e) => { before = e.currentTarget; document.querySelectorAll(".ds-snackbar-float:popover-open").forEach((x) => x.hidePopover()); float.showPopover(); wait(); });
+      const wait = () => { clearTimeout(timer); timer = setTimeout(hide, time); };
+      const show = () => { if (!float.isConnected) return waiting.shift()?.(); float.showPopover(); tell(float.offsetHeight); wait(); };
+      float.hide = hide;
+      live.querySelector("button").addEventListener("click", (e) => { before = e.currentTarget; 
+        const up = [...document.querySelectorAll(".ds-snackbar-float:popover-open")];
+        if (up.includes(float)) return wait(); // The same one again has its whole time again.
+        if (up.length && does.includes("wait")) { if (!waiting.includes(show)) waiting.push(show); return; }
+        waiting.length = 0;
+        up.forEach((x) => x.hide());
+        show();
+      });
+      if (does.includes("taps")) el.addEventListener("click", (e) => { if (!e.target.closest("button, a")) hide(); });
       el.querySelector(".ds-snackbar-action button")?.addEventListener("click", hide);
+      if (does.includes("leaves")) return;
       for (const type of ["pointerenter", "focusin"]) el.addEventListener(type, () => clearTimeout(timer));
       for (const type of ["pointerleave", "focusout"]) el.addEventListener(type, wait);
     },
@@ -236,11 +266,15 @@
     id: "emptyState",
     wide: true,
     compare: [{}, { kind: "error" }],
-    // Every kind has its own default content. Pass actionLabel: "" for no action.
+    settings: [{ key: "bodyWidth", props: { body: "Trips you save show up in this list, with the newest one at the top and the ones you have finished below it." } }, { key: "actionWidth" }],
+    extra: [{ title: "two actions", items: [{ label: "", props: { secondaryAction: "Import trips" } }] }, { title: "glyph: none", items: [{ label: "", props: { glyph: "none" } }] }],
+    // Every kind has its own default content. Pass actionLabel: "" for no action, and glyph: "none" for no glyph.
+    // `actionContent` and `secondaryActionContent` are HTML in place of the Buttons.
     render(p, ctx) {
       const s = ctx.settings("emptyState"), c = { ...EMPTY[p.kind], ...p }, tone = p.kind === "error" ? "danger" : "neutral";
-      const glyph = s.iconContainer === "none" ? ctx.icon(c.glyph, "large") : `<span ${ctx.look({ class: "ds-emptyState-box", fill: s.iconContainer, tone, radius: ctx.settings("surface").radius })}>${ctx.icon(c.glyph, "large")}</span>`;
-      return `<div ${ctx.attrs("emptyState", p)}><span class="ds-emptyState-glyph">${glyph}</span><span ${ctx.look({ text: s.titleText })}>${esc(c.title)}</span><span ${ctx.look({ class: "ds-emptyState-body", text: "body" })}>${esc(c.body)}</span>${c.actionLabel ? `<span class="ds-emptyState-action">${ctx.render("button", { label: c.actionLabel, emphasis: c.emphasis })}</span>` : ""}</div>`;
+      const glyph = c.glyph === "none" ? "" : s.iconContainer === "none" ? ctx.icon(c.glyph, "large") : `<span ${ctx.look({ class: "ds-emptyState-box", fill: s.iconContainer, tone, radius: ctx.settings("surface").radius })}>${ctx.icon(c.glyph, "large")}</span>`;
+      const first = p.actionContent ?? (c.actionLabel ? ctx.render("button", { label: c.actionLabel, emphasis: c.emphasis, width: s.actionWidth }) : ""), second = p.secondaryActionContent ?? (p.secondaryAction ? ctx.render("button", { label: p.secondaryAction, emphasis: "secondary", width: s.actionWidth }) : "");
+      return `<div ${ctx.attrs("emptyState", p)}>${c.glyph === "none" ? "" : `<span class="ds-emptyState-glyph">${glyph}</span>`}<span ${ctx.look({ text: s.titleText })}>${esc(c.title)}</span><span ${ctx.look({ class: "ds-emptyState-body", text: s.bodyText })}>${esc(c.body)}</span>${first ? `<span class="ds-emptyState-action">${first}</span>` : ""}${second ? `<span class="ds-emptyState-action">${second}</span>` : ""}</div>`;
     },
   });
 
@@ -252,7 +286,7 @@
       const s = ctx.settings("statusLabel"), pill = s.marker === "pill";
       const look = { text: s.text, ...(pill ? { fill: "tonal", tone: p.tone === "working" ? "accent" : p.tone, radius: "full" } : {}) };
       const dot = s.marker === "dot" || (pill && p.tone === "working") ? "<i></i>" : "";
-      return `<span ${ctx.attrs("statusLabel", p, look)}>${dot}<span>${esc(p.label ?? STATUS_LABEL[p.tone])}</span></span>`;
+      return `<span ${ctx.attrs("statusLabel", p, look)}>${dot}<span${cutTo(p.maxLines)}>${esc(p.label ?? STATUS_LABEL[p.tone])}</span></span>`;
     },
   });
 

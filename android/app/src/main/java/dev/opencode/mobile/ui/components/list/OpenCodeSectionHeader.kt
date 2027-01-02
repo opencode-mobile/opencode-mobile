@@ -1,41 +1,21 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import dev.opencode.designsystem.components.lists.DSSectionHeader
+import dev.opencode.designsystem.components.lists.DSSectionHeaderAction
+import dev.opencode.designsystem.components.lists.DSSectionHeaderEmphasis
+import dev.opencode.designsystem.components.lists.DSSectionHeaderInset
 import dev.opencode.mobile.R
-import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
-import dev.opencode.mobile.theme.openCodeColor
-
-private val SectionHeaderInsetStandard = 16.dp
-private val SectionHeaderTopPadding = 16.dp
-private val SectionHeaderBottomPadding = 4.dp
-private val SectionHeaderTrailingSpacing = 8.dp
-private val SectionHeaderLabelTracking = 0.5.sp
+import java.util.Locale
 
 /** How the title text is treated. */
 enum class OpenCodeSectionHeaderVariant {
@@ -80,7 +60,7 @@ enum class OpenCodeSectionHeaderInset {
  * A [value] follows the title as `TITLE · value`, the value in the interactive color and kept as
  * written. With [onClick], title and value are one button (a header that opens a picker for the
  * value). [valueDescription] is what assistive technology reads for the value, after the title
- * ("Recent, Recent window: 24 hours"); it defaults to [value].
+ * ("Recent, Recent window: 24 hours"); it defaults to [value]. The Design System library draws it.
  */
 @Composable
 fun OpenCodeSectionHeader(
@@ -93,133 +73,59 @@ fun OpenCodeSectionHeader(
     valueDescription: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val horizontalInset =
-        when (inset) {
-            OpenCodeSectionHeaderInset.Standard -> SectionHeaderInsetStandard
-            OpenCodeSectionHeaderInset.Flush -> 0.dp
-        }
-    val countDescription =
-        (trailing as? OpenCodeSectionHeaderTrailing.Count)?.let {
-            "$title, ${pluralStringResource(R.plurals.component_section_header_item_count, it.value, it.value)}"
-        }
-    val semanticsModifier =
+    val count = trailing as? OpenCodeSectionHeaderTrailing.Count
+    val action = trailing as? OpenCodeSectionHeaderTrailing.Action
+    val detail = count?.value?.toString() ?: (trailing as? OpenCodeSectionHeaderTrailing.Detail)?.text
+    // Assistive technology reads this in place of the title, the value and the detail.
+    val description =
         when {
+            count != null && onClick == null ->
+                "$title, ${pluralStringResource(R.plurals.component_section_header_item_count, count.value, count.value)}"
+            value != null -> "$title, ${valueDescription ?: value}"
             // A clickable title keeps its own button semantics; the count reads on its own.
-            trailing is OpenCodeSectionHeaderTrailing.Count && onClick == null ->
-                Modifier.clearAndSetSemantics {
-                    contentDescription = countDescription.orEmpty()
-                }
-            else -> Modifier
+            else -> null
         }
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .then(semanticsModifier)
-                .padding(
-                    start = horizontalInset,
-                    end = horizontalInset,
-                    top = SectionHeaderTopPadding,
-                    bottom = SectionHeaderBottomPadding,
-                ),
-        horizontalArrangement = Arrangement.spacedBy(SectionHeaderTrailingSpacing),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SectionHeaderTitle(
-            title = title,
-            variant = variant,
-            value = value,
-            valueDescription = valueDescription,
-            onClick = onClick,
-            modifier = Modifier.weight(1f),
-        )
-        when (trailing) {
-            is OpenCodeSectionHeaderTrailing.Count ->
-                Text(
-                    text = trailing.value.toString(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = openCodeColor("text-weak"),
-                )
-            is OpenCodeSectionHeaderTrailing.Detail ->
-                Text(
-                    text = trailing.text,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = openCodeColor("text-weak"),
-                    maxLines = 1,
-                )
-            is OpenCodeSectionHeaderTrailing.Action ->
-                Text(
-                    text = trailing.label,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = openCodeColor("interactive"),
-                    modifier =
-                        Modifier
-                            .openCodeFocusRing(OpenCodeSmallShape)
-                            .clickable(role = Role.Button, onClick = trailing.onClick),
-                )
-            null -> Unit
+    val plain = variant == OpenCodeSectionHeaderVariant.Plain
+    OpenCodeLibraryPress {
+        SameCapitalsEverywhere(applies = !plain) {
+            DSSectionHeader(
+                title = title,
+                modifier = modifier,
+                action = if (action == null) DSSectionHeaderAction.none else DSSectionHeaderAction.link,
+                actionContent = action?.label,
+                onAction = { action?.onClick?.invoke() },
+                emphasis = if (plain) DSSectionHeaderEmphasis.quiet else DSSectionHeaderEmphasis.default,
+                inset = if (inset == OpenCodeSectionHeaderInset.Flush) DSSectionHeaderInset.none else DSSectionHeaderInset.page,
+                value = value,
+                pressable = onClick != null,
+                onPress = { onClick?.invoke() },
+                detail = detail,
+                maxLines = 1,
+                accessibilityLabel = description,
+                titleIsHeading = false,
+                detailIsHeard = count == null || onClick != null,
+            )
         }
     }
 }
 
-/** The title, its optional ` · value`, and the one button they form with an [onClick]. */
+/**
+ * The library writes capitals by the rules of the phone's language, which takes the accents off Greek ones and puts a dot on a
+ * Turkish I. The app's headers have the same capitals in every language.
+ */
 @Composable
-private fun SectionHeaderTitle(
-    title: String,
-    variant: OpenCodeSectionHeaderVariant,
-    value: String?,
-    valueDescription: String?,
-    onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
+private fun SameCapitalsEverywhere(
+    applies: Boolean,
+    content: @Composable () -> Unit,
 ) {
-    val titleColor = openCodeColor("text-base")
-    val valueColor = openCodeColor("interactive")
-    val shownTitle =
-        when (variant) {
-            OpenCodeSectionHeaderVariant.Label -> title.uppercase()
-            OpenCodeSectionHeaderVariant.Plain -> title
-        }
-    val text =
-        buildAnnotatedString {
-            append(shownTitle)
-            if (value != null) {
-                append(SECTION_HEADER_VALUE_SEPARATOR)
-                withStyle(SpanStyle(color = valueColor)) { append(value) }
-            }
-        }
-    val description = value?.let { "$title, ${valueDescription ?: it}" }
-    val interaction =
-        if (onClick != null) {
-            Modifier
-                .openCodeFocusRing(OpenCodeSmallShape)
-                .clickable(role = Role.Button, onClick = onClick)
-        } else {
-            Modifier
-        }
-    Box(modifier = modifier, contentAlignment = Alignment.CenterStart) {
-        Text(
-            text = text,
-            style =
-                when (variant) {
-                    OpenCodeSectionHeaderVariant.Label -> MaterialTheme.typography.labelSmall
-                    OpenCodeSectionHeaderVariant.Plain -> MaterialTheme.typography.bodySmall
-                },
-            fontWeight = if (variant == OpenCodeSectionHeaderVariant.Label) FontWeight.SemiBold else null,
-            letterSpacing =
-                if (variant == OpenCodeSectionHeaderVariant.Label) SectionHeaderLabelTracking else TextUnit.Unspecified,
-            color = titleColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier =
-                interaction.then(
-                    if (description != null) Modifier.semantics { contentDescription = description } else Modifier,
-                ),
-        )
+    if (!applies) {
+        content()
+        return
     }
+    val here = LocalConfiguration.current
+    val neutral = remember(here) { Configuration(here).apply { setLocale(Locale.ROOT) } }
+    CompositionLocalProvider(LocalConfiguration provides neutral, content = content)
 }
-
-private const val SECTION_HEADER_VALUE_SEPARATOR = " · "
 
 @Preview(showBackground = true)
 @Composable

@@ -13,6 +13,17 @@ struct RoleTests {
 
     private func isRed(_ view: some View, _ theme: DSTheme) throws -> Bool { try !red(picture(view, width: 300, theme: theme)).isNull }
 
+    /// Not `primary`, which is a colour of its own in some themes.
+    @Test func aProgressBarCanFillWithTheTextColour() throws {
+        func isMarked(_ color: String, tone: DSProgressBar.Tone = .accent) throws -> Bool {
+            let theme = try theme("text", components: ["progressBar": ["color": color]])
+            return try isRed(DSProgressBar(value: 0.5, tone: tone, accessibilityLabel: ""), theme)
+        }
+        #expect(try isMarked("text"))
+        #expect(try !isMarked("primary"))
+        #expect(try !isMarked("text", tone: .danger), "another tone keeps its own colour")
+    }
+
     @Test func aRoleTheThemeLeavesOutIsTheOneItComesFrom() throws {
         let colors = try DSTheme(style: testStyle([:])).colors
         #expect(colors.textStrong == colors.text && colors.textFaint == colors.textMuted && colors.link == colors.accentText)

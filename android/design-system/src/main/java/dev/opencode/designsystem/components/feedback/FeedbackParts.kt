@@ -110,11 +110,18 @@ internal fun MessageButton(
 
 /** Runs from 0 to 1 over five times `motion.slow`, for ever. */
 @Composable
-internal fun rememberSlowTurn(easing: Easing): State<Float> =
+internal fun rememberSlowTurn(easing: Easing): State<Float> = rememberTurn(DSTheme.motion.slow * SLOW_STEPS, easing)
+
+/** Runs from 0 to 1 in [millis], for ever. */
+@Composable
+internal fun rememberTurn(
+    millis: Int,
+    easing: Easing,
+): State<Float> =
     rememberInfiniteTransition(label = "slow turn").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(DSTheme.motion.slow * SLOW_STEPS, easing = easing)),
+        animationSpec = infiniteRepeatable(tween(millis, easing = easing)),
         label = "slow turn",
     )
 

@@ -165,7 +165,7 @@ struct GlassTests {
     @Test func aRedGlyphOnGlassHasItsWordBesideIt() throws {
         // Its painted red, as of an outline, is too pale to count here.
         let theme = DSTheme(style: DSLibrary.shared.defaultStyle, dark: true).overriding("button", ["dangerFill": "outline"]).overriding("floatingDock", ["material": "solid"]).overriding("topBar", ["actionFill": "tonal", "actionMaterial": "glass"])
-        let reds = theme.with(colors: theme.colors.replacing([.dangerText: .red]), wash: nil)
+        let reds = theme.with(colors: theme.colors.replacing([.dangerText: .red]), wash: nil).overriding("iconButton", ["dangerFill": "ghost"])
         func isRed(_ view: some View, on theme: DSTheme) throws -> Bool { try !red(picture(view.environment(\.dsDrawsGlass, true), width: 300, theme: theme)).isNull }
         let action = DSBarAction(.trash, label: "Delete", emphasis: .danger) {}
         struct MenuRow: View {
@@ -219,11 +219,11 @@ struct GlassTests {
     }
 
     @Test func redWordsHaveARedOfTheirOwn() throws {
-        let opencode = DSTheme(style: DSLibrary.shared.defaultStyle, dark: true)
-        #expect(opencode.colors.dangerText != opencode.colors.danger)
-        #expect(opencode.text(.danger) == opencode.colors.dangerText && opencode.onSoft(.danger) == opencode.colors.dangerText)
-        #expect(opencode.solid(.danger) == opencode.colors.danger && opencode.marker(.danger) == opencode.colors.danger)
-        #expect(opencode.fill(.outline, tone: .danger).border == opencode.colors.danger)
+        let two = try DSTheme(style: testStyle([:], colors: ["danger": "#CB321C", "dangerText": "#A02010"]))
+        #expect(two.colors.dangerText != two.colors.danger)
+        #expect(two.text(.danger) == two.colors.dangerText && two.onSoft(.danger) == two.colors.dangerText)
+        #expect(two.solid(.danger) == two.colors.danger && two.marker(.danger) == two.colors.danger)
+        #expect(two.fill(.outline, tone: .danger).border == two.colors.danger)
         // A theme that names none has one red.
         #expect(theme.colors.dangerText == theme.colors.danger)
     }

@@ -4,7 +4,7 @@ import SwiftUI
 /// size, or a bar would have room for nothing but its icons.
 @propertyWrapper
 struct DSIconScale: DynamicProperty {
-    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @DSScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     @Environment(\.dsHoldsIconSize) private var isHeld
 
@@ -20,6 +20,11 @@ extension EnvironmentValues {
     @Entry var dsHoldsIconSize = false
     /// How much icons grow where the room is for something else, in place of what the text size says.
     @Entry var dsIconGrowth: CGFloat?
+}
+
+public extension View {
+    /// Icons inside, and the boxes that hold one, stay at their usual size while the text beside them grows.
+    func dsKeepsIconSize(_ keeps: Bool = true) -> some View { environment(\.dsHoldsIconSize, keeps) }
 }
 
 extension View {

@@ -137,6 +137,24 @@ enum NavigationPages {
             ExtraItem("with a back button", isWide: true) { bar("Weekend trip", subtitle: "Three stops", leading: .back) },
             ExtraItem("a long title", isWide: true) { bar("A very long title that cannot fit on one line of a phone", leading: .close) }
         ),
+        ExtraBlock(
+            "titleAction",
+            ExtraItem("titleOpen turns the mark: tap it", isWide: true) { TitleMenuBar() },
+            ExtraItem("a long title", isWide: true) {
+                DSTopBar("A very long title that cannot fit on one line of a phone", titleAction: {}, leading: .back, leadingLabel: "Back", actions: [DSBarAction(.more, label: "More") {}])
+            }
+        ),
+        ExtraBlock(
+            "titleContent",
+            ExtraItem("a picture beside a name", isWide: true) {
+                DSTopBar(leading: .back, leadingLabel: "Back", actions: [DSBarAction(.more, label: "More") {}], titleContent: {
+                    HStack(spacing: 8) {
+                        DSAvatar("WT", size: .small, accessibilityLabel: "")
+                        DSText("Weekend trip", role: .label)
+                    }
+                })
+            }
+        ),
         ExtraBlock("one action with a look", ExtraItem("among tonal ones", isWide: true) {
             DSTopBar("Harbour walk", leading: .back, leadingLabel: "Back", actions: [
                 DSBarAction(.search, label: "Search") {}, DSBarAction(.share, label: "Share") {}, DSBarAction(.plus, label: "Add", emphasis: .secondary, look: .strong) {},
@@ -233,6 +251,8 @@ enum NavigationPages {
         ExtraBlock("topBar", setting: "topGap", ["none", "sm", "lg"], isWide: true) { bar("Weekend trip", leading: .back) },
         ExtraBlock("topBar", setting: "textGap", ["none", "xxs", "xs"], isWide: true) { bar("Harbour walk", subtitle: "Playing next") },
         ExtraBlock("topBar", setting: "subtitleColor", ["textMuted", "text"], isWide: true) { bar("Harbour walk", subtitle: "Playing next") },
+        ExtraBlock("topBar", setting: "titleTarget", ["words", "row"], isWide: true) { TitleMenuBar() },
+        ExtraBlock("topBar", setting: "titlePress", ["auto", "system"], isWide: true) { TitleMenuBar() },
         ExtraBlock("topBar", setting: "belowFoot", ["none", "sm", "lg"], isWide: true) {
             DSTopBar("Places", leading: .back, leadingLabel: "Back", below: { DSEdgeToEdge(kind: .scroll) { FilterTabs() } })
         },
@@ -261,6 +281,17 @@ enum NavigationPages {
             title, subtitle: subtitle, status: status, size: size, leading: leading, leadingLabel: leading.rawValue.capitalized,
             isScrolled: isScrolled,
             actions: [DSBarAction(.search, label: "Search") {}, DSBarAction(.more, label: "More") {}]
+        )
+    }
+}
+
+private struct TitleMenuBar: View {
+    @State private var isOpen = false
+
+    var body: some View {
+        DSTopBar(
+            "Weekend trip", subtitle: "Three stops", titleAction: { isOpen.toggle() }, titleOpen: isOpen, titleOpenValue: "Expanded", titleClosedValue: "Collapsed",
+            leading: .back, leadingLabel: "Back", actions: [DSBarAction(.more, label: "More") {}]
         )
     }
 }

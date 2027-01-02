@@ -43,9 +43,10 @@ export function webCoverage(edit = () => {}) {
     });
   };
   const watch = (ctx) => {
-    const { settings: own, withSettings, inMode, glass, on } = ctx;
+    const { settings: own, withSettings, inMode, glass, on, corner } = ctx;
     ctx.settings = (id) => watched(id, own(id), settings, new Map());
     ctx.glass = (id, how = {}) => { note(settings, id, how.key ?? "material"); return glass(id, how); };
+    ctx.corner = (id) => { note(settings, id, "radius"); return corner(id); };
     ctx.on = (yes) => (yes ? watch(on(yes)) : ctx);
     ctx.withSettings = (...a) => watch(withSettings(...a));
     ctx.inMode = (...a) => watch(inMode(...a));
@@ -73,6 +74,8 @@ export function webCoverage(edit = () => {}) {
     const looks = combinations.flatMap((p) => (c.states.length ? c.states : [undefined]).map((state) => (state ? { ...p, state } : p)));
     const specimens = new Map(contexts.map((ctx) => [ctx, [...(def.compare ?? []), ...[...(def.extra ?? []), ...settingRows(id)].flatMap((r) => r.items).map((i) => i.make?.(ctx) ?? i.props ?? {})]]));
     const drawn = contexts.flatMap((ctx) => [...looks, ...specimens.get(ctx)].map((p) => ctx.render(id, p))).join("");
+    // The gallery's row of a setting, drawn with what it sets, for a setting that is only read beside another.
+    for (const { props = {}, make, settings: set } of settingRows(id).flatMap((r) => r.items)) contexts[0].withSettings(id, set).render(id, make?.(contexts[0]) ?? props);
     /** What an option draws, leaving out where its name is only repeated. A specimen may only fit its own option, such as an icon alone without a label. */
     const look = (key, value, from) => contexts.map((ctx) => from(ctx).map((p) => { try { return ctx.render(id, { ...p, [key]: value }); } catch { return ""; } }).join("").replace(new RegExp(` ([\\w-]+)="${value}"`, "g"), (all, name) => (name !== `data-${kebab(key)}` && sheets.includes(`[${name}="${value}"]`) ? all : "")).replace(/ds-[\w-]*-\d+/g, "")).join("");
     const alike = (key, options, from) => [...Map.groupBy(options, (value) => look(key, value, from)).values()].filter((same) => same.length > 1);
@@ -85,7 +88,8 @@ export function webCoverage(edit = () => {}) {
     }
     // A prop that is copied along counts once the drawing names it, such as `c.title` or `slot("title")`.
     for (const key of c.content) if (!props.get(id)?.has(key) && !(copies.get(id)?.has(key) && new RegExp(`[."]${key}\\b`).test(source.get(id)))) missing.content.push(`${id}.${key}`);
-    for (const key of Object.keys(c.style)) if (!settings.get(id)?.has(key) && !ruled(`[data-set-${kebab(key)}=`) && !(sheets + drawn).includes(`var(--ds-${id}-${key})`)) missing.settings.push(`${id}.${key}`);
+    // A setting with `alike` says why the web has nothing to change; check.mjs fails when it has after all.
+    for (const key of Object.keys(c.style)) if (!def.settings?.some((s) => s.key === key && s.alike) && !settings.get(id)?.has(key) && !ruled(`[data-set-${kebab(key)}=`) && !(sheets + drawn).includes(`var(--ds-${id}-${key})`)) missing.settings.push(`${id}.${key}`);
     // Options the drawing asks about, or has a rule for.
     for (const [key, options] of Object.entries(c.variants)) {
       const asked = [...source.get(id).matchAll(new RegExp(`\\b(?:p|dataset)\\.${key}\\s*[!=]==\\s*"(\\w+)"`, "g"))].map((m) => m[1]);

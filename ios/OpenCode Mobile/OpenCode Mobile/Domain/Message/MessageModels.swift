@@ -244,7 +244,7 @@ nonisolated struct SessionFailure: Equatable, Sendable {
     func action() -> FailureAction? {
         let kind = type?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
         if kind == "provider.no-route" { return .pickModel }
-        if kind == "provider.free-limit" || kind == "provider.model-budget-limit" { return .pickModel }
+        if isUsageLimit { return .pickModel }
         if kind == "provider.content-filter" { return nil }
         if isContextOverflow() { return .compact }
         if kind == "unknown" || kind == "provider.unknown" { return .copy }
@@ -273,12 +273,28 @@ nonisolated struct SessionFailure: Equatable, Sendable {
         type?.caseInsensitiveCompare("permission.rejected") == .orderedSame
     }
 
+    private static let usageLimitTypes: Set<String> = [
+        "provider.free-limit", "provider.model-budget-limit", "provider.chatgpt-limit",
+    ]
+
+    /// A model's usage allowance ran out, so another model can carry on. Rate limits and quotas
+    /// the server retries by itself are `coversLiveRetry()` instead.
+    var isUsageLimit: Bool {
+        Self.usageLimitTypes.contains(type?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? "")
+    }
+
+    /// The status the caption leads with. A 2xx is left out: the failure arrived inside a stream
+    /// that had already answered, so the status says nothing about it.
+    var shownStatus: Int? {
+        status.flatMap { (200...299).contains($0) ? nil : $0 }
+    }
+
     /// Caption under the reply. The provider body stays behind the existing detail sheet.
     func line() -> String {
         let shown = message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? "Session work failed"
             : message
-        if let status { return "HTTP \(status) · \(shown)" }
+        if let status = shownStatus { return "HTTP \(status) · \(shown)" }
         return shown
     }
 

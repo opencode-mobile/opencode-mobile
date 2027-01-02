@@ -80,6 +80,7 @@ import dev.opencode.mobile.ui.componentgallery.components.ActionBarGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ActionPillGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ActionTileGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ActivityCardGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.ActivityLineGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.AssistantMessageGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.AttachmentGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.BackgroundWorkPillGalleryScreen
@@ -211,6 +212,7 @@ import dev.opencode.mobile.ui.settings.SettingsDetail
 import dev.opencode.mobile.ui.settings.SettingsScreen
 import dev.opencode.mobile.ui.settings.SettingsViewModel
 import dev.opencode.mobile.ui.settings.StorageScreen
+import dev.opencode.mobile.ui.settings.SupportUsScreen
 import dev.opencode.mobile.ui.settings.SyntaxHighlightPickerScreen
 import dev.opencode.mobile.ui.settings.ThemePickerScreen
 import dev.opencode.mobile.ui.settings.aboutVersionLabel
@@ -572,8 +574,16 @@ fun MainNavigation(appCovered: Boolean = false) {
                         onNavigateBack = onNavigateBack,
                         detailControl = detailControl,
                         versionLabel = aboutVersionLabel(appVersion.version, appVersion.build),
+                        onSupportUsClick = { openDetail(SettingsDetail.SupportUs) },
                         onDeveloperToolsClick = { openDetail(SettingsDetail.DeveloperTools) },
                     )
+                }
+                SettingsDetail.SupportUs -> {
+                    ProductRouteScreenViewEffect(
+                        screenId = ProductAnalytics.Screen.SETTINGS_SUPPORT_US,
+                        presentation = detailPresentation,
+                    )
+                    SupportUsScreen(onNavigateBack = onNavigateBack, detailControl = detailControl)
                 }
                 // Each tool opens as a full-screen route, also on wide windows.
                 SettingsDetail.DeveloperTools ->
@@ -741,6 +751,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                     onHomeIdleChange = { homeContentIdle = it },
                                                     recentsPromoReady = homeIdle && whatsNewState.launchDecided,
                                                     whatsNewOfferedThisLaunch = whatsNewState.offeredThisLaunch,
+                                                    onSupportUsClick = { backStack.addRouteUnlessTop(SupportUsHome) },
                                                     viewModel = hiltViewModel(homeViewModelStoreOwner),
                                                 )
                                             }
@@ -1101,6 +1112,13 @@ fun MainNavigation(appCovered: Boolean = false) {
                                             }
                                         }
                                     }
+                                    entry<SupportUsHome> {
+                                        RouteSurface {
+                                            settingsDetailContent(SettingsDetail.SupportUs, null, openStackedSettingsDetail) {
+                                                backStack.popRouteUnlessRoot()
+                                            }
+                                        }
+                                    }
                                     entry<DiagnosticLogsHome> {
                                         RouteSurface {
                                             settingsDetailContent(SettingsDetail.DiagnosticLogs, null, openStackedSettingsDetail) {
@@ -1161,6 +1179,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                         ComponentGalleryEntryId.ShellRow -> ShellRowGalleryScreen()
                                                         ComponentGalleryEntryId.StepRail -> StepRailGalleryScreen()
                                                         ComponentGalleryEntryId.ActivityCard -> ActivityCardGalleryScreen()
+                                                        ComponentGalleryEntryId.ActivityLine -> ActivityLineGalleryScreen()
                                                         ComponentGalleryEntryId.WorkingIndicator ->
                                                             WorkingIndicatorGalleryScreen()
                                                         ComponentGalleryEntryId.ReasoningRow -> ReasoningRowGalleryScreen()
@@ -1413,6 +1432,7 @@ private val SettingsDetail.route: NavKey
             SettingsDetail.PrivacySecurity -> PrivacySecurityHome
             SettingsDetail.Storage -> StorageHome
             SettingsDetail.About -> AboutHome
+            SettingsDetail.SupportUs -> SupportUsHome
         }
 
 /**

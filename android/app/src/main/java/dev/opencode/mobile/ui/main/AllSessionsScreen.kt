@@ -44,6 +44,7 @@ import dev.opencode.mobile.ui.components.OpenCodeTextInput
 import dev.opencode.mobile.ui.components.OpenCodeTextInputKind
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
+import dev.opencode.mobile.ui.components.OpenCodeTopFade
 import dev.opencode.mobile.ui.components.SessionListFilterTab
 import dev.opencode.mobile.ui.components.SessionListGrouping
 import dev.opencode.mobile.ui.components.resolvedBadge
@@ -270,12 +271,17 @@ private fun AllSessionsLoadedContent(
     val chips = SessionListHomeChrome.filterTabs(chromeProjects, text, worktreesEnabled).filterNot { it.isWorktree }
     val searching = state.search.open && state.search.content != SessionSearchContent.Hint
     val searchScope = state.search.scope
-    val scopeTitle = searchScope.title.resolve()
+    val archive = state.search.archive?.takeIf { state.search.open && state.search.query.isNotBlank() }
     Column(modifier = modifier) {
         OpenCodeTextInput(
             value = state.search.query,
             onValueChange = callbacks.onQueryChange,
-            hint = stringResource(R.string.session_search_placeholder, scopeTitle),
+            hint =
+                if (searchScope.isAll) {
+                    stringResource(R.string.session_search_title)
+                } else {
+                    stringResource(R.string.session_search_placeholder, searchScope.title.resolve())
+                },
             kind = OpenCodeTextInputKind.Search,
             busy = state.search.busy,
             // Esc clears the query; Back leaves the screen.
@@ -290,13 +296,18 @@ private fun AllSessionsLoadedContent(
         if (AllSessionsFilter.showsChips(loaded.projects.size) && chips.size > 1) {
             OpenCodeChipRows(
                 selectedIndex = chips.indexOfFirst { it.id == chipId }.takeIf { it >= 0 },
-                modifier = Modifier.fillMaxWidth().padding(top = 2.dp).testTag(HomeAllSessionsTags.CHIPS),
+                rows = 1,
+                // Include archived brings its own gap when it follows.
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp, bottom = if (archive == null) 8.dp else 0.dp)
+                        .testTag(HomeAllSessionsTags.CHIPS),
             ) {
                 chips.forEach { chip -> AllSessionsChip(chip = chip, selected = chip.id == chipId, onClick = { selectChip(chip.id) }) }
             }
         }
-        val archive = state.search.archive
-        if (archive != null && state.search.open && state.search.query.isNotBlank()) {
+        if (archive != null) {
             // One chip row, laid out like the project chips (bounds as drawn), as far below them
             // as they sit below the field.
             OpenCodeChipRows(
@@ -307,52 +318,54 @@ private fun AllSessionsLoadedContent(
                 AllSessionsIncludeArchivedChip(archive = archive, onClick = callbacks.onToggleIncludeArchived)
             }
         }
-        if (searching) {
-            SessionSearchContentPane(
-                state = state.search,
-                callbacks =
-                    SessionSearchCallbacks(
-                        onSearchAllProjects = { selectChip(SessionListFilterTab.ALL_ID) },
-                        onIncludeArchived = callbacks.onIncludeArchived,
-                    ),
-                onOpenSession = { session ->
-                    openSession(SessionOpenTarget(sessionId = session.id, title = session.title, worktree = session.directory))
-                },
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .imePadding()
-                        .navigationBarsPadding(),
-            )
-        } else {
-            HomeProjectsContent(
-                grouping = SessionListGrouping.AllSessions,
-                sections = loaded.sections,
-                sessions = sessions,
-                chromeProjects = chromeProjects,
-                onRetryProjectLoad = callbacks.onRetryProjectLoad,
-                projectSessionCreateError = null,
-                isRefreshing = state.isRefreshing,
-                onRefresh = callbacks.onRefresh,
-                // No dock here: nothing adds a project, starts a session, or edits projects.
-                onBrowseProjectsClick = {},
-                onSessionClick = openSession,
-                onNewSessionAction = {},
-                onRemoveProject = {},
-                onReorderProjects = {},
-                removalSnackbar = state.snackbar,
-                onSessionLongPress = callbacks.sessionActions.onSessionLongPress,
-                projects = loaded.projects,
-                selectedFilterId = chipId,
-                onSelectedFilterIdChange = { id -> pickedChipId = AllSessionsFilter.initial(id, loaded.projects) },
-                loadingMoreScopeId = state.loadingMoreScopeId,
-                onLoadMoreSessions = callbacks.onLoadMoreSessions,
-                onShowBranches = callbacks.onShowBranches,
-                canLoadMoreSessions = callbacks.canLoadMoreSessions,
-                worktreesEnabled = worktreesEnabled,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (searching) {
+                SessionSearchContentPane(
+                    state = state.search,
+                    callbacks =
+                        SessionSearchCallbacks(
+                            onSearchAllProjects = { selectChip(SessionListFilterTab.ALL_ID) },
+                            onIncludeArchived = callbacks.onIncludeArchived,
+                        ),
+                    onOpenSession = { session ->
+                        openSession(SessionOpenTarget(sessionId = session.id, title = session.title, worktree = session.directory))
+                    },
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .imePadding()
+                            .navigationBarsPadding(),
+                )
+            } else {
+                HomeProjectsContent(
+                    grouping = SessionListGrouping.AllSessions,
+                    sections = loaded.sections,
+                    sessions = sessions,
+                    chromeProjects = chromeProjects,
+                    onRetryProjectLoad = callbacks.onRetryProjectLoad,
+                    projectSessionCreateError = null,
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = callbacks.onRefresh,
+                    // No dock here: nothing adds a project, starts a session, or edits projects.
+                    onBrowseProjectsClick = {},
+                    onSessionClick = openSession,
+                    onNewSessionAction = {},
+                    onRemoveProject = {},
+                    onReorderProjects = {},
+                    removalSnackbar = state.snackbar,
+                    onSessionLongPress = callbacks.sessionActions.onSessionLongPress,
+                    projects = loaded.projects,
+                    selectedFilterId = chipId,
+                    onSelectedFilterIdChange = { id -> pickedChipId = AllSessionsFilter.initial(id, loaded.projects) },
+                    loadingMoreScopeId = state.loadingMoreScopeId,
+                    onLoadMoreSessions = callbacks.onLoadMoreSessions,
+                    onShowBranches = callbacks.onShowBranches,
+                    canLoadMoreSessions = callbacks.canLoadMoreSessions,
+                    worktreesEnabled = worktreesEnabled,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            OpenCodeTopFade(modifier = Modifier.align(Alignment.TopCenter))
         }
     }
 }

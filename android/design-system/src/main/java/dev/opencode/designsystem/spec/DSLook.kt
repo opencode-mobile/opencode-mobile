@@ -115,6 +115,16 @@ value class DSListItemLook private constructor(
     }
 }
 
+/** A look of `DSSwipeActions`. */
+@JvmInline
+value class DSSwipeActionsLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        fun own(name: String) = DSSwipeActionsLook(name)
+    }
+}
+
 /** A look of `DSListGroup`. */
 @JvmInline
 value class DSListGroupLook private constructor(
@@ -305,5 +315,59 @@ value class DSCardLook private constructor(
         val tight = DSCardLook("tight")
 
         fun own(name: String) = DSCardLook(name)
+    }
+}
+
+/** A look of `DSLink`. */
+@JvmInline
+value class DSLinkLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        val strong = DSLinkLook("strong")
+
+        fun own(name: String) = DSLinkLook(name)
+    }
+}
+
+/** A look of `DSSpinner`. No name is common to all styles. */
+@JvmInline
+value class DSSpinnerLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        fun own(name: String) = DSSpinnerLook(name)
+    }
+}
+
+/** A look of `DSFloatingActionButton`. */
+@JvmInline
+value class DSFloatingActionButtonLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        val quiet = DSFloatingActionButtonLook("quiet")
+
+        fun own(name: String) = DSFloatingActionButtonLook(name)
+    }
+}
+
+/** A look of `DSSelectableCard`. No name is common to all styles. */
+@JvmInline
+value class DSSelectableCardLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        fun own(name: String) = DSSelectableCardLook(name)
+    }
+}
+
+/** A look of `DSCodeSnippet`. No name is common to all styles. */
+@JvmInline
+value class DSCodeSnippetLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        fun own(name: String) = DSCodeSnippetLook(name)
     }
 }

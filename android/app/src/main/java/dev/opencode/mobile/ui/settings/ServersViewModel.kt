@@ -3,7 +3,6 @@ package dev.opencode.mobile.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.connection.ConnectionProfile
 import dev.opencode.mobile.domain.connection.ConnectionSessionCoordinator
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
@@ -12,7 +11,6 @@ import dev.opencode.mobile.domain.serverhealth.ServerHealthClock
 import dev.opencode.mobile.domain.serverhealth.ServerHealthLiveStatus
 import dev.opencode.mobile.domain.serverhealth.ServerHealthMonitor
 import dev.opencode.mobile.domain.serverhealth.ServerHealthStore
-import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.ui.serverhealth.ServerHealthQuickView
 import dev.opencode.mobile.ui.serverhealth.ServerHealthQuickViewData
 import kotlinx.coroutines.CancellationException
@@ -40,11 +38,7 @@ data class ServersUiState(
     val activeId: String? = null,
     /** Health of the active profile; null until it has been read. */
     val healthQuickView: ServerHealthQuickView? = null,
-) {
-    /** Top bar subtitle, such as "2 Connection Profiles". */
-    val profileCountLabel: UiText
-        get() = UiText.plural(R.plurals.servers_profile_count, profiles.size)
-}
+)
 
 @HiltViewModel
 class ServersViewModel

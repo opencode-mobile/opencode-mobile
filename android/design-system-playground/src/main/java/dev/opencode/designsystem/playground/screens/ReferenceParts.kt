@@ -113,7 +113,7 @@ internal fun Changed(
 ) {
     val style = DSTheme.style
     val changed = remember(style, component, settings.toList()) { style.withSettings(mapOf(component to settings.toMap())) }
-    DSTheme(changed, DSTheme.colorTheme.id, DSTheme.isDark, content)
+    DSTheme(changed, DSTheme.colorTheme.id, DSTheme.isDark, content = content)
 }
 
 /** A drawing of ours on nothing, shown whole. An Image has a ground behind what does not fill it. */

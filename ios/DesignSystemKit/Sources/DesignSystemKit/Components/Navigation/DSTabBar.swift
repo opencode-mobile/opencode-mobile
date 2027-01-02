@@ -120,7 +120,7 @@ public struct DSTabBar<ID: Hashable>: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         // The items share one width, so their labels stop growing before nothing of them is left.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .dsTextSize(atMost: .accessibility1)
         .animation(theme.motion.animation(.quick), value: selection)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)

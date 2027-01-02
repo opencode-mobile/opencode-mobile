@@ -15,4 +15,15 @@ class OptimisticSessionCreateTest {
         assertEquals("New Session", placeholder.english())
         assertEquals(UiText.verbatim("Fix the login bug"), OptimisticSessionCreate.displayTitle("Fix the login bug"))
     }
+
+    /** Same cases as iOS `movedChatOpenedByNewSessionRebindsToTheCreatedSession`. */
+    @Test
+    fun currentSessionIdPrefersTheCreatedSessionOnlyOnAPlaceholderRoute() {
+        val placeholder = OptimisticSessionCreate.PLACEHOLDER_SESSION_ID
+
+        assertEquals("ses_new", OptimisticSessionCreate.currentSessionId(placeholder, "ses_new"))
+        assertEquals(placeholder, OptimisticSessionCreate.currentSessionId(placeholder, placeholder))
+        assertEquals(placeholder, OptimisticSessionCreate.currentSessionId(placeholder, ""))
+        assertEquals("ses_1", OptimisticSessionCreate.currentSessionId("ses_1", "ses_other"))
+    }
 }

@@ -1,0 +1,23 @@
+{
+ "defaults": {"window": 874, "safeTop": 59, "safeBottom": 34, "top": 400, "bottom": 444, "edge": "below", "gap": 4, "end": 4, "least": 44, "tallest": "share", "share": null, "stays": false},
+ "cases": [
+  {"name": "it fits under its button", "top": 63, "bottom": 107, "want": 200, "side": "below", "y": 111, "height": 200},
+  {"name": "no share of the style's: six tenths of the whole window", "top": 63, "bottom": 107, "want": 2640, "side": "below", "y": 111, "height": 524.4},
+  {"name": "one unit less than that is whole", "top": 63, "bottom": 107, "want": 523.4, "side": "below", "y": 111, "height": 523.4},
+  {"name": "a share of the style's", "top": 63, "bottom": 107, "want": 2640, "share": 0.8, "side": "below", "y": 111, "height": 699.2},
+  {"name": "all the room, whatever the share", "top": 63, "bottom": 107, "want": 2640, "share": 0.4, "tallest": "room", "side": "below", "y": 111, "height": 725},
+  {"name": "its side has less than the share, and the other less still: it stops at the edge", "want": 2640, "side": "below", "y": 448, "height": 388},
+  {"name": "it fits exactly", "want": 388, "side": "below", "y": 448, "height": 388},
+  {"name": "another room at the edge", "want": 2640, "end": 12, "side": "below", "y": 448, "height": 380},
+  {"name": "no room at the edge", "want": 2640, "end": 0, "side": "below", "y": 448, "height": 392},
+  {"name": "it fits over its button only", "top": 700, "bottom": 744, "want": 200, "side": "above", "y": 496, "height": 200},
+  {"name": "cut to the share it fits over its button", "top": 600, "bottom": 644, "want": 2640, "side": "above", "y": 71.6, "height": 524.4},
+  {"name": "on neither side, and more room over its button", "top": 600, "bottom": 644, "want": 2640, "share": 0.8, "side": "above", "y": 63, "height": 533},
+  {"name": "as much room on both sides: its own", "window": 800, "safeTop": 0, "safeBottom": 0, "top": 378, "bottom": 422, "want": 2640, "share": 0.8, "side": "below", "y": 426, "height": 370},
+  {"name": "it opens over its button and fits there", "edge": "above", "want": 200, "side": "above", "y": 196, "height": 200},
+  {"name": "it opens over its button and fits under it only", "edge": "above", "top": 100, "bottom": 144, "want": 200, "side": "below", "y": 148, "height": 200},
+  {"name": "noRoom: stay", "top": 700, "bottom": 744, "want": 200, "stays": true, "side": "below", "y": 748, "height": 88},
+  {"name": "never lower than one item", "window": 140, "safeTop": 0, "safeBottom": 0, "top": 50, "bottom": 90, "want": 600, "side": "below", "y": 94, "height": 44},
+  {"name": "a menu of one low item is no taller for that", "window": 140, "safeTop": 0, "safeBottom": 0, "top": 50, "bottom": 90, "want": 40, "side": "below", "y": 94, "height": 40}
+ ]
+}

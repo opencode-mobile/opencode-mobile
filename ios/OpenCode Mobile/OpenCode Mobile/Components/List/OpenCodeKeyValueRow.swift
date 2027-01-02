@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 enum OpenCodeKeyValueStyle {
@@ -15,32 +16,13 @@ struct OpenCodeKeyValueRow: View {
     var style: OpenCodeKeyValueStyle = .inline
 
     var body: some View {
-        switch style {
-        case .inline:
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(openCode: label)
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textBase)
-                Spacer(minLength: 8)
-                Text(verbatim: value)
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textStrong)
-                    .multilineTextAlignment(.trailing)
+        Group {
+            switch style {
+            case .inline: DSKeyValueRow(label.resolved, value: value, ownPadding: true, framesWords: value.isEmpty)
+            case .stacked: DSKeyValueRow(label.resolved, value: value, layout: .stacked, valueMaxLines: 2, minScale: 0.85, ownPadding: true, framesWords: value.isEmpty)
             }
-            .accessibilityElement(children: .combine)
-        case .stacked:
-            VStack(alignment: .leading, spacing: 6) {
-                Text(openCode: label)
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textBase)
-                Text(verbatim: value)
-                    .font(OpenCodeTypography.body)
-                    .foregroundStyle(OpenCodeColors.textStrong)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-            }
-            .accessibilityElement(children: .combine)
         }
+        .openCodeLibraryFixedText()
     }
 }
 

@@ -175,7 +175,8 @@ internal fun OnFill(
 /** Whether titles on this fill are as strong as on the page: on nothing, and on the grounds a page or a card can have. */
 internal fun DSFill.keepsStrongTitles(colors: DSColors): Boolean {
     if (material != DSFillMaterial.solid) return false
-    val grounds = listOf(colors.bg, colors.bgSubtle, colors.bgDeep, colors.surface, colors.surfaceRaised, colors.surfaceSunken)
+    val grounds =
+        listOf(colors.bg, colors.bgSubtle, colors.bgDeep, colors.surface, colors.surfaceQuiet, colors.surfaceRaised, colors.surfaceSunken)
     return background.alpha == 0f || grounds.any { background == it || background == colors.ground(it) }
 }
 

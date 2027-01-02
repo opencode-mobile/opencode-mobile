@@ -175,6 +175,24 @@ class ModelCatalogStoreTest {
         }
 
     @Test
+    fun missingFolder_isRecordedUntilTheFolderAnswersAgain() =
+        runTest {
+            val missing = ModelSelectionError.Http(404, """{"_tag":"LocationNotFoundError","location":{"directory":"/repo"}}""")
+            val bare = ModelSelectionError.Http(404, "Not Found")
+            val store =
+                store(QueuedModelRepository(mutableListOf(Result.failure(bare), Result.failure(missing), Result.success(catalog))))
+
+            runCatching { store.refreshCatalog("/repo") }
+            assertEquals(emptySet<String>(), store.missingFolders.directories.value)
+
+            runCatching { store.refreshCatalog("/repo") }
+            assertEquals(setOf("/repo"), store.missingFolders.directories.value)
+
+            store.refreshCatalog("/repo")
+            assertEquals(emptySet<String>(), store.missingFolders.directories.value)
+        }
+
+    @Test
     fun selectableAgents_areCachedWithTheCatalog() =
         runTest {
             val agents = listOf(SelectableAgent(id = "build", displayName = "Build"))

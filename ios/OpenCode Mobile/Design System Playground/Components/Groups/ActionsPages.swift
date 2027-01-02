@@ -15,13 +15,34 @@ enum ActionsPages {
     ], settings: [
         ExtraBlock("swipeActions", setting: "fill", ["solid", "tonal"], isWide: true) { SwipeSample(tone: .accent) },
         ExtraBlock("swipeActions", setting: "label", ["below", "beside", "hidden"], isWide: true) { SwipeSample() },
+        ExtraBlock("swipeActions", setting: "shape", ["band", "card"], isWide: true) { SwipeSample(tone: .danger) },
+        ExtraBlock("no glyph", ExtraItem(isWide: true) { SwipeSample(trailing: [DSSwipeAction(label: "Remove", tone: .danger) {}], start: .trailing) }),
         ExtraBlock("swipeActions", setting: "radius", ["none", "md", "xl"], isWide: true) { SwipeSample(edge: .leading, tone: .accent) },
     ]) { SwipeSample(edge: $0.variant("edge"), tone: $0.variant("tone"), isOpen: $0.state == "revealed") }
+
+    private static let actionRow = SpecimenPage(isWide: { _ in true }, extra: [
+        ExtraBlock("buttons alone", ExtraItem(isWide: true) {
+            DSActionRow {
+                DSButton("Skip", emphasis: .tertiary) {}
+                DSButton("Later", emphasis: .secondary) {}
+                DSButton("Accept") {}
+            }
+        }),
+        ExtraBlock("the first is loading", ExtraItem(isWide: true) { SampleActionRow(isLoading: true) }),
+        ExtraBlock("too long for one line", ExtraItem(isWide: true) { SampleActionRow(answers: SampleActionRow.long) }),
+        ExtraBlock("two, too long for one line", ExtraItem(isWide: true) { SampleActionRow(answers: [SampleActionRow.long[1], "Whenever the others can come too"]) }),
+    ], settings: [
+        ExtraBlock("actionRow", setting: "gap", ["xs", "sm", "lg"], isWide: true) { SampleActionRow() },
+        // So narrow that the answers stand on one line only when they tighten, and for `overflow` not even then.
+        ExtraBlock("actionRow", setting: "fit", ["tighten", "wrap"], isWide: true) { SampleActionRow().frame(width: 268) },
+        ExtraBlock("actionRow", setting: "overflow", ["share", "stack"], isWide: true) { SampleActionRow().frame(width: 228) },
+    ]) { _ in SampleActionRow() }
 
     static let pages: [String: SpecimenPage] = [
         "button": button,
         "iconButton": iconButton,
         "buttonGroup": buttonGroup,
+        "actionRow": actionRow,
         "splitButton": SpecimenPage { SampleSplitButton(emphasis: $0.variant("emphasis")) },
         "fab": SpecimenPage(isWide: { $0["width"] == "fill" }, extra: [
             ExtraBlock(
@@ -35,6 +56,11 @@ enum ActionsPages {
                 ExtraItem("small", isWide: true) { fab(size: .small, label: .extended, width: .fill) }
             ),
         ], settings: [
+            ExtraBlock("look: quiet, for something offered for a moment", ExtraItem {
+                DSFloatingActionButton(.arrowDown, labelContent: "Scroll to end", size: .small, label: .extended, look: .quiet) {}
+            }, ExtraItem("disabled") {
+                DSFloatingActionButton(.arrowDown, labelContent: "Scroll to end", size: .small, label: .extended, look: .quiet) {}.disabled(true)
+            }),
             ExtraBlock(glass: "fab", needs: ["color": "surface"]) { fab() },
         ]) { fab(size: $0.variant("size"), label: $0.variant("label"), width: $0.variant("width")) },
         "link": link,
@@ -67,6 +93,12 @@ enum ActionsPages {
             ExtraBlock("glyphFill: solid", ExtraItem {
                 DSActionTile(.heart, glyphFill: .solid, label: "Favourites", layout: .inline) {}.specimenWidth(rows: 4)
             }),
+            ExtraBlock("badge", ExtraItem {
+                DSActionTile(.bell, label: "Notices", accessibilityLabel: "Notices, 3 new") {} badge: { DSBadge(kind: .count, count: 3) }.specimenWidth(rows: 2.6)
+            }),
+        ], settings: [
+            ExtraBlock("actionTile", setting: "press", ["auto", "ground"]) { DSActionTile(.camera, label: "Scan a page") {}.dsPreviewState(.pressed).specimenWidth(rows: 2.6) },
+            ExtraBlock("actionTile", setting: "disabledLook", ["fade", "quiet"]) { DSActionTile(.camera, label: "Scan a page") {}.disabled(true).specimenWidth(rows: 2.6) },
         ]) { props in
             DSActionTile(
                 .camera, label: "Scan a page", caption: "Uses the camera", layout: props.variant("layout"), isSelected: props.state == "selected"
@@ -233,6 +265,22 @@ enum ActionsPages {
     ]) { DSLink("Read the guide", placement: $0.variant("placement"), emphasis: $0.variant("emphasis"), isVisited: $0.state == "visited") {} }
 }
 
+/// The answers to one question. The first has more ways to say it.
+private struct SampleActionRow: View {
+    static let long = ["Not this weekend", "Only on Saturday morning", "Every weekend"]
+
+    var answers = ["Decline", "Once", "Always"]
+    var isLoading = false
+    @SpecimenValue private var isOpen = false
+
+    var body: some View {
+        DSActionRow {
+            DSSplitButton(answers[0], emphasis: .secondary, menuAccessibilityLabel: "More ways to answer \(answers[0])", isLoading: isLoading, isMenuOpen: $isOpen) {}
+            ForEach(answers.dropFirst(), id: \.self) { DSButton($0, emphasis: $0 == answers.last ? .primary : .secondary) {} }
+        }
+    }
+}
+
 /// Keeps the open state that a screen would use to show its menu.
 private struct SampleSplitButton: View {
     let emphasis: DSSplitButton.Emphasis
@@ -266,7 +314,7 @@ private struct SwipeSample: View {
     }
 
     var body: some View {
-        DSSwipeActions(leading: leading, trailing: trailing, fullSwipe: true, revealed: $revealed) {
+        DSSwipeActions(leading: leading, trailing: trailing, fullSwipe: true, open: $revealed) {
             DSListItem("Harbour walk", subtitle: "Two hours, mostly flat", lines: .two, leading: .icon, leadingContent: { DSIcon(.pin) })
         }
         .dsSwipeStaysOpen()

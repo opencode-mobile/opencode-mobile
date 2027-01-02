@@ -272,12 +272,14 @@ struct DSAnchoredPlacement {
     }
 
     /// Where an overlay goes that is made shorter when it has no room: on its own edge when it fits there, else on the
-    /// other one, else on the side with more room, as tall as that is.
-    func frame(of size: CGSize, anchor: CGRect, in area: CGRect) -> CGRect {
-        let above = max(0, anchor.minY - area.minY - gap * 2), below = max(0, area.maxY - anchor.maxY - gap * 2)
+    /// other one, else on the side with more room, as tall as that is. `endInset` is the room it leaves at the edge of the area, `gap` without one.
+    /// It is never made lower than `least`, also where that leaves the area.
+    func frame(of size: CGSize, anchor: CGRect, in area: CGRect, endInset: CGFloat? = nil, least: CGFloat = 0) -> CGRect {
+        let taken = gap + (endInset ?? gap)
+        let above = max(0, anchor.minY - area.minY - taken), below = max(0, area.maxY - anchor.maxY - taken)
         let own = edge == .top ? above : below, other = edge == .top ? below : above
         let isOnOwnEdge = size.height <= own || size.height > other && own >= other
-        let height = min(size.height, isOnOwnEdge ? own : other)
+        let height = min(size.height, max(least, isOnOwnEdge ? own : other))
         let isAbove = (edge == .top) == isOnOwnEdge
         return CGRect(
             x: left(of: size.width, anchor: anchor, in: area), y: isAbove ? anchor.minY - gap - height : anchor.maxY + gap,
@@ -303,8 +305,57 @@ struct DSAnchoredLayout: Layout {
     let placement: DSAnchoredPlacement
     /// In the area's coordinates, counted from the left.
     let anchor: CGRect
-    /// The part of the area's height the child may take. What is longer has to scroll.
-    var heightShare: CGFloat = 1
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        guard let child = subviews.first else { return }
+        let width = max(0, bounds.width - placement.margin * 2)
+        let room = ProposedViewSize(width: width, height: bounds.height)
+        let size = child.sizeThatFits(room)
+        var origin = placement.origin(of: size, anchor: anchor, in: CGRect(origin: .zero, size: bounds.size))
+        // Layouts count from the leading edge, the anchor from the left.
+        if placement.isRightToLeft { origin.x = bounds.width - origin.x - size.width }
+        child.place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: ProposedViewSize(size))
+    }
+}
+
+extension GeometryProxy {
+    /// The height of the window of an overlay that keeps inside the safe areas.
+    var windowHeight: CGFloat { size.height + safeAreaInsets.top + safeAreaInsets.bottom }
+}
+
+/// How tall a menu may get. A Context Menu has that of Menu.
+struct DSMenuLimit: Equatable {
+    private enum Tallest: String, CaseIterable { case share, room }
+
+    /// A share of the whole window, with what the system's bars cover. Without end where the menu may have all the room on its side.
+    let height: CGFloat
+    /// How far the menu stays from the edge it grows towards.
+    let endInset: CGFloat
+    /// One item, which a menu always shows.
+    let least: CGFloat
+
+    init(_ theme: DSTheme, window: CGFloat) {
+        let style = theme.component("menu")
+        height = switch style.option("tallest", as: Tallest.self) {
+        case .share: window * (style.between("tallestShare") ?? 0.6)
+        case .room: .infinity
+        }
+        least = style.size("itemHeight")
+        endInset = style.between("endInset") ?? theme.space.xs
+    }
+}
+
+/// As `DSAnchoredLayout`, for a child that scrolls when neither side of the anchor has room for all of it.
+struct DSAnchoredRoomLayout: Layout {
+    let placement: DSAnchoredPlacement
+    /// In the area's coordinates, counted from the left.
+    let anchor: CGRect
+    /// Nil lets the child take all the room on its side.
+    var limit: DSMenuLimit?
     var matchesAnchorWidth = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize {
@@ -314,30 +365,9 @@ struct DSAnchoredLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
         guard let child = subviews.first else { return }
         let width = max(0, bounds.width - placement.margin * 2)
-        let room = ProposedViewSize(width: matchesAnchorWidth ? min(width, anchor.width) : width, height: bounds.height * heightShare)
-        let size = child.sizeThatFits(room)
-        var origin = placement.origin(of: size, anchor: anchor, in: CGRect(origin: .zero, size: bounds.size))
-        // Layouts count from the leading edge, the anchor from the left.
-        if placement.isRightToLeft { origin.x = bounds.width - origin.x - size.width }
-        child.place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: ProposedViewSize(size))
-    }
-}
-
-/// As `DSAnchoredLayout`, for a child that scrolls when neither side of the anchor has room for all of it.
-struct DSAnchoredRoomLayout: Layout {
-    let placement: DSAnchoredPlacement
-    /// In the area's coordinates, counted from the left.
-    let anchor: CGRect
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize {
-        proposal.replacingUnspecifiedDimensions()
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
-        guard let child = subviews.first else { return }
-        let width = max(0, bounds.width - placement.margin * 2)
-        let size = child.sizeThatFits(ProposedViewSize(width: width, height: nil))
-        var frame = placement.frame(of: size, anchor: anchor, in: CGRect(origin: .zero, size: bounds.size))
+        var size = child.sizeThatFits(ProposedViewSize(width: matchesAnchorWidth ? min(width, anchor.width) : width, height: nil))
+        if let limit { size.height = min(size.height, limit.height) }
+        var frame = placement.frame(of: size, anchor: anchor, in: CGRect(origin: .zero, size: bounds.size), endInset: limit?.endInset, least: limit?.least ?? 0)
         if placement.isRightToLeft { frame.origin.x = bounds.width - frame.maxX }
         child.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
     }

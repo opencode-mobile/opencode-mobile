@@ -682,6 +682,8 @@ class SessionChatCommands(
         sessionId: String,
         worktree: String,
     ) {
+        // A New session draft has no session on the server to read (#1427).
+        if (OptimisticSessionCreate.isPlaceholder(sessionId)) return
         runCatching { sessionRepository.getSession(sessionId, worktree) }
             .onSuccess { session ->
                 if (boundSessionId != sessionId || boundWorktree != worktree) return@onSuccess

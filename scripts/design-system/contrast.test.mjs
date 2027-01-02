@@ -2,12 +2,16 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { GLASS, STRENGTH, WASH, contrast, contrastOnGlass, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, stackOf, unreadableGlass, washOver, wordOnStack } from "./contrast.mjs";
+import { HELD_WHERE_SET, accept, GLASS, STRENGTH, WASH, contrast, contrastOnGlass, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, stackOf, unreadableGlass, washOver, wordOnStack, recordsOf } from "./contrast.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../shared/design-system/${path}`, import.meta.url), "utf8"));
 const catalog = read("catalog.json"), byId = new Map(catalog.components.map((c) => [c.id, c]));
 const styles = read("styles/manifest.json").styles.map((id) => read(`styles/${id}.json`));
 const settingsOf = (id) => ({ ...(byId.get(id).extends ? settingsOf(byId.get(id).extends) : {}), ...byId.get(id).style });
+/** What check still says of a style after its accepted exceptions. */
+const left = (style, messages) => accept(style.id, messages, read("accepted.json")).left;
+/** A dark theme with a light raised surface, the hardest one for words on glass: a page, a text and a raised surface of its own, no style has them. */
+const HARD = { bg: "#101210", text: "#E8EDE8", surfaceRaised: "#313831" };
 /** Looks a setting up as check does. `changes` is `{ component: { key: value } }`. */
 const lookup = (style, changes = {}) => (id, key) => {
   for (let c = byId.get(id); c; c = byId.get(c.extends)) for (const from of [changes, style.components]) if (from[c.id]?.[key] !== undefined) return from[c.id][key];
@@ -47,31 +51,48 @@ test("glass is refused in Wise's Green alone, and glass.json says where", () => 
   assert.deepEqual(Object.keys(refused.wise), ["green"]);
   assert.deepEqual(refused.wise.green.light, { topBar: ["ios"], miniPlayer: ["ios", "web"] }); // The Mini Player could be `sunken`.
   assert.deepEqual(refused.wise.green.dark, {
-    tabBar: all, fab: all, topBar: ["ios"], miniPlayer: all, snackbar: all, floatingDock: ["ios"], toolbar: all, bottomSheet: all, menu: all, contextMenu: all, popover: all,
+    tabBar: all, surface: all, fab: all, topBar: ["ios"], miniPlayer: all, snackbar: all, floatingDock: ["ios"], toolbar: all, bottomSheet: all, menu: all, contextMenu: all, popover: all,
   });
 });
 
 test("red words are held, red fills are not, and a theme without a red for words uses its danger", () => {
-  const style = styleOf("opencode"), dark = style.themes.find((t) => t.id === "phosphor").dark;
+  const style = styleOf("zalando"), dark = style.themes[0].dark;
   assert.deepEqual(faintWords(style, lookup(style)), []);
   delete dark.dangerText;
-  assert.ok(faintWords(style, lookup(style)).includes("theme phosphor dark dangerText on surfaceRaised is 3.40:1, under 4.5:1"));
+  assert.ok(faintWords(style, lookup(style)).some((m) => /^theme standard dark dangerText on \w+ is \d\.\d\d:1, under 4\.5:1$/.test(m)));
 });
 
 test("the strengths are the lowest that pass", () => {
   const shipped = styles.flatMap((style) => Object.keys(GLASS).filter((id) => Object.entries(settingsOf(id)).some(([key, s]) => s.type === "material" && lookup(style)(id, key) === "glass")).map((id) => [style, id]));
-  assert.ok(shipped.length >= 5);
+  assert.ok(shipped.length >= 4);
   const worst = (pairs, strength) => Math.min(...pairs.flatMap(([style, id]) => style.themes.flatMap((t) => [t.light, t.dark].map((colors) => contrastOnGlass(colors, GLASS[id].fill.setting ? FILLS[lookup(style)(id, "fill")] : GLASS[id].fill, strength, 0.12)))));
-  const floating = styles.map((s) => [s, "fab"]).filter(([s]) => s.id !== "wise");
+  const hardest = { themes: [{ light: HARD, dark: HARD }] }, floating = [...styles.map((s) => [s, "fab"]).filter(([s]) => s.id !== "wise"), [hardest, "fab"]];
   assert.ok(worst(floating, STRENGTH.ios.raisedGlyphs) >= 3 && worst(floating, STRENGTH.ios.raisedGlyphs - 0.05) < 3);
   assert.ok(worst(shipped, STRENGTH.ios.glyphs) >= 3 && worst(shipped, STRENGTH.ios.glyphs - 0.05) < 3);
-  const panels = styles.filter((s) => s.id === "opencode").map((s) => [s, "popover"]);
+  const panels = [[hardest, "popover"]];
   assert.ok(worst(panels, STRENGTH.ios.words) >= 4.5 && worst(panels, STRENGTH.ios.words - 0.04) < 4.5);
 });
 
 test("glass that cannot be read is named: component, role, state, mode and platform", () => {
   const messages = unreadableGlass(styleOf("wise"), "menu", settingsOf("menu")).map((f) => f.message);
   assert.ok(messages.includes("theme green dark menu cannot be glass on android: words in text on what is selected, or pressed (surfaceRaised at 92%) can be 3.82:1, under 4.5:1"), messages.join("\n"));
+});
+
+const GLYPH_SETTINGS = ["splitPane.handleColor", "searchField.clearColor", "treeRow.chevronColor", "selectableCard.ringColor"];
+test("a faint colour that the gallery only shows as an example is refused as soon as a style sets it: for itself, for a platform or in a look", () => {
+  for (const name of HELD_WHERE_SET) {
+    const [component, key] = name.split("."), options = settingsOf(component)[key].options, faint = ["glyphFaint", "textFaint", "textSubtle"].find((role) => options.includes(role));
+    const own = { [component]: { [key]: faint } }, ways = [{ components: own }, { platforms: { android: { components: own } } }, ...(name === "charts.highColor" ? [] : [{ looks: { [component]: { one: { [key]: faint } } } }])];
+    for (const way of ways) {
+      // Far too faint, so that only what is held is found.
+      const style = { ...styleOf("bolt"), ...way };
+      style.themes = style.themes.map((t) => ({ ...t, light: { ...t.light, textSubtle: "#EEEEEE", textFaint: "#EEEEEE", glyphFaint: "#EEEEEE" } }));
+      const plainly = lookup(style), found = faintWords(style, (c, k) => (way.components?.[c]?.[k] ?? plainly(c, k)));
+      // A glyph in a role the theme names itself is held for the role, on every ground.
+      const glyphs = { textFaint: found, glyphFaint: faintLines(style, plainly) }[faint];
+      assert.ok(found.some((m) => m.includes(`${name} ${faint} on `)) || (GLYPH_SETTINGS.includes(name) && glyphs?.some((m) => m.includes(` ${faint} on `))), `${name} ${Object.keys(way)}`);
+    }
+  }
 });
 
 test("faint words are found on every ground, and a role nothing puts on words is left alone", () => {
@@ -126,8 +147,8 @@ test("a control's own fill stays see-through, and is held on every ground for wh
 
 test("washes on glass do not add up: together they are the strongest of them", () => {
   const drawn = (...washes) => washes.reduce((under, wash) => 1 - (1 - under) * (1 - washOver(under, wash)), 0);
-  const plain = WASH["the wash"], most = WASH["what is selected, or pressed"], phosphor = colorsOf("opencode", "phosphor", "dark");
-  const words = (wash) => contrastOnGlass(phosphor, "surfaceRaised", STRENGTH.web.words, wash);
+  const plain = WASH["the wash"], most = WASH["what is selected, or pressed"], hard = HARD;
+  const words = (wash) => contrastOnGlass(hard, "surfaceRaised", STRENGTH.web.words, wash);
   near(1 - (1 - plain) * (1 - most), 0.1728); // What the two were when they were laid on each other: under 4.5.
   assert.ok(words(0.1728) < 4.5);
   for (const [name, stack, wanted] of [
@@ -156,7 +177,7 @@ test("ink that lies between the lightest and the darkest ground has no contrast 
 });
 
 test("the line of an empty control is seen on everything it can stand on", () => {
-  for (const style of styles) assert.deepEqual(faintLines(style, lookup(style)), [], style.id);
+  for (const style of styles) assert.deepEqual(left(style, faintLines(style, lookup(style))), [], style.id);
   const style = styleOf("linear");
   delete style.themes[0].dark.borderControl; // It is then borderStrong, the line of a card.
   assert.ok(faintLines(style, lookup(style)).includes("theme standard dark borderControl on surface is 1.76:1, under 3:1: the line of an empty control"), faintLines(style, lookup(style)).join("\n"));
@@ -182,15 +203,16 @@ test("the faintest words are held at 3 : 1, and a style without the role is not 
 
 test("a placeholder is held at 4.5 : 1 on the fill its field has, over every ground", () => {
   const styles = catalog.styles ?? read("styles/manifest.json").styles;
-  for (const id of styles) assert.deepEqual(faintPlaceholders(styleOf(id), lookup(styleOf(id))), [], id);
-  const style = styleOf("linear"), dark = style.themes[0].dark;
+  for (const id of styles) assert.deepEqual(left(styleOf(id), faintPlaceholders(styleOf(id), lookup(styleOf(id)))), [], id);
+  const linear = () => styleOf("linear"), style = linear(), dark = style.themes[0].dark;
   dark.textMuted = dark.textFaint; // What it was drawn in: on a raised Surface that is 2.51.
   const found = faintPlaceholders(style, lookup(style));
   assert.ok(found.some((m) => m.startsWith("theme standard dark placeholder textMuted on surfaceSunken on surfaceRaised is 2.51:1") && m.includes("textInput") && m.includes("searchField, quiet")), found.join("\n"));
   const reddit = styleOf("reddit");
   reddit.themes[0].light.bgDeep = "#B0B8BC";
   assert.deepEqual(faintPlaceholders(reddit, lookup(reddit)).filter((m) => m.includes("on bgDeep on")), []);
-  assert.ok(faintPlaceholders(reddit, lookup(reddit, { textInput: { fieldFill: "deep" } })).some((m) => m.includes("on bgDeep on bg is") && m.includes("fieldGroup")), "the fill of a look");
+  assert.ok(faintPlaceholders(reddit, lookup(reddit, { textInput: { fieldFill: "deep" } })).some((m) => m.includes("on bgDeep is") && m.includes("fieldGroup")), "the fill of a look");
+  assert.ok(faintPlaceholders(linear(), (id, key) => (key === "placeholderColor" ? "textFaint" : lookup(linear())(id, key))).length > 0, "a style that may not have a faint one");
   const spotify = styleOf("spotify");
   spotify.themes[0].dark.textInverse = "#808080";
   assert.ok(faintPlaceholders(spotify, lookup(spotify)).some((m) => m.includes("textInverse on surfaceInverse")), "an inverse Search Field");
@@ -220,4 +242,17 @@ test("a surface Floating Action Button keeps an edge on the page: a line that is
   assert.deepEqual(edgelessButton(hex, lookup(hex, { fab: { surfaceStroke: "none", elevation: "mid" } })), []);
   hex.themes[0].light.border = "#00000004";
   assert.ok(edgelessButton(hex, lookup(hex)).some((m) => m.includes("light fab, the edge of a surface button")), edgelessButton(hex, lookup(hex)).join());
+});
+
+test("an exception is one pair at one ratio, for OpenCode only, and one that is not met any more is an error", () => {
+  const faint = "theme a light textMuted on bg is 4.02:1, under 4.5:1", worse = "theme a dark textMuted on bg is 3.10:1, under 4.5:1", tailed = "theme a light borderControl on bg is 2.00:1, under 3:1: the line of an empty control";
+  const records = { opencode: recordsOf([faint, tailed], () => "the app's") };
+  assert.deepEqual(accept("opencode", [faint, tailed], records), { left: [], taken: [{ message: faint, why: "the app's" }, { message: tailed, why: "the app's" }], errors: [] });
+  assert.deepEqual(accept("opencode", [faint, tailed, worse], records).left, [worse], "another mode is another exception");
+  const moved = accept("opencode", [faint.replace("4.02", "4.01"), tailed], records);
+  assert.equal(moved.left.length, 1);
+  assert.match(moved.errors[0], /not so any more.*4\.02/);
+  assert.deepEqual(accept("hex", [faint], records).left, [faint], "no other style takes OpenCode's");
+  assert.match(accept("hex", [faint], { hex: records.opencode }).errors[0], /hex cannot have exceptions/);
+  assert.match(accept("opencode", [faint], { opencode: [{ ...records.opencode[0], why: "" }] }).errors[0], /does not say why/);
 });

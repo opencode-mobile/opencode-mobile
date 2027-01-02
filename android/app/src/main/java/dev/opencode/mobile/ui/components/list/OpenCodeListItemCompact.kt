@@ -11,10 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,8 +40,6 @@ import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.theme.openCodeTextScaled
 import kotlin.math.ceil
 
-private val CompactRowMinHeight = 66.dp
-private val CompactRowLineSpacing = 5.dp
 private val CompactTileSize = 32.dp
 private val CompactTileGlyphSize = 13.sp
 private val CompactStatusDotSize = 8.dp
@@ -159,134 +153,20 @@ internal object OpenCodeListItemPathSplit {
     }
 }
 
-@Composable
-internal fun CompactListItemContent(
-    title: String,
-    titleEmphasized: Boolean,
-    titleHighlight: IntRange?,
-    path: OpenCodeListItemPath?,
-    subtitle: String?,
-    subtitleReadsLeftToRight: Boolean,
-    status: OpenCodeListItemStatus?,
-    caption: String?,
-    startDecorator: StartDecorator,
-    enabled: Boolean,
-    trailing: (@Composable () -> Unit)? = null,
-    captionMark: OpenCodeListItemCaptionMark? = null,
-) {
-    val textStrong = openCodeColor("text-strong")
-    val textBase = openCodeColor("text-base")
-    val textWeak = openCodeColor("text-weak")
-    val textWeaker = openCodeColor("text-weaker")
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = CompactRowMinHeight)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        ListItemStartDecoration(decorator = startDecorator, enabled = enabled)
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(CompactRowLineSpacing),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = listItemTitleText(title, titleHighlight),
-                    color = if (enabled) textStrong else textWeaker,
-                    style =
-                        MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = if (titleEmphasized) FontWeight.SemiBold else FontWeight.Medium,
-                        ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                // The mark sits right before the time; the title gives way, never the two.
-                if (!caption.isNullOrEmpty() || captionMark != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(ListItemCaptionMarkSpacing),
-                    ) {
-                        if (captionMark != null) ListItemCaptionMarkIcon(captionMark, enabled)
-                        if (!caption.isNullOrEmpty()) {
-                            Text(
-                                text = caption,
-                                color = if (enabled) textWeak else textWeaker,
-                                style = MaterialTheme.typography.bodySmall,
-                                textAlign = TextAlign.End,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val lineModifier = Modifier.weight(1f)
-                when {
-                    path != null -> ListItemPathText(path = path, enabled = enabled, modifier = lineModifier)
-                    !subtitle.isNullOrEmpty() ->
-                        Text(
-                            text = subtitle,
-                            color = if (enabled) textBase else textWeaker,
-                            style =
-                                MaterialTheme.typography.bodySmall.let {
-                                    if (subtitleReadsLeftToRight) it.leftToRightLiteral() else it
-                                },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = lineModifier,
-                        )
-                    else -> Box(lineModifier)
-                }
-                if (status != null) {
-                    ListItemCompactStatusLabel(status = status, enabled = enabled)
-                }
-            }
-        }
-        if (trailing != null) {
-            Box(contentAlignment = Alignment.Center) { trailing() }
-        }
-    }
-}
-
-/** Status as coloured text, the path's size one weight up, without the pill's chip. */
-@Composable
-private fun ListItemCompactStatusLabel(
-    status: OpenCodeListItemStatus,
-    enabled: Boolean,
-) {
-    Text(
-        text = status.text,
-        color = if (enabled) status.tone.foreground() else openCodeColor("text-weaker"),
-        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-        maxLines = 1,
-    )
-}
-
 /** `project / worktree` on one line, shared by [OpenCodeListItemPathSplit]. */
 @Composable
-private fun ListItemPathText(
+internal fun ListItemPathText(
     path: OpenCodeListItemPath,
-    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     // Project and worktree names take their own direction, so a cut name ends in "…" on its
     // trailing side, not before it.
     val style = MaterialTheme.typography.bodySmall.ownDirectionLabel()
     val projectStyle = style.copy(fontWeight = FontWeight.Medium)
-    val projectColor = if (enabled) openCodeColor("text-strong").copy(alpha = 0.8f) else openCodeColor("text-weaker")
+    val projectColor = openCodeColor("text-strong").copy(alpha = 0.8f)
     val removed = path.worktreeRemovedNote != null
-    val worktreeColor = if (enabled && !removed) openCodeColor("text-base") else openCodeColor("text-weaker")
-    val separatorColor = if (enabled) openCodeColor("text-weak") else openCodeColor("text-weaker")
+    val worktreeColor = openCodeColor(if (removed) "text-weaker" else "text-base")
+    val separatorColor = openCodeColor("text-weak")
     val worktree = path.worktree
     if (worktree.isNullOrEmpty()) {
         Text(
@@ -364,14 +244,11 @@ private data class FittedPath(
 
 /** Compact round letter badge with an optional status dot on its top-end edge. */
 @Composable
-internal fun ListItemTile(
-    decorator: StartDecorator.Tile,
-    modifier: Modifier = Modifier,
-) {
+internal fun ListItemTile(decorator: StartDecorator.Tile) {
     val backgroundBase = openCodeColor("background-base")
     // Grows with the row's text inside a text region (#1044).
     val tileSize = openCodeTextScaled(CompactTileSize)
-    Box(modifier = modifier.size(tileSize)) {
+    Box(modifier = Modifier.size(tileSize)) {
         BadgeCircle(
             glyph = decorator.glyph,
             accent = decorator.accent,

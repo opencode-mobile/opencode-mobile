@@ -33,7 +33,10 @@ import org.junit.Test
 class NumberOrderTest {
     @get:Rule val rule = createComposeRule()
 
-    private val style by lazy { DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode") }
+    private val library by lazy { DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext) }
+
+    /** One that leaves `unitOrder` as it is written. */
+    private val style by lazy { library.style("linear") }
 
     private fun lines(of: String): List<TextLayoutResult> {
         val nodes = rule.onAllNodes(hasText(of) and keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
@@ -79,5 +82,16 @@ class NumberOrderTest {
             assertTrue("$value: $found", found.size >= 5)
             assertEquals(value, List(found.size) { order }, found)
         }
+    }
+
+    /** `unitOrder: reading`. */
+    @Test
+    fun aStyleCanHaveTheUnitOnTheSideWhereReadingEnds() {
+        rule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                DSTheme(library.style("opencode").withSettings(mapOf("statTile" to mapOf("unitOrder" to "reading")))) { Column(Modifier.width(360.dp)) { DSStatTile("2.8 km", "Path") } }
+            }
+        }
+        assertEquals("km2.8", drawn(lines("2.8 km").single()))
     }
 }

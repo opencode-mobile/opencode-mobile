@@ -188,7 +188,7 @@ private final class PermissionCollector {
 
     /// Waits for an emission the store's tasks will publish; the timeout only ends a broken test.
     func awaitEmission(
-        timeout: Duration = .seconds(30),
+        timeout: Duration = TestWait.backstop,
         matching predicate: @escaping ([PermissionRequest]) -> Bool
     ) async throws -> [PermissionRequest] {
         let deadline = ContinuousClock.now + timeout
@@ -211,7 +211,7 @@ private struct PermissionLiveStoreTimeoutError: Error {}
 
 @MainActor
 private func pollUntil(
-    timeout: Duration = .seconds(30),
+    timeout: Duration = TestWait.backstop,
     predicate: () -> Bool
 ) async throws {
     let deadline = ContinuousClock.now + timeout
@@ -229,7 +229,7 @@ private func settleBeyondDebounce() async {
 
 @MainActor
 private func waitUntil(
-    timeoutMs: Int = 30_000,
+    timeoutMs: Int = TestWait.backstopMs,
     predicate: @MainActor () -> Bool
 ) async -> Bool {
     let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)

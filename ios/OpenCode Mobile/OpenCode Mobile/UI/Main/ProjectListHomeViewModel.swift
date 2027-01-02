@@ -160,6 +160,8 @@ struct HomeUiState: Equatable {
     var recentsClockEpochMs: Int64 = 0
     /// The one-time sheet inviting the day-by-day Home to try Recents (#1238).
     var recentsPromoVisible = false
+    /// The one-time popup that leads to Support us (#1430).
+    var supportPromptVisible = false
 }
 
 struct HomeWorktreesUiState: Equatable {
@@ -208,11 +210,13 @@ final class ProjectListHomeViewModel {
     @ObservationIgnored private var loggedForkTitleEdit = false
     @ObservationIgnored private let recentsRemovalStore: RecentsRemovalStore
     @ObservationIgnored private let homeDisplayPreferences: HomeDisplayPreferences
+    @ObservationIgnored private let supportPromptPreferences: SupportPromptPreferences
     @ObservationIgnored private let nowEpochMs: () -> Int64
     /// What the shown Removed snackbar's Undo puts back, by snackbar id, in the profile it was
     /// removed in.
     @ObservationIgnored private var recentsUndo: RecentsUndo?
     @ObservationIgnored private var recentsPromoVisible = false
+    @ObservationIgnored private var supportPromptVisible = false
     /// The "Home is now Recents" snackbar whose Undo goes back to the day-by-day Home.
     @ObservationIgnored private var recentsPromoUndoSnackbarID: UInt64?
     /// Recents clock of the last publish, and the sessions it was taken for.
@@ -248,6 +252,7 @@ final class ProjectListHomeViewModel {
         questionLiveStore: (any QuestionLiveStore)? = nil,
         recentsRemovalStore: RecentsRemovalStore? = nil,
         homeDisplayPreferences: HomeDisplayPreferences? = nil,
+        supportPromptPreferences: SupportPromptPreferences? = nil,
         nowEpochMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         sessionCache: any SessionCache = NoOpSessionCache.shared,
         liveUpdates: any LiveUpdates = FixedLiveUpdates(),
@@ -266,6 +271,7 @@ final class ProjectListHomeViewModel {
         self.liveUpdates = liveUpdates
         self.recentsRemovalStore = recentsRemovalStore ?? RecentsRemovalStore()
         self.homeDisplayPreferences = homeDisplayPreferences ?? .shared
+        self.supportPromptPreferences = supportPromptPreferences ?? .shared
         self.nowEpochMs = nowEpochMs
         let homeWorktreesFeed = homeWorktreesFeed ?? HomeWorktreesFeed()
         self.homeWorktreesFeed = homeWorktreesFeed
@@ -497,6 +503,7 @@ final class ProjectListHomeViewModel {
         next.isRefreshing = isRefreshing
         next.snackbar = snackbar
         next.recentsPromoVisible = recentsPromoVisible
+        next.supportPromptVisible = supportPromptVisible
         if case .loaded = next.content {
             // A fresh install's first loaded Home lines the Recents promo up for the next launch.
             homeDisplayPreferences.noteHomeLoadedForRecentsPromo()
@@ -777,6 +784,8 @@ final class ProjectListHomeViewModel {
             whatsNewOfferedThisLaunch: whatsNewOfferedThisLaunch
         ) else { return }
         homeDisplayPreferences.finishRecentsPromo()
+        // Noted as it shows: closing it makes Home idle again, and Support us must still wait.
+        supportPromptPreferences.noteOtherSheet(nowMs: nowEpochMs())
         recentsPromoVisible = true
         publishUiState()
     }
@@ -798,6 +807,39 @@ final class ProjectListHomeViewModel {
         guard recentsPromoVisible else { return }
         recentsPromoVisible = false
         publishUiState()
+    }
+
+    /// Home is the visible, idle screen after it settled, and the Recents promo had its turn.
+    /// Shows the Support us popup once, a day after an update and after any other one-time
+    /// sheet. Marked done the moment it shows.
+    func homeIsIdleForSupportPrompt(whatsNewOfferedThisLaunch: Bool) {
+        guard !supportPromptVisible else { return }
+        let now = nowEpochMs()
+        if whatsNewOfferedThisLaunch {
+            supportPromptPreferences.noteOtherSheet(nowMs: now)
+        }
+        let listLoaded = if case .loaded = content { true } else { false }
+        guard supportPromptPreferences.shouldShow(listLoaded: listLoaded, nowMs: now) else { return }
+        supportPromptPreferences.finish()
+        supportPromptVisible = true
+        publishUiState()
+        ProductAnalytics.logScreenView(
+            screenId: ProductAnalytics.Screen.supportPrompt,
+            presentation: ProductAnalytics.Presentation.sheet
+        )
+    }
+
+    /// See how to help (`opensSupportUs`), or Maybe next time, swipe down and a tap outside.
+    func closeSupportPrompt(opensSupportUs: Bool) {
+        guard supportPromptVisible else { return }
+        supportPromptVisible = false
+        publishUiState()
+        ProductAnalytics.logUserAction(
+            screenId: ProductAnalytics.Screen.supportPrompt,
+            actionId: opensSupportUs
+                ? ProductAnalytics.Action.supportPromptOpen
+                : ProductAnalytics.Action.supportPromptDismiss
+        )
     }
 
     /// The snackbar's action button: Undo after Remove from Recents puts back what the removal

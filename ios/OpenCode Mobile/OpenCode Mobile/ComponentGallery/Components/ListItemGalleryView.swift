@@ -265,6 +265,23 @@ struct ListItemGalleryView: View {
                 startDecorator: startDecorator
             )
 
+            Text("Selected with footer")
+                .font(OpenCodeTypography.button)
+                .foregroundStyle(OpenCodeColors.textStrong)
+
+            // One highlight covers the row and its footer, with no divider between them.
+            OpenCodeListItem(
+                title: "Workstation",
+                subtitle: "192.168.1.2:4096",
+                selected: true,
+                startDecorator: .letter("W", .cyan),
+                footer: AnyView(
+                    Text("Footer content")
+                        .font(OpenCodeTypography.caption)
+                        .foregroundStyle(OpenCodeColors.textBase)
+                )
+            )
+
             Text("Title highlight")
                 .font(OpenCodeTypography.button)
                 .foregroundStyle(OpenCodeColors.textStrong)

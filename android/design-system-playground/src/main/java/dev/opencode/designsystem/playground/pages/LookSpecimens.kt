@@ -9,15 +9,21 @@ import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonGroup
 import dev.opencode.designsystem.components.actions.DSButtonGroupItem
+import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSLink
 import dev.opencode.designsystem.components.actions.DSSplitButton
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
 import dev.opencode.designsystem.components.data.DSCard
 import dev.opencode.designsystem.components.data.DSChatMessage
 import dev.opencode.designsystem.components.data.DSChatMessageKind
+import dev.opencode.designsystem.components.data.DSCodeSnippet
+import dev.opencode.designsystem.components.data.DSCodeSnippetKind
+import dev.opencode.designsystem.components.data.DSSelectableCard
 import dev.opencode.designsystem.components.data.DSTag
 import dev.opencode.designsystem.components.data.DSTagTone
+import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSInputChips
@@ -47,17 +53,23 @@ import dev.opencode.designsystem.spec.DSCardLook
 import dev.opencode.designsystem.spec.DSCarouselLook
 import dev.opencode.designsystem.spec.DSChatMessageLook
 import dev.opencode.designsystem.spec.DSChipsLook
+import dev.opencode.designsystem.spec.DSCodeSnippetLook
 import dev.opencode.designsystem.spec.DSDividerLook
+import dev.opencode.designsystem.spec.DSFloatingActionButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.spec.DSImageLook
+import dev.opencode.designsystem.spec.DSLinkLook
 import dev.opencode.designsystem.spec.DSListGroupLook
 import dev.opencode.designsystem.spec.DSListItemLook
 import dev.opencode.designsystem.spec.DSMediaHeaderLook
 import dev.opencode.designsystem.spec.DSModalLook
 import dev.opencode.designsystem.spec.DSPageSectionLook
 import dev.opencode.designsystem.spec.DSScreenScaffoldLook
+import dev.opencode.designsystem.spec.DSSelectableCardLook
+import dev.opencode.designsystem.spec.DSSpinnerLook
 import dev.opencode.designsystem.spec.DSSurfaceLook
+import dev.opencode.designsystem.spec.DSSwipeActionsLook
 import dev.opencode.designsystem.spec.DSTabsLook
 import dev.opencode.designsystem.spec.DSTagLook
 import dev.opencode.designsystem.spec.DSTextInputLook
@@ -73,6 +85,25 @@ val lookSpecimens: Map<String, LookSpecimen> =
         "surface" to { look, _ -> DSSurface(look = look?.let(DSSurfaceLook::own)) { DSText("Content") } },
         "card" to
             { look, _ -> DSCard("Cabin by the lake", body = "Sleeps four, with a stove.", look = look?.let(DSCardLook::own)) },
+        "selectableCard" to
+            { look, _ ->
+                Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
+                    listOf(true, false).forEach {
+                        DSSelectableCard(
+                            title = "Cabin",
+                            selected = it,
+                            onClick = {},
+                            body = "Quiet, by the water",
+                            tag = "New",
+                            look = look?.let(DSSelectableCardLook::own),
+                        )
+                    }
+                }
+            },
+        "codeSnippet" to
+            { look, _ ->
+                DSCodeSnippet("npm run build", "Copy", "Copied", kind = DSCodeSnippetKind.block, look = look?.let(DSCodeSnippetLook::own))
+            },
         "carousel" to { look, _ -> CardCarousel(look = look?.let(DSCarouselLook::own)) },
         "divider" to { look, _ -> DSDivider(look = look?.let(DSDividerLook::own)) },
         "avatar" to
@@ -117,6 +148,10 @@ val lookSpecimens: Map<String, LookSpecimen> =
                     }
                 }
             },
+        "fab" to
+            { look, _ -> DSFloatingActionButton(DSGlyph.plus, "New trip", {}, look = look?.let(DSFloatingActionButtonLook::own)) },
+        "link" to { look, _ -> DSLink("Read more", {}, look = look?.let(DSLinkLook::own)) },
+        "spinner" to { look, _ -> DSSpinner(look = look?.let(DSSpinnerLook::own)) },
         "chips" to
             { look, _ ->
                 val chips = listOf(DSChip("Quiet", DSGlyph.moon), DSChip("Near water"), DSChip("Garden"))
@@ -130,6 +165,7 @@ val lookSpecimens: Map<String, LookSpecimen> =
         "textInput" to
             { look, _ -> DSTextInput("", {}, placeholder = "Name this list", look = look?.let(DSTextInputLook::own)) },
         "listItem" to { look, _ -> LookRow("Reminders", look) },
+        "swipeActions" to { look, _ -> LookedSwipe(look?.let(DSSwipeActionsLook::own)) },
         "listGroup" to
             { look, _ ->
                 DSListGroup(look = look?.let(DSListGroupLook::own)) {

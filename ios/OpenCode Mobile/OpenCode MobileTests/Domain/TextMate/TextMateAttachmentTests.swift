@@ -61,6 +61,31 @@ struct TextMateAttachmentTests {
         #expect(otherLanguage == "json" && otherCode == "[1]" && otherSpans.isEmpty)
     }
 
+    @Test func aFenceInsideAListIsColoredAndTheRestOfTheDocumentStays() {
+        let document = OpenCodeRenderedMarkdownParser.parse(
+            "- [x] See https://github.com/example/app/pull/1\n  ```swift\n  let a = 1\n  ```\n\n> ```swift\n> let b = 2\n> ```",
+            structureOnly: true
+        )
+        let fences = document.textMateFences(ownerKey: "message", revision: TextMateHighlightRevision(value: 1), policyEpoch: 0)
+        #expect(fences.map(\.source) == ["let a = 1", "let b = 2"])
+        let spans = [NativeCodeSpan(start: 0, end: 3, role: .keyword)]
+
+        guard case .attached(let attached) = document.attachingTextMate(fence: fences[0], result: Self.result(for: fences[0], spans: spans))
+        else {
+            Issue.record("A current result should attach.")
+            return
+        }
+
+        #expect(attached.blocks.codeBlocks.map(\.spans) == [spans, []])
+        #expect(attached.links == document.links)
+        #expect(attached.links.count == 1)
+        guard case .bulletList(let items) = attached.blocks.first else {
+            Issue.record("Expected a list.")
+            return
+        }
+        #expect(items.map(\.checked) == [true])
+    }
+
     @Test func aChangedDocumentIsRejected() {
         let fence = Self.fence()
         let changed = NativeMarkdownDocument(sourceHash: 18, blocks: Self.document.blocks)

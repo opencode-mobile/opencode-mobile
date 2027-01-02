@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 struct OpenCodeEmptyStateAction {
@@ -33,34 +34,21 @@ struct OpenCodeEmptyState: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let icon {
-                OpenCodeIconImage(icon: icon, size: 40)
-                    .foregroundStyle(OpenCodeColors.textBase)
-                Spacer().frame(height: 16)
-            }
-            Text(openCode: title)
-                .font(OpenCodeTypography.heading)
-                .foregroundStyle(OpenCodeColors.textStrong)
-                .multilineTextAlignment(.center)
-            Spacer().frame(height: 12)
-            Text(openCode: message)
-                .font(OpenCodeTypography.bodySecondary)
-                .foregroundStyle(OpenCodeColors.textBase)
-                .multilineTextAlignment(.center)
-            if primaryAction != nil || secondaryAction != nil {
-                Spacer().frame(height: 16)
-                if let primaryAction {
-                    OpenCodeButton(variant: .fullWidthText(title: primaryAction.title), action: primaryAction.action)
-                }
-                if let secondaryAction {
-                    Spacer().frame(height: 8)
-                    OpenCodeButton(variant: .fullWidthText(title: secondaryAction.title), action: secondaryAction.action)
-                }
-            }
-        }
-        .padding(.horizontal, 24)
+        DSEmptyState(
+            title: title.resolved,
+            body: message.resolved,
+            glyph: icon?.libraryGlyph,
+            showsGlyph: icon != nil,
+            titleIsHeading: false,
+            actionContent: { if let primaryAction { button(primaryAction) } },
+            secondaryActionContent: { if let secondaryAction { button(secondaryAction) } }
+        )
+        .openCodeLibraryFixedText()
         .frame(maxWidth: .infinity, maxHeight: fillsAvailableSpace ? .infinity : nil)
+    }
+
+    private func button(_ action: OpenCodeEmptyStateAction) -> some View {
+        OpenCodeButton(variant: .fullWidthText(title: action.title), action: action.action)
     }
 }
 

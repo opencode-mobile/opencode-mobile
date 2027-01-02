@@ -17,11 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -49,11 +47,10 @@ import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.LocalDSOnSolid
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsNaturalWidth
-import dev.opencode.designsystem.draw.focusRingColor
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.hoverOnWords
-import dev.opencode.designsystem.draw.hoverOpacity
+import dev.opencode.designsystem.draw.hoverOpacityOfWords
 import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.overlayOpacity
@@ -63,7 +60,11 @@ import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.rememberNumbers
 import dev.opencode.designsystem.draw.rememberNumbersKept
 import dev.opencode.designsystem.draw.spoken
+import dev.opencode.designsystem.draw.wordsRing
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSLinkLook
+import dev.opencode.designsystem.spec.DSTypeRole
+import dev.opencode.designsystem.spec.weighted
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -92,23 +93,31 @@ fun DSLink(
     trailingIcon: DSGlyph? = null,
     enabled: Boolean = true,
     visited: Boolean = false,
+    look: DSLinkLook? = null,
 ) {
     LocalDSRowButtons.current?.NoteLink()
-    val style = DSTheme.component("link")
+    val style = DSTheme.component("link", look)
     val quiet = emphasis == DSLinkEmphasis.quiet
     val onSolid = LocalDSOnSolid.current
+    // A disabled link that keeps its strength.
+    val plain = !enabled && style.option("disabledLook") == "plain"
     val own =
         when {
             onSolid != null -> onSolid
+            plain -> DSTheme.colors.textMuted
             visited || quiet -> DSTheme.colors.textMuted
             style.option("color") == "text" -> DSTheme.colors.text
             else -> DSTheme.colors.accentText
         }
     val color = inkOnGlass(own, DSMark.word)
     when (placement) {
-        DSLinkPlacement.standalone -> StandaloneLink(label, onClick, modifier, color, quiet, trailingIcon, enabled)
+        DSLinkPlacement.standalone -> {
+            val type = if (quiet) DSTheme.type.caption else style.linkText()
+            StandaloneLink(style, label, onClick, modifier, color, type, quiet, trailingIcon, enabled, fades = !plain)
+        }
         DSLinkPlacement.inline ->
             InlineLink(
+                style = style,
                 label = label,
                 onClick = onClick,
                 modifier = modifier,
@@ -120,21 +129,40 @@ fun DSLink(
                 sentenceTone = sentenceTone,
                 trailingIcon = trailingIcon,
                 enabled = enabled,
+                fades = !plain,
             )
     }
 }
 
+/** A standalone link in words of another [type], for a part that has a size of its own for it. */
+@Composable
+internal fun SizedLink(
+    label: String,
+    onClick: () -> Unit,
+    type: DSTypeRole,
+) {
+    LocalDSRowButtons.current?.NoteLink()
+    val style = DSTheme.component("link")
+    val own = LocalDSOnSolid.current ?: if (style.option("color") == "text") DSTheme.colors.text else DSTheme.colors.accentText
+    StandaloneLink(style, label, onClick, Modifier, inkOnGlass(own, DSMark.word), type, false, null, enabled = true)
+}
+
+/** The words of a link in the weight that the style gives them. */
+internal fun DSComponentStyle.linkText(): DSTypeRole = text("text").weighted(option("weight"))
+
 @Composable
 private fun StandaloneLink(
+    style: DSComponentStyle,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier,
     color: Color,
+    type: DSTypeRole,
     quiet: Boolean,
     trailingIcon: DSGlyph?,
     enabled: Boolean,
+    fades: Boolean = true,
 ) {
-    val style = DSTheme.component("link")
     val press = rememberDSPress(enabled)
     DSPressable(
         onClick = onClick,
@@ -142,6 +170,7 @@ private fun StandaloneLink(
         shape = dsShape(DSTheme.shape.xs),
         modifier = modifier,
         press = press,
+        fades = fades,
     ) {
         Row(
             modifier = Modifier.dsNaturalWidth(),
@@ -150,7 +179,7 @@ private fun StandaloneLink(
         ) {
             DSLabel(
                 text = label,
-                type = if (quiet) DSTheme.type.caption else style.text("text"),
+                type = type,
                 modifier = Modifier.weight(1f, fill = false),
                 underline = underlined(style.linkUnderline(quiet), press.pressed || press.hovered),
             )
@@ -171,6 +200,7 @@ internal fun DSComponentStyle.linkUnderline(quiet: Boolean = false): String =
 /** The platform's text link does input and semantics; the focus ring is drawn around its lines here. */
 @Composable
 private fun InlineLink(
+    style: DSComponentStyle,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier,
@@ -182,8 +212,8 @@ private fun InlineLink(
     sentenceTone: DSTextTone,
     trailingIcon: DSGlyph?,
     enabled: Boolean,
+    fades: Boolean,
 ) {
-    val style = DSTheme.component("link")
     val state = DSTheme.state
     val type = DSTheme.type[sentenceRole.name] ?: DSTheme.type.body
     val underline = style.linkUnderline(quiet)
@@ -202,8 +232,8 @@ private fun InlineLink(
 
     val rest =
         SpanStyle(
-            color = if (enabled) color else color.copy(alpha = color.alpha * state.disabledOpacity),
-            fontWeight = if (quiet) null else style.text("text").text.fontWeight,
+            color = if (enabled || !fades) color else color.copy(alpha = color.alpha * state.disabledOpacity),
+            fontWeight = if (quiet) null else style.linkText().text.fontWeight,
             textDecoration = if (underlined(underline, false)) TextDecoration.Underline else TextDecoration.None,
         )
     val held =
@@ -211,7 +241,7 @@ private fun InlineLink(
             background = color.copy(alpha = pressOnWords(state.overlayOpacity(DSTheme.elevation.none))),
             textDecoration = if (underlined(underline, true)) TextDecoration.Underline else TextDecoration.None,
         )
-    val hovered = held.copy(background = color.copy(alpha = hoverOnWords(state.hoverOpacity())))
+    val hovered = held.copy(background = color.copy(alpha = hoverOnWords(state.hoverOpacityOfWords())))
     val shown = if (press.pressed) held else rest
     val kept = rememberNumbersKept()
     val words = kept.joined(type.cased(label))
@@ -239,8 +269,7 @@ private fun InlineLink(
     var hasFocus by remember { mutableStateOf(false) }
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val focused = press.focused || enabled && hasFocus && keyboard
-    val ring = focusRingColor()
-    val corner = DSTheme.shape.xs
+    val ring = wordsRing()
     val icons = trailingIcon?.let { glyph -> mapOf(ICON to linkIcon(glyph, shown.color)) }.orEmpty()
     val sentence = type.text.merge(TextStyle(color = inkOnGlass(sentenceTone.ink(), DSMark.word)))
     val numbers = rememberNumbers(text, sentence, kept, text.placesOf(icons))
@@ -253,13 +282,7 @@ private fun InlineLink(
                 .drawWithContent {
                     drawContent()
                     if (!focused) return@drawWithContent
-                    val width = state.focusWidth.toPx()
-                    val grow = state.focusOffset.toPx() + width / 2
-                    val radius = if (corner.value > 0f) corner.toPx() + grow else 0f
-                    layout?.lineBoxes(range)?.forEach { line ->
-                        val box = line.inflate(grow)
-                        drawRoundRect(ring, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
-                    }
+                    layout?.lineBoxes(range)?.forEach { line -> with(ring) { drawRound(line) } }
                 }.then(numbers?.modifier ?: Modifier.spoken(text.text)),
         style = numbers?.style ?: sentence,
         onTextLayout = { layout = it },

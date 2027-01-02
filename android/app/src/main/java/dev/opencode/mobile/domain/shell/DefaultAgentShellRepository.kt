@@ -29,7 +29,16 @@ class DefaultAgentShellRepository internal constructor(
         ),
     )
 
+    private val memory = RunningShellMemory()
+
     override fun shells(session: AgentShellSession): Flow<List<AgentShell>> = remote.shells(session)
+
+    override fun lastSeenRunning(sessionId: String): List<AgentShell> = memory.running(sessionId)
+
+    override fun noteSeen(
+        shells: List<AgentShell>,
+        sessionId: String,
+    ) = memory.note(shells, sessionId)
 
     override fun output(
         shell: AgentShell,

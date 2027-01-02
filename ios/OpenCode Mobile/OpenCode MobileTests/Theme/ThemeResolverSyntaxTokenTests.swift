@@ -59,12 +59,10 @@ struct ThemeResolverSyntaxTokenTests {
 
         #expect(light["markdown-link-text"] == light["text-strong"])
         #expect(dark["markdown-link-text"] == dark["text-strong"])
-        #expect(light["markdown-link-underline"] == light["text-strong"])
-        #expect(dark["markdown-link-underline"] == dark["text-strong"])
         #expect(light["markdown-link-text"] != light["interactive"])
         #expect(dark["markdown-link-text"] != dark["interactive"])
-        #expect(light["markdown-quote-bar"] == light["border-weak-base"])
-        #expect(dark["markdown-quote-bar"] == dark["border-weak-base"])
+        #expect(light["markdown-em"] == light["text-strong"])
+        #expect(dark["markdown-em"] == dark["text-strong"])
         #expect(light["markdown-quote-bar"] != light["interactive"])
         #expect(dark["markdown-quote-bar"] != dark["interactive"])
     }

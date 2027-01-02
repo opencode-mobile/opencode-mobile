@@ -53,13 +53,14 @@ take_lock() {
 }
 
 # Background priority slows a clean iOS build from under 2 minutes to about 12
-# on an idle Mac, so only a machine that runs CI jobs pays for it. Everywhere
-# else `nice` yields to other work and costs nothing when there is none.
+# on an idle Mac, so it is only used while a CI job runs: Runner.Worker lives as
+# long as a job, Runner.Listener as long as the runner is installed. Otherwise
+# `nice` yields to other work and costs nothing when there is none.
 # OPENCODE_AGENT_PRIORITY=background|nice overrides the detection.
 agent_priority="${OPENCODE_AGENT_PRIORITY:-}"
 if [[ -z "${agent_priority}" ]]; then
   agent_priority="nice"
-  if pgrep -x Runner.Listener >/dev/null 2>&1; then agent_priority="background"; fi
+  if pgrep -x Runner.Worker >/dev/null 2>&1; then agent_priority="background"; fi
 fi
 
 # limit_seconds <minutes>: a healthy build is several times slower at background

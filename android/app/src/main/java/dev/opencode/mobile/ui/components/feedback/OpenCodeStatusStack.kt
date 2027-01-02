@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,11 +18,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.feedback.DSSpinner
+import dev.opencode.designsystem.components.feedback.DSSpinnerSize
+import dev.opencode.designsystem.components.feedback.DSSpinnerTone
+import dev.opencode.designsystem.components.primitives.DSText
+import dev.opencode.designsystem.components.primitives.DSTextAlign
+import dev.opencode.designsystem.components.primitives.DSTextRole
+import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.mobile.theme.OpenCodeTheme
-import dev.opencode.mobile.theme.openCodeColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -87,10 +89,6 @@ fun OpenCodeStatusStack(
         return
     }
 
-    val ringColor = openCodeColor("text-base")
-    val trackColor = openCodeColor("border-weaker-base")
-    val subtitleColor = openCodeColor("text-weaker")
-
     Column(
         modifier =
             modifier
@@ -110,27 +108,12 @@ fun OpenCodeStatusStack(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(32.dp),
-            color = ringColor,
-            trackColor = trackColor,
-            strokeWidth = 2.5.dp,
-        )
+        DSSpinner(size = DSSpinnerSize.xl, tone = DSSpinnerTone.muted)
         if (style == OpenCodeStatusStackStyle.Labeled) {
             Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            DSText(title, tone = DSTextTone.muted, align = DSTextAlign.center)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
-                color = subtitleColor,
-            )
+            DSText(subtitle, role = DSTextRole.caption, tone = DSTextTone.faint, align = DSTextAlign.center)
         }
     }
 }

@@ -132,6 +132,7 @@ public struct DSDateAndTimePicker: View {
         let style = theme.component("dateTimePicker"), days = (min?.date ?? .distantPast) ... (max?.date ?? .distantFuture)
         return DatePicker(label, selection: Binding { value.date } set: { value = DSDay($0) }, in: days, displayedComponents: .date)
             .datePickerStyle(.graphical)
+            .dsSystemTextSize()
             .labelsHidden()
             .fontDesign(style.text("titleText").design)
             .tint(theme.marks[tint])
@@ -364,7 +365,7 @@ private struct DSMonth: View {
             style: theme.type.body, choose: choose
         )
         .dsKeyStop($hasFocus, action: press)
-        .dsHaptic(.changed, changes)
+        .dsTicks("dateTimePicker", changes)
     }
 
     /// Where the keyboard comes in: on the chosen day, today, or the first day of the month that can be chosen.
@@ -462,7 +463,7 @@ private struct DSMonthGrid: View {
     let todayLabel: String
     let choose: (DSDay) -> Void
     /// The height of a line of `body`.
-    @ScaledMetric private var fullLine: CGFloat
+    @DSScaledMetric private var fullLine: CGFloat
     @State private var width: CGFloat = 0
     /// Of two digits, at the size of the text.
     @State private var number: CGFloat = 0
@@ -487,7 +488,7 @@ private struct DSMonthGrid: View {
         self.locale = locale
         self.todayLabel = todayLabel
         self.choose = choose
-        _fullLine = ScaledMetric(wrappedValue: style.lineHeight, relativeTo: style.reference)
+        _fullLine = DSScaledMetric(wrappedValue: style.lineHeight, relativeTo: style.reference)
     }
 
     var body: some View {

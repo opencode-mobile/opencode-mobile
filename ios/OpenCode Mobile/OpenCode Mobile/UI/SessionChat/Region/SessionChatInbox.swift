@@ -64,6 +64,7 @@ final class SessionChatInbox {
     }
 
     func startObserving() {
+        applyCurrentRequests()
         permissionTask?.cancel()
         permissionTask = Task {
             for await requests in permissionLiveStore.observePermissions(directory: worktree) {
@@ -83,6 +84,17 @@ final class SessionChatInbox {
                 notifyChange()
             }
         }
+    }
+
+    /// Shows the requests a live store already holds on the first frame. Waiting for the
+    /// streams paints the composer first, and the prompt then pushes the timeline up. A
+    /// subagent's request is left out until its session is known; the streams fetch that.
+    private func applyCurrentRequests() {
+        let permissions = permissionLiveStore.currentPermissions(directory: worktree)
+        let questions = questionLiveStore.currentQuestions(directory: worktree)
+        if let permissions { showPermissions(permissions) }
+        if let questions { showQuestions(questions) }
+        if permissions != nil || questions != nil { notifyChange() }
     }
 
     func stop() {
@@ -431,6 +443,11 @@ final class SessionChatInbox {
         } else {
             state.permissionTopologyError = nil
         }
+        showPermissions(requests)
+        notifyChange()
+    }
+
+    private func showPermissions(_ requests: [PermissionRequest]) {
         state.permissionRequests = SessionChatViewModel.orderedPermissionRequests(
             rootSessionID: sessionID,
             sessions: state.permissionSessions,
@@ -442,7 +459,6 @@ final class SessionChatInbox {
             state.permissionSubmittingID = nil
             state.permissionError = nil
         }
-        notifyChange()
     }
 
     private func applyQuestionSnapshot(_ requests: [QuestionRequest]) async {
@@ -461,6 +477,11 @@ final class SessionChatInbox {
         } else {
             state.questionTopologyError = nil
         }
+        showQuestions(requests)
+        notifyChange()
+    }
+
+    private func showQuestions(_ requests: [QuestionRequest]) {
         let previousVisibleID = state.selectedQuestionRequest?.id
         state.questionRequests = dropOrphanQuestionRequests(
             orderedQuestionRequests(rootSessionID: sessionID, sessions: state.questionSessions, requests: requests),
@@ -476,7 +497,6 @@ final class SessionChatInbox {
         if visibleID != previousVisibleID {
             OpenCodeLog.sessionChat.info("question visible=\(visibleID ?? "none") queue=\(self.state.questionRequests.count)")
         }
-        notifyChange()
     }
 
     private func handleQuestionMutationFailure(requestID: String, error: Error, dismiss: Bool) async {

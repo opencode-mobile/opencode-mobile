@@ -18,6 +18,8 @@ struct OpenCode_MobileApp: App {
     init() {
         guard !UnitTestHost.isActive else { return }
         _ = ThemeManager.shared
+        OpenCodeLibraryTheme.prepare()
+        OpenCodeIcon.registerLibraryGlyphs()
         _ = OpenCodeTextInputFocusMonitor.shared
         _ = OpenCodeKeyboardFocusState.shared
         OpenCodeReleaseObservability.initialize()

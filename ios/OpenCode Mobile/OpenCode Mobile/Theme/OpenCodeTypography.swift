@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 import UIKit
 
@@ -81,6 +82,48 @@ enum OpenCodeTypography {
     }
 }
 
+/// Message text and its headings: a size on a fixed line height, so the gap between two blocks is
+/// exactly the spacing set between them.
+struct OpenCodeProseStyle: Sendable {
+    let size: CGFloat
+    let lineHeight: CGFloat
+    let weight: Font.Weight
+
+    static let body = OpenCodeProseStyle(size: 16, lineHeight: 24, weight: .regular)
+
+    static func heading(_ level: Int) -> OpenCodeProseStyle {
+        switch level {
+        case 1: OpenCodeProseStyle(size: 22, lineHeight: 28, weight: .semibold)
+        case 2: OpenCodeProseStyle(size: 19, lineHeight: 25, weight: .semibold)
+        case 3: OpenCodeProseStyle(size: 17, lineHeight: 24, weight: .semibold)
+        default: OpenCodeProseStyle(size: 16, lineHeight: 24, weight: .semibold)
+        }
+    }
+
+    func font(scale: CGFloat) -> Font {
+        .system(size: size * scale, weight: weight)
+    }
+
+    /// What the system font's own line lacks to reach the line height.
+    func leading(scale: CGFloat) -> CGFloat {
+        max(0, lineHeight * scale - UIFont.systemFont(ofSize: size * scale).lineHeight)
+    }
+}
+
+private struct OpenCodeProse: ViewModifier {
+    let style: OpenCodeProseStyle
+    @Environment(\.openCodeTextScale) private var scale
+
+    func body(content: Content) -> some View {
+        let leading = style.leading(scale: scale)
+        content
+            .font(style.font(scale: scale))
+            .lineSpacing(leading)
+            // The first and last lines get their share, as every line between has.
+            .padding(.vertical, leading / 2)
+    }
+}
+
 private struct OpenCodeTextScaleKey: EnvironmentKey {
     static let defaultValue: CGFloat = 1
 }
@@ -100,9 +143,8 @@ private struct OpenCodeTextScaleRegion: ViewModifier {
     @State private var preferences = AppearancePreferences.shared
 
     func body(content: Content) -> some View {
-        content.environment(
-            \.openCodeTextScale,
-            OpenCodeTypography.textScale(size: preferences.textSize(for: region), dynamicTypeSize: dynamicTypeSize)
+        content.openCodeTextScale(
+            factor: OpenCodeTypography.textScale(size: preferences.textSize(for: region), dynamicTypeSize: dynamicTypeSize)
         )
     }
 }
@@ -129,9 +171,22 @@ extension View {
         modifier(OpenCodeFixedTextScale(size: size))
     }
 
+    /// Message text at the region's text scale: font, line height, and full first and last lines.
+    func openCodeProse(_ style: OpenCodeProseStyle) -> some View {
+        modifier(OpenCodeProse(style: style))
+    }
+
     /// A type-ramp font that follows the region's text scale.
     func openCodeFont(_ style: OpenCodeTypography.Style, weight: Font.Weight? = nil) -> some View {
         modifier(OpenCodeScaledFont(style: style, weight: weight))
+    }
+}
+
+private extension View {
+    /// For the app's own text and the library's.
+    func openCodeTextScale(factor: CGFloat) -> some View {
+        environment(\.openCodeTextScale, factor)
+            .transformEnvironment(\.dsHostTheme) { $0 = $0?.drawing(textSize: .given(factor)) }
     }
 }
 
@@ -140,10 +195,7 @@ private struct OpenCodeFixedTextScale: ViewModifier {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     func body(content: Content) -> some View {
-        content.environment(
-            \.openCodeTextScale,
-            OpenCodeTypography.textScale(size: size, dynamicTypeSize: dynamicTypeSize)
-        )
+        content.openCodeTextScale(factor: OpenCodeTypography.textScale(size: size, dynamicTypeSize: dynamicTypeSize))
     }
 }
 

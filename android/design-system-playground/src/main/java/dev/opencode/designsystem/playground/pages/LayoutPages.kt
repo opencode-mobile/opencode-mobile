@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
@@ -37,11 +38,13 @@ import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSSearchField
 import dev.opencode.designsystem.components.layout.DSBottomFade
+import dev.opencode.designsystem.components.layout.DSBottomFadeStrength
 import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.layout.DSEdgeToEdgeFlush
 import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
 import dev.opencode.designsystem.components.layout.DSFlowLayout
 import dev.opencode.designsystem.components.layout.DSGrid
+import dev.opencode.designsystem.components.layout.DSGridColumns
 import dev.opencode.designsystem.components.layout.DSReadableColumn
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.components.layout.DSScreenScaffoldFloatingEdge
@@ -93,36 +96,64 @@ val LayoutPages: PageMap =
                 )
             },
         "readableColumn" to
-            ComponentSample(wide) {
-                DSReadableColumn(width = it.variant("width")) {
-                    DSText(
-                        "The path follows the shore for an hour, then climbs through pines to a flat rock where the whole bay " +
-                            "opens up. Stop there. The light is best just before six.",
-                    )
-                }
+            ComponentSample(wide, extra = {
+                Block("maxWidth: 200") { DSReadableColumn(maxWidth = 200.dp) { DSText(walk) } }
+            }) {
+                DSReadableColumn(width = it.variant("width")) { DSText(walk) }
             },
         "flowLayout" to
-            ComponentSample(wide) {
-                DSFlowLayout {
-                    listOf("Beach", "Mountains", "Quiet", "Near a station", "Dogs welcome", "Open all year", "Showers").forEach { label ->
-                        DSButton(label, {}, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
-                    }
-                }
+            ComponentSample(wide, extra = {
+                Block("gap: 10") { DSFlowLayout(gap = 10.dp) { Wishes() } }
+                Block("gap: 4, lineGap: 16") { DSFlowLayout(gap = 4.dp, lineGap = 16.dp) { Wishes() } }
+            }) {
+                DSFlowLayout { Wishes() }
             },
-        "grid" to ComponentSample(wide) { DSGrid(columns = it.variant("columns")) { (1..6).forEach { cell -> Cell("$cell") } } },
+        "grid" to
+            ComponentSample(wide, extra = { BoundedGrids() }) {
+                DSGrid(columns = it.variant("columns")) { (1..6).forEach { cell -> Cell("$cell") } }
+            },
         "splitRow" to
             ComponentSample(wide, extra = { SplitRows() }, settings = { SplitRowSettings() }) {
                 SampleSplitRow(it.variant("align"), it.variant("startGap"), it.variant("endGap"), it.variant("glyphEdge"))
             },
         "edgeToEdge" to ComponentSample(wide) { SampleEdges(it.variant("kind"), it.variant("flush")) },
         "bottomFade" to
-            ComponentSample(wide) {
-                Box(Modifier.height(DSTheme.size.row * 4)) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) { Notes() }
-                    DSBottomFade(Modifier.align(Alignment.BottomCenter))
-                }
-            },
+            ComponentSample(wide, extra = {
+                Block("height: 96") { FadedNotes(DSBottomFadeStrength.full, 96.dp) }
+                Block("height: 96, strength: part") { FadedNotes(DSBottomFadeStrength.part, 96.dp) }
+            }) { FadedNotes(it.variant("strength")) },
     )
+
+private val walk =
+    "The path follows the shore for an hour, then climbs through pines to a flat rock where the whole bay opens up. Stop there. " +
+        "The light is best just before six."
+
+@Composable
+private fun Wishes() =
+    listOf("Beach", "Mountains", "Quiet", "Near a station", "Dogs welcome", "Open all year", "Showers").forEach { label ->
+        DSButton(label, {}, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
+    }
+
+@Composable
+private fun BoundedGrids() {
+    val cells = @Composable { (1..5).forEach { cell -> Cell("$cell") } }
+    Block("adaptive, minItemWidth: 80") { DSGrid(columns = DSGridColumns.adaptive, minItemWidth = 80.dp) { cells() } }
+    Block("adaptive, maxColumns: 2") {
+        DSGrid(columns = DSGridColumns.adaptive, minItemWidth = 80.dp, maxColumns = 2) { cells() }
+    }
+    Block("adaptive, minColumns: 4") {
+        DSGrid(columns = DSGridColumns.adaptive, minItemWidth = 200.dp, minColumns = 4) { cells() }
+    }
+}
+
+@Composable
+private fun FadedNotes(
+    strength: DSBottomFadeStrength,
+    height: Dp? = null,
+) = Box(Modifier.height(DSTheme.size.row * 4)) {
+    Column(Modifier.verticalScroll(rememberScrollState())) { Notes() }
+    DSBottomFade(Modifier.align(Alignment.BottomCenter), height = height, strength = strength)
+}
 
 /** Icon buttons stand at the ends a gap of `none` and [glyphEdge] are for. [long] is a sample whose groups do not fit side by side. */
 @Composable

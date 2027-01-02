@@ -12,9 +12,12 @@ import Testing
         private let window = NSWindow(contentRect: CGRect(x: -4000, y: -4000, width: 340, height: 400), styleMask: .borderless, backing: .buffered, defer: false)
         private let host = NSHostingView(rootView: AnyView(EmptyView()))
         private let content: (Binding<Value>) -> AnyView
+        /// One that says nothing about haptics, so everything ticks.
+        private let theme: DSTheme
 
-        init(_ value: Value, @ViewBuilder _ content: @escaping (Binding<Value>) -> some View) async {
+        init(_ value: Value, style: DSStyle? = nil, @ViewBuilder _ content: @escaping (Binding<Value>) -> some View) async {
             self.value = value
+            theme = DSTheme(style: style ?? DSLibrary.shared.style("hex") ?? DSLibrary.shared.defaultStyle)
             self.content = { AnyView(content($0)) }
             window.isReleasedWhenClosed = false
             window.contentView = host
@@ -33,7 +36,7 @@ import Testing
         }
 
         private func show() {
-            host.rootView = AnyView(content(Binding { self.value } set: { self.value = $0; self.show() }).environment(\.dsHapticHeard) { [weak self] in self?.heard.append($0) })
+            host.rootView = AnyView(content(Binding { self.value } set: { self.value = $0; self.show() }).environment(\.dsTheme, theme).environment(\.dsHapticHeard) { [weak self] in self?.heard.append($0) })
         }
 
         /// Until what a change sets off has come.
@@ -63,6 +66,18 @@ import Testing
     }
 
     private let options = [DSInputOption("Pier"), DSInputOption("Harbour")]
+
+    /// A style in which the switch ticks and nothing else does.
+    @Test func aStyleSaysWhatTicks() async throws {
+        let style = try testStyle(["state": ["haptics": ["switch"]]])
+        #expect(style.state.haptics == ["switch"])
+        let toggle = await Live(false, style: style) { DSSwitch(isOn: $0, accessibilityLabel: "Ferries") }
+        try await toggle.press("Ferries")
+        #expect(toggle.value && toggle.heard == [.changed])
+        let box = await Live(false, style: style) { DSCheckbox("Ferries", isChecked: $0) }
+        try await box.press("Ferries")
+        #expect(box.value && box.heard.isEmpty)
+    }
 
     @Test func turningSomethingOnOrOffIsFelt() async throws {
         let toggle = await Live(false) { DSSwitch(isOn: $0, accessibilityLabel: "Ferries") }
@@ -149,7 +164,7 @@ import Testing
     /// Porcelain dark is a theme whose single date the library draws.
     @Test func aDayOfTheLibrarysMonthIsChosenAndFelt() async throws {
         func june(_ day: Int) -> DSDay { DSDay(year: 2025, month: 6, day: day) }
-        let locale = Locale(identifier: "en-GB"), style = try #require(DSLibrary.shared.style("opencode")), theme = DSTheme(style: style, themeID: "porcelain", dark: true)
+        let locale = Locale(identifier: "en-GB"), style = try openCodeWithItsLines(), theme = DSTheme(style: style, themeID: "porcelain", dark: true)
         func name(_ day: DSDay) -> String { day.formatted(locale) { $0.weekday(.wide).day().month(.wide).year() } }
         let live = await Live(june(14)) { DSDateAndTimePicker(value: $0, locale: locale, accessibilityLabel: "Day").environment(\.dsTheme, theme) }
         try await live.press(name(june(19)))
@@ -193,7 +208,10 @@ import Testing
     }
 
     /// The system's own kinds, as the table in the spec has them.
-    @Test func eachIsTheSystemsOwnFeedback() {
-        #expect(DSHaptic.allCases.map(\.feedback) == [.selection, .impact(weight: .medium), .impact, .impact(weight: .light), .error])
+    @Test func eachIsTheSystemsOwnFeedback() throws {
+        var state = try testStyle([:]).state
+        #expect(DSHaptic.allCases.map { $0.feedback(state) } == [.selection, .impact(weight: .medium), .impact, .impact(weight: .light), .error])
+        state.holdHaptic = .soft
+        #expect(DSHaptic.held.feedback(state) == .impact(flexibility: .soft, intensity: 0.9))
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -39,27 +40,41 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSMark
+import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.rememberNumbersKept
+import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.draw.trackThickness
+import dev.opencode.designsystem.spec.DSColors
+import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
-enum class DSChartsKind { sparkline, bar, band, proportion }
+enum class DSChartsKind { sparkline, bar, band, proportion, strip }
+
+enum class DSChartsTone { auto, accent, success, warning, danger }
+
+/** What a `sparkline` does at a point without a value: leaves it out, ends its line there, or marks the place too. */
+enum class DSChartsGaps { skip, `break`, mark }
 
 /**
  * One value of a chart: its [label], how much it is and the same in words, [text], such as "5.1 km". A `band` has [low] and [high]
  * in place of a [value]. A point with neither is a gap.
+ *
+ * An [unknown] one was not measured, which is no gap and no zero: a `bar` and a `strip` have stripes for it. [tone] is the colour of a bar
+ * or of a part of a strip, in place of the chart's.
  */
 class DSChartsPoint(
     val label: String,
@@ -67,20 +82,32 @@ class DSChartsPoint(
     val text: String = "",
     val low: Double? = null,
     val high: Double? = null,
+    val tone: DSChartsTone? = null,
+    val unknown: Boolean = false,
 ) {
     internal val top: Double? get() = high ?: value
     internal val known: Boolean get() = (value ?: low) != null
+
+    /** Whether a screen reader has something to say about it. */
+    internal val heard: Boolean get() = known || unknown && text.isNotEmpty()
 }
 
 /**
- * A small chart as wide as its place: a `sparkline`, `bar`s from zero, a `band` from low to high, or a `proportion` of parts with a
- * key. For axes, a second series or zoom, use a charting library.
+ * A small chart as wide as its place: a `sparkline`, `bar`s from zero, a `band` from low to high, a `proportion` of parts with a key, or
+ * a `strip` that shows how each of many points went. For axes, a second series or zoom, use a charting library.
  *
  * [chosen] is the place of the point that stands out, null for none; a `sparkline` then marks the last one. [height] is that of the
- * drawing alone. [showValue] puts the chosen bar's words above it, and [highText] and [lowText] name the ends of a `band`.
+ * drawing alone, and [fillHeight] takes that of its place instead, labels included. [showValue] puts the chosen bar's words above it.
+ * [highText] and [lowText] name the ends of a `band`, and [highText] stands over the end of the `bar`s, for the highest.
+ *
+ * [tone] is a status colour in place of the style's. The words have to say the same.
  *
  * A screen reader hears [accessibilityLabel], then [summary], such as "18.4 km in five walks", then each value in words. A
- * `proportion` has five colours and then begins again, so join the smallest parts. Without a value it shows [emptyText].
+ * `proportion` has five colours and then begins again, so join the smallest parts. Without a value it shows [emptyText]. With an empty
+ * label a screen reader skips the chart, for a place whose own words say what it shows.
+ *
+ * Without [describes] the chart says nothing of its own, and the caller describes it on [modifier]. The [highText] over the `bar`s is then
+ * a text like any other, read where it is drawn.
  */
 @Composable
 fun DSCharts(
@@ -89,39 +116,80 @@ fun DSCharts(
     modifier: Modifier = Modifier,
     kind: DSChartsKind = DSChartsKind.bar,
     chosen: Int? = null,
-    height: Dp = if (kind == DSChartsKind.sparkline) 40.dp else 120.dp,
+    height: Dp = kind.usualHeight,
     showValue: Boolean = false,
     highText: String = "",
     lowText: String = "",
     summary: String = "",
     emptyText: String = "",
+    tone: DSChartsTone = DSChartsTone.auto,
+    gaps: DSChartsGaps = DSChartsGaps.skip,
+    fillHeight: Boolean = false,
+    describes: Boolean = true,
 ) {
     val known = points.filter { it.known }
-    val said = listOf(accessibilityLabel, if (known.isEmpty()) emptyText else summary).filter { it.isNotEmpty() }.joinToString(", ")
-    val group =
-        modifier.fillMaxWidth().semantics {
-            contentDescription = said
-            isTraversalGroup = true
+    val takesUnknown = kind == DSChartsKind.bar || kind == DSChartsKind.strip
+    // Marked gaps are something to see, also with no value between them.
+    val marksGaps = kind == DSChartsKind.sparkline && gaps == DSChartsGaps.mark
+    val empty = known.isEmpty() && !(takesUnknown && points.any { it.unknown }) && !(marksGaps && points.isNotEmpty())
+    val said = listOf(accessibilityLabel, if (empty) emptyText else summary).filter { it.isNotEmpty() }.joinToString(", ")
+    val hidden = !describes || accessibilityLabel.isEmpty()
+    val spoken =
+        when {
+            !describes -> Modifier
+            hidden -> Modifier.clearAndSetSemantics {}
+            else ->
+                Modifier.semantics {
+                    contentDescription = said
+                    isTraversalGroup = true
+                }
         }
+    val group = modifier.fillMaxWidth().then(spoken)
     val style = DSTheme.component("charts")
+    val drawing = Modifier.fillMaxWidth().then(if (fillHeight) Modifier.fillMaxHeight() else Modifier.height(height))
     when {
         // The bar and the names of a proportion are only as tall as they need, and so is the word instead of them.
-        known.isEmpty() -> NoValues(emptyText, if (kind == DSChartsKind.proportion) 0.dp else height, style, group)
-        kind == DSChartsKind.proportion -> Proportion(known, style, group)
-        kind == DSChartsKind.sparkline ->
+        empty -> {
+            val room =
+                when {
+                    kind == DSChartsKind.proportion -> Modifier
+                    fillHeight -> Modifier.fillMaxHeight()
+                    else -> Modifier.heightIn(min = height)
+                }
+            NoValues(emptyText, room, style, group)
+        }
+        kind == DSChartsKind.proportion -> Proportion(known, tone, style, group)
+        kind == DSChartsKind.sparkline -> {
+            val shown = if (gaps == DSChartsGaps.skip) known else points
             Box(group) {
-                Sparkline(known, chosen, height, style)
-                Spoken(known, Modifier.matchParentSize())
+                Sparkline(shown, chosen, gaps, tone, style, drawing)
+                if (!hidden) Spoken(shown, Modifier.matchParentSize())
+            }
+        }
+        kind == DSChartsKind.strip ->
+            Box(group) {
+                val colors = DSTheme.colors
+                val parts = points.map { ChartPart(style.chartColors(colors, it.tone ?: tone).fill.takeIf { _ -> it.known }, it.unknown) }
+                ChartStrip(parts, drawing)
+                if (!hidden) Spoken(points, Modifier.matchParentSize())
             }
         else ->
             Row(group, Arrangement.spacedBy(DSTheme.space.sm)) {
+                val band = kind == DSChartsKind.band
+                val room = if (fillHeight) null else height
                 Box(Modifier.weight(1f)) {
-                    Columns(points, kind == DSChartsKind.band, chosen, height, showValue, style)
-                    Spoken(points, Modifier.matchParentSize())
+                    Columns(points, band, chosen, room, showValue, highText.isNotEmpty() && !band, tone, style)
+                    if (highText.isNotEmpty() && !band) {
+                        val place = Modifier.align(Alignment.TopEnd).padding(end = DSTheme.space.xxs)
+                        HighText(highText, style, if (describes) place.clearAndSetSemantics {} else place)
+                    }
+                    if (!hidden) Spoken(points, Modifier.matchParentSize())
                 }
-                if (kind == DSChartsKind.band && (highText + lowText).isNotEmpty()) {
-                    Column(Modifier.height(height).clearAndSetSemantics {}, Arrangement.SpaceBetween) {
-                        val type = style.text("labelText").tabular()
+                if (band && (highText + lowText).isNotEmpty()) {
+                    val type = style.text("labelText").tabular()
+                    val labels = if (points.hasLabels) DSTheme.space.xs + type.lineHeight() else 0.dp
+                    val ends = if (fillHeight) Modifier.fillMaxHeight().padding(bottom = labels) else Modifier.height(height)
+                    Column(ends.clearAndSetSemantics {}, Arrangement.SpaceBetween) {
                         DSLabel(highText, type, color = DSTheme.colors.textMuted)
                         DSLabel(lowText, type, color = DSTheme.colors.textMuted)
                     }
@@ -130,14 +198,52 @@ fun DSCharts(
     }
 }
 
-/** What a screen reader finds over the drawing: each value, about where it is drawn. A gap is not read. */
+private val DSChartsKind.usualHeight: Dp
+    get() =
+        when (this) {
+            DSChartsKind.sparkline -> 40.dp
+            DSChartsKind.strip -> 14.dp
+            else -> 120.dp
+        }
+
+private val List<DSChartsPoint>.hasLabels: Boolean get() = any { it.label.isNotEmpty() }
+
+/** The words for the highest bar, over the end of the drawing. */
+@Composable
+private fun HighText(
+    text: String,
+    style: DSComponentStyle,
+    modifier: Modifier,
+) {
+    val type = style.text("labelText").tabular()
+    val own = style.sizeBetween("highSize")?.let { type.sized(it.value) } ?: type
+    DSLabel(
+        text = text,
+        type = own,
+        modifier = modifier,
+        color = style.color("highColor"),
+        maxLines = 1,
+        direction = TextDirection.Content,
+    )
+}
+
+/** This role [size] units large, with lines in the same proportion. */
+private fun DSTypeRole.sized(size: Float): DSTypeRole {
+    val line = text.lineHeight * (size / text.fontSize.value)
+    return DSTypeRole(text.copy(fontSize = size.sp, lineHeight = line), family, uppercase, isTitle)
+}
+
+/**
+ * What a screen reader finds over the drawing: each value, about where it is drawn. A gap is not read, and what was not measured only when
+ * it has words.
+ */
 @Composable
 private fun Spoken(
     points: List<DSChartsPoint>,
     modifier: Modifier,
 ) = Row(modifier) {
     points.forEach { point ->
-        val words = if (point.known) Modifier.semantics { contentDescription = point.words() } else Modifier
+        val words = if (point.heard) Modifier.semantics { contentDescription = point.words() } else Modifier
         Spacer(Modifier.weight(1f).fillMaxHeight().then(words))
     }
 }
@@ -150,7 +256,7 @@ private fun DSChartsPoint.words(): String {
 @Composable
 private fun NoValues(
     text: String,
-    height: Dp,
+    room: Modifier,
     style: DSComponentStyle,
     modifier: Modifier,
 ) {
@@ -158,7 +264,7 @@ private fun NoValues(
     val stroke = DSTheme.stroke.hairline
     Box(
         modifier
-            .heightIn(min = height)
+            .then(room)
             .drawBehind { drawRect(line, Offset(0f, size.height - stroke.toPx()), Size(size.width, stroke.toPx())) }
             .padding(vertical = DSTheme.space.sm)
             .clearAndSetSemantics {},
@@ -173,11 +279,18 @@ private class ChartColors(
     val rest: Color,
 )
 
-@Composable
-private fun DSComponentStyle.chartColors(): ChartColors {
-    val colors = DSTheme.colors
-    val accent = option("color") == "accent"
-    val fill = if (accent) colors.accent else color("color")
+/** [tone] takes the place of what the setting `color` names. */
+private fun DSComponentStyle.chartColors(
+    colors: DSColors,
+    tone: DSChartsTone = DSChartsTone.auto,
+): ChartColors {
+    val accent = tone == DSChartsTone.accent || tone == DSChartsTone.auto && option("color") == "accent"
+    val fill =
+        when {
+            accent -> colors.accent
+            tone == DSChartsTone.auto -> color("color")
+            else -> colors.tone(DSTone.of(tone.name)).solid
+        }
     val rest =
         when (option("restColor")) {
             "primary" -> colors.primary
@@ -196,18 +309,24 @@ private fun Color.mixed(
 private fun Sparkline(
     points: List<DSChartsPoint>,
     chosen: Int?,
-    height: Dp,
+    gaps: DSChartsGaps,
+    tone: DSChartsTone,
     style: DSComponentStyle,
+    modifier: Modifier,
 ) {
-    val ink = style.chartColors().ink
+    val ink = style.chartColors(DSTheme.colors, tone).ink
+    if (gaps != DSChartsGaps.skip || style.option("range") != "full" || style.option("area") == "fade") {
+        ChartRuns(points.map { it.value }, chosen, gaps == DSChartsGaps.mark, ink, modifier)
+        return
+    }
     val smooth = style.option("line") == "smooth"
     val washed = style.option("area") == "fill"
-    val stroke = style.stroke("stroke")
-    val dot = DSTheme.space.sm / 2
+    val stroke = style.sizeBetween("stroke") ?: style.stroke("stroke")
+    val dot = (style.sizeBetween("dot") ?: DSTheme.space.sm) / 2
     val values = points.map { it.value ?: 0.0 }
     val marked = min(points.lastIndex, chosen ?: points.lastIndex)
     Spacer(
-        Modifier.fillMaxWidth().height(height).padding(DSTheme.space.xs).drawWithCache {
+        modifier.padding(DSTheme.space.xs).drawWithCache {
             val rtl = layoutDirection == LayoutDirection.Rtl
             val dots = sparkDots(values, size).map { if (rtl) Offset(size.width - it.x, it.y) else it }
             val line = linePath(dots, smooth)
@@ -252,7 +371,7 @@ internal fun slopes(dots: List<Offset>): List<Float> =
         if (left * right <= 0f) 0f else 2 * left * right / (left + right)
     }
 
-private fun linePath(
+internal fun linePath(
     dots: List<Offset>,
     smooth: Boolean,
 ): Path =
@@ -271,18 +390,50 @@ private fun linePath(
         }
     }
 
-/** Bars or bands with their labels under them. */
+/** Bars or bands with their labels under them. They fill their place when [height] is null. */
 @Composable
 private fun Columns(
     points: List<DSChartsPoint>,
     band: Boolean,
     chosen: Int?,
-    height: Dp,
+    height: Dp?,
     showValue: Boolean,
+    hasHigh: Boolean,
+    tone: DSChartsTone,
     style: DSComponentStyle,
 ) {
     val colors = DSTheme.colors
-    val own = style.chartColors()
+    val own = style.chartColors(colors, tone)
+    val main =
+        points.mapIndexed { index, point ->
+            val special = point.tone?.let { style.chartColors(colors, it).fill }
+            special ?: if (index == chosen || chosen == null) own.fill else own.rest
+        }
+    val baseline = if (band) "none" else style.option("baseline")
+    val hairline = DSTheme.stroke.hairline
+    val zero = DSTheme.stroke.thick
+    val drawsZero = style.option("zero") == "line"
+    val top = if (hasHigh) HIGH_ROOM else 0.dp
+    val shareBars =
+        ShareBars(
+            points = points,
+            colors = main,
+            ink = colors.text,
+            zero = if (drawsZero) colors.borderStrong else null,
+            zeroHeight = zero,
+            baseline = baseline,
+            line = colors.border,
+            lineWidth = hairline,
+            corner = style.sizeBetween("barCorner") ?: style.radius("radius"),
+            top = top,
+        ).takeIf { !band && style.option("barWidth") == "share" }
+    // What is as tall as its place has no line to add for labels that are not there.
+    val hasLine = points.hasLabels || height != null && style.option("labelRoom") != "needed"
+    if (shareBars != null && !hasLine && !showValue) {
+        val room = if (height == null) Modifier.fillMaxHeight() else Modifier.height(height)
+        Spacer(Modifier.fillMaxWidth().then(room).drawBehind { mirroredInRtl { drawShares(shareBars) } })
+        return
+    }
     val type = style.text("labelText")
     val measurer = rememberTextMeasurer(cacheSize = points.size + 1)
     val kept = rememberNumbersKept()
@@ -295,66 +446,54 @@ private fun Columns(
             ?.let { kept.joined(type.cased(it)) }
     val above = if (showValue) type.lineHeight() + DSTheme.space.xs else 0.dp
     val near = DSTheme.space.xs
-    val gap = style.space("gap")
+    val below = if (hasLine) near + type.lineHeight() else 0.dp
+    val gap = if (shareBars == null) style.space("gap") else 0.dp
     val radius = style.radius("radius")
     val bothEnds = band || style.option("barEnds") == "both"
     val middle = style.stroke("stroke")
     val widest = if (band) DSTheme.space.md else DSTheme.size.controlLg
-    val hairline = DSTheme.stroke.hairline
-    val zero = DSTheme.stroke.thick
     val shares = remember(points, band) { shares(points, band) }
     val plain = type.text.merge(TextStyle(color = inkOnGlass(colors.textMuted, DSMark.word)))
     val strong = plain.copy(color = colors.text)
+    val lineHeight = type.lineHeight()
+    val room =
+        when {
+            height == null -> Modifier.fillMaxHeight()
+            hasLine -> Modifier.height(above + height + near + lineHeight)
+            else -> Modifier.height(above + height)
+        }
     Spacer(
-        Modifier.fillMaxWidth().height(above + height + near + type.lineHeight()).drawWithCache {
+        Modifier.fillMaxWidth().then(room).drawWithCache {
             val rtl = layoutDirection == LayoutDirection.Rtl
             val slots = ChartSlots.of(size.width, points.size, gap.toPx())
             val labels =
                 words.mapIndexed { index, word ->
-                    measurer.measure(
-                        word,
-                        if (index ==
-                            chosen
-                        ) {
-                            strong
-                        } else {
-                            plain
-                        },
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                    measurer.measure(word, if (index == chosen) strong else plain, maxLines = 1, softWrap = false)
                 }
-            val shown = chartLabels(labels.map { it.size.width.toFloat() }, slots, size.width, chosen ?: -1, near.toPx())
-            val floor = (above + height).toPx()
-            val tall = height.toPx()
-            val bar = min(slots.width, widest.toPx())
+            val shown =
+                if (points.hasLabels) {
+                    chartLabels(labels.map { it.size.width.toFloat() }, slots, size.width, chosen ?: -1, near.toPx())
+                } else {
+                    emptyList()
+                }
+            val tall = height?.toPx() ?: (size.height - above.toPx() - below.toPx()).coerceAtLeast(0f)
+            val floor = if (height == null) above.toPx() + tall else (above + height).toPx()
+            // The bars end above a line that they stand on.
+            val foot = if (baseline == "on") floor - hairline.toPx() else floor
+            val most = (foot - floor + tall - top.toPx()).coerceAtLeast(0f)
+            val bar = if (shareBars == null) min(slots.width, widest.toPx()) else slots.width * SHARE
             val tops =
-                shares.map { share ->
-                    share?.let {
-                        if (it.second <= 0f &&
-                            !band
-                        ) {
-                            zero.toPx()
-                        } else {
-                            max(near.toPx(), it.second * tall)
-                        }
+                shares.mapIndexed { index, share ->
+                    when {
+                        share == null -> null
+                        shareBars != null -> shareBars.height(points[index], tall, this)
+                        share.second <= 0f && !band -> if (drawsZero) zero.toPx() else null
+                        else -> max(near.toPx(), share.second * most)
                     }
                 }
             val valueText = value?.let { measurer.measure(it, strong, maxLines = 1, softWrap = false) }
             val valuePlace =
-                valueText?.let { text ->
-                    valuePlace(
-                        text.size.width.toFloat(),
-                        slots,
-                        chosen ?: 0,
-                        bar,
-                        size.width,
-                        tops.map {
-                            it
-                                ?: 0f
-                        },
-                    )
-                }
+                valueText?.let { text -> valuePlace(text.size.width.toFloat(), slots, chosen ?: 0, bar, size.width, tops.map { it ?: 0f }) }
 
             fun mirrored(
                 x: Float,
@@ -365,8 +504,20 @@ private fun Columns(
                     val line = hairline.toPx()
                     listOf(floor - tall, floor - line).forEach { y -> drawRect(colors.border, Offset(0f, y), Size(size.width, line)) }
                 }
+                if (shareBars != null) {
+                    val under = (size.height - floor).coerceAtLeast(0f)
+                    inset(left = 0f, top = floor - tall, right = 0f, bottom = under) { mirroredInRtl { drawShares(shareBars) } }
+                } else if (!band) {
+                    val line = hairline.toPx()
+                    if (baseline == "under") drawRect(colors.border, Offset(0f, floor - line), Size(size.width, line))
+                    mirroredInRtl {
+                        points.forEachIndexed { index, point ->
+                            if (point.unknown) stripes(colors.text, Offset(index * slots.pitch, floor - tall), Size(slots.width, tall))
+                        }
+                    }
+                }
                 shares.forEachIndexed { index, share ->
-                    if (share == null) return@forEachIndexed
+                    if (share == null || shareBars != null) return@forEachIndexed
                     val on = index == chosen
                     val x = mirrored(slots.middle(index) - bar / 2, bar)
                     if (band) {
@@ -378,20 +529,18 @@ private fun Columns(
                         drawRect(if (on) colors.bg else own.ink, Offset(x, box.center.y - line / 2), Size(bar, line))
                         return@forEachIndexed
                     }
-                    val high = tops[index] ?: 0f
+                    val high = tops[index] ?: return@forEachIndexed
                     if (share.second <= 0f) {
-                        drawRect(colors.borderStrong, Offset(x, floor - high), Size(bar, high))
+                        drawRect(colors.borderStrong, Offset(x, foot - high), Size(bar, high))
                     } else {
                         val round = CornerRadius(min(radius.toPx(), min(bar, high) / if (bothEnds) 2f else 1f).coerceAtMost(bar / 2))
-                        val foot = if (bothEnds) round else CornerRadius.Zero
-                        val shape =
-                            Path().apply {
-                                addRoundRect(
-                                    RoundRect(Rect(x, floor - high, x + bar, floor), round, round, foot, foot),
-                                )
-                            }
-                        drawPath(shape, if (on || chosen == null) own.fill else own.rest)
+                        val end = if (bothEnds) round else CornerRadius.Zero
+                        val shape = Path().apply { addRoundRect(RoundRect(Rect(x, foot - high, x + bar, foot), round, round, end, end)) }
+                        drawPath(shape, main[index])
                     }
+                }
+                if (shareBars == null && baseline == "on") {
+                    drawRect(colors.border, Offset(0f, foot), Size(size.width, floor - foot))
                 }
                 shown.forEach { (index, at) ->
                     val text = labels[index]
@@ -399,7 +548,7 @@ private fun Columns(
                 }
                 if (valueText != null && valuePlace != null) {
                     val x = mirrored(valuePlace.x - valueText.size.width / 2f, valueText.size.width.toFloat())
-                    draw(valueText, x, floor - valuePlace.y - near.toPx() - valueText.size.height)
+                    draw(valueText, x, foot - valuePlace.y - near.toPx() - valueText.size.height)
                 }
             }
         },
@@ -418,7 +567,8 @@ internal fun shares(
     band: Boolean,
 ): List<Pair<Float, Float>?> {
     val known = points.filter { it.known }
-    val most = known.maxOf { it.top ?: 0.0 }
+    // Nothing may have been measured at all.
+    val most = known.maxOfOrNull { it.top ?: 0.0 } ?: 0.0
     val least = if (band) known.minOf { it.low ?: 0.0 } else 0.0
 
     fun share(value: Double) = if (most > least) ((value - least) / (most - least)).toFloat() else 1f
@@ -507,10 +657,11 @@ internal fun valuePlace(
 @Composable
 private fun Proportion(
     points: List<DSChartsPoint>,
+    tone: DSChartsTone,
     style: DSComponentStyle,
     modifier: Modifier,
 ) {
-    val colors = style.partColors()
+    val colors = style.partColors(tone)
     val radius = style.radius("radius")
     val apart = DSTheme.space.xxs
     val least = DSTheme.space.xs
@@ -584,14 +735,16 @@ internal fun partWidths(
 }
 
 @Composable
-private fun DSComponentStyle.partColors(): List<Color> {
+private fun DSComponentStyle.partColors(tone: DSChartsTone): List<Color> {
     val colors = DSTheme.colors
     if (option("parts") == "mixed") return listOf(colors.accent, colors.warning, colors.info, colors.success, colors.textSubtle)
-    val fill = chartColors().fill
+    val fill = chartColors(colors, tone).fill
     return TINTS.map { fill.mixed(it, colors.surface) }
 }
 
 /** The strengths of the one colour of a proportion in tints. The last is also that of the bars that are not chosen. */
 private val TINTS = listOf(1f, 0.76f, 0.56f, 0.4f, 0.27f)
 private const val SOFT = 0.27f
-private const val WASH = 0.14f
+
+/** Kept free over the bars for the words of the highest one. */
+private val HIGH_ROOM = 14.dp

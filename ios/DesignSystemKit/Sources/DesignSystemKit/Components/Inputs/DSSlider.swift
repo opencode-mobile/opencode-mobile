@@ -8,25 +8,37 @@ public struct DSSlider: View {
     private let range: ClosedRange<Double>
     private let kind: Kind
     private let steps: Int
+    private let stepLabels: [String]
+    private let defaultStep: Int?
     private let label: String
     @State private var width: CGFloat = 0
     @State private var isDragging = false
     @FocusState private var isFocused: Bool
     /// Counts what the person changed.
     @State private var changes = 0
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.dsFocusHook) private var hook
 
     private static let continuousMoves = 20
 
-    /// `steps` counts the positions of the stepped kind, both ends included.
-    public init(value: Binding<Double>, in range: ClosedRange<Double> = 0 ... 1, kind: Kind = .continuous, steps: Int = 5, accessibilityLabel: String) {
+    /// - Parameters:
+    ///   - steps: Counts the positions of the stepped kind, both ends included.
+    ///   - stepLabels: A name for each position, read by VoiceOver for the value. Nothing shows it.
+    ///   - defaultStep: The position that is marked, counted from 0, in a style whose steps are dots.
+    public init(
+        value: Binding<Double>, in range: ClosedRange<Double> = 0 ... 1, kind: Kind = .continuous, steps: Int = 5, stepLabels: [String] = [], defaultStep: Int? = nil,
+        accessibilityLabel: String
+    ) {
         _value = value
         self.range = range
         self.kind = kind
         self.steps = max(2, steps)
+        self.stepLabels = stepLabels
+        self.defaultStep = defaultStep
         label = accessibilityLabel
     }
 
@@ -37,30 +49,33 @@ public struct DSSlider: View {
             .frame(maxWidth: .infinity)
             .frame(height: theme.size.touch)
             .dsAnimates(.quick, value: configuration.isDragging)
+            // Without a movement in the style the animation of the caller holds.
+            .transaction(value: value) { if let move = style.animation("thumb", or: nil) { $0.animation = reducesMotion ? nil : move } }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .dsDimsWhenDisabled()
+            .dsDimsWhenDisabled(style.option("disabledLook") != "plain")
             .contentShape(Rectangle())
             .onTapGesture { move(to: $0.x, thumb: configuration.thumbWidth) }
             .modifier(DSSidewaysDrag(isDragging: $isDragging) { move(to: $0, thumb: configuration.thumbWidth) })
-            .focusable(isEnabled)
-            .focused($isFocused)
-            .focusEffectDisabled()
-            .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
-                let forward: KeyEquivalent = layoutDirection == .rightToLeft ? .leftArrow : .rightArrow
-                move(by: press.key == forward || press.key == .upArrow ? 1 : -1)
-                return .handled
-            }
+            .modifier(DSSliderKeys(isHosts: hook != nil, radius: configuration.thumbLength / 2, isFocused: $isFocused) { key in
+                move(by: key == (layoutDirection == .rightToLeft ? .leftArrow : .rightArrow) || key == .upArrow ? 1 : -1)
+            })
             .accessibilityRepresentation {
                 // An empty range has no step, and the system slider stops the app without one.
                 if range.lowerBound < range.upperBound {
                     Slider(value: Binding { value } set: { change(to: $0) }, in: range, step: (range.upperBound - range.lowerBound) / moves) { Text(label) }
+                        .modifier(DSSpokenStep(name: stepName))
                 }
             }
-            .dsHaptic(.changed, changes)
+            .dsTicks("slider", changes)
     }
 
     /// How many arrow key presses or VoiceOver swipes cross the range.
     private var moves: Double { Double(kind == .stepped ? steps - 1 : Self.continuousMoves) }
+
+    private var stepName: String? {
+        let step = Int((fraction * Double(steps - 1)).rounded())
+        return kind == .stepped && stepLabels.indices.contains(step) ? stepLabels[step] : nil
+    }
 
     private var fraction: Double { DSSliderScale.fraction(of: value, in: range) }
 
@@ -86,7 +101,10 @@ public struct DSSlider: View {
     }
 
     private enum ThumbSize: String, CaseIterable { case regular, small }
-    private enum TrackColor: String, CaseIterable { case strong, border, sunken }
+    private enum TrackColor: String, CaseIterable { case strong, border, borderSoft, sunken }
+    private enum TrackEnds: String, CaseIterable { case edge, thumb }
+    private enum ThumbFill: String, CaseIterable { case color, bg, surface }
+    private enum Tick: String, CaseIterable { case line, dot }
 
     private static let smallThumb: CGFloat = 14
 
@@ -98,14 +116,16 @@ public struct DSSlider: View {
         let trackColor = switch style.option("trackColor", as: TrackColor.self) {
         case .strong: theme.colors.borderStrong
         case .border: theme.colors.border
+        case .borderSoft: theme.colors[.borderSoft]
         case .sunken: theme.colors.surfaceSunken
         }
+        let face = face(style)
         return DSSliderConfiguration(
             fraction: fraction,
             steps: kind == .stepped ? steps : nil,
             isDragging: isDragging || previewState == .pressed,
             isFocused: isFocused,
-            fill: theme.fill(.solid, tone: style.tone("color")),
+            fill: fill(style),
             track: style.track("track"),
             trackColor: trackColor,
             radius: style.radius("radius"),
@@ -113,10 +133,74 @@ public struct DSSlider: View {
             thumbWidth: thumb == .bar ? DSTrack.slim.thickness + 2 * stroke : thumbLength,
             thumbLength: thumbLength,
             // On a small one the gap would be nearly as large as the thumb.
-            thumbGap: own.map { $0 < Self.smallThumb } == true ? 0 : theme.space.xxs,
-            stroke: stroke
+            thumbGap: face != nil || own.map { $0 < Self.smallThumb } == true ? 0 : theme.space.xxs,
+            stroke: stroke,
+            endsUnderThumb: style.option("trackEnds", as: TrackEnds.self) == .thumb,
+            dots: dots(style),
+            face: face
         )
     }
+
+    private func fill(_ style: DSComponentStyle) -> DSFillStyle {
+        var fill = theme.fill(.solid, tone: style.tone("color"))
+        // The one word that is no tone.
+        if style.option("color") == "text" { (fill.background, fill.content) = (theme.colors.text, theme.colors.bg) }
+        return fill
+    }
+
+    private func dots(_ style: DSComponentStyle) -> DSSliderConfiguration.Dots? {
+        guard style.option("tick", as: Tick.self) == .dot else { return nil }
+        let color = fill(style).background ?? theme.colors.text, size = style.between("tick") ?? theme.space.sm
+        let isFaint = style.option("defaultMark") == "faint"
+        return .init(
+            size: size, color: theme.colors.border, passedColor: style.option("tickPassed") == "color" ? color : theme.colors.border,
+            marked: defaultStep, markedSize: isFaint ? size : style.between("tickDefault") ?? theme.space.md, markedColor: isFaint ? theme.colors[style.option("defaultMarkColor") == "textFaint" ? .textFaint : .glyphFaint] : nil
+        )
+    }
+
+    /// A ground would be lost on a dark page, so there it is the ink.
+    private func face(_ style: DSComponentStyle) -> DSSliderConfiguration.Face? {
+        let ground: Color
+        switch style.option("thumbFill", as: ThumbFill.self) {
+        case .color: return nil
+        case .bg: ground = theme.colors.bg
+        case .surface: ground = theme.colors.surface
+        }
+        return .init(
+            fill: theme.isDark ? theme.colors.text : ground, line: theme.colors.border, lineWidth: theme.stroke.hairline,
+            shadow: theme.colors.shadow.opacity(Double(style.between("shadowStrength") ?? 0.12)), shadowBlur: style.between("shadow") ?? theme.elevation.low.blur
+        )
+    }
+}
+
+/// The keyboard of a slider: its own, or its host's.
+private struct DSSliderKeys: ViewModifier {
+    let isHosts: Bool
+    let radius: CGFloat
+    let isFocused: FocusState<Bool>.Binding
+    let move: (KeyEquivalent) -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        if isHosts {
+            content.dsHooksFocus(radius: radius) {}
+        } else {
+            content
+                .focusable(isEnabled)
+                .focused(isFocused)
+                .focusEffectDisabled()
+                .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
+                    move(press.key)
+                    return .handled
+                }
+        }
+    }
+}
+
+private struct DSSpokenStep: ViewModifier {
+    let name: String?
+
+    func body(content: Content) -> some View { if let name { content.accessibilityValue(name) } else { content } }
 }
 
 /// Values and their place on the track, from 0 to 1.
@@ -156,6 +240,31 @@ public struct DSSliderConfiguration: Sendable {
     /// The room in the colour of the page round a thumb without a border.
     public let thumbGap: CGFloat
     public let stroke: CGFloat
+    /// The track ends under the middle of a thumb at either end, and not at the edge.
+    public let endsUnderThumb: Bool
+    /// The steps as dots. Nil is a line for each.
+    public let dots: Dots?
+    /// A thumb that is not in the slider's colour. Nothing else shows that it is dragged.
+    public let face: Face?
+
+    public struct Dots: Sendable {
+        public let size: CGFloat
+        public let color: Color
+        /// Of the steps up to the thumb.
+        public let passedColor: Color
+        /// The step that stands out, and how.
+        public let marked: Int?
+        public let markedSize: CGFloat
+        public let markedColor: Color?
+    }
+
+    public struct Face: Sendable {
+        public let fill, line: Color
+        /// Half of it lies outside the thumb.
+        public let lineWidth: CGFloat
+        public let shadow: Color
+        public let shadowBlur: CGFloat
+    }
 }
 
 extension View {
@@ -178,19 +287,47 @@ private struct DefaultSlider: View {
             let inset = configuration.thumbWidth / 2
             let length = area.size.width - configuration.thumbWidth
             ZStack(alignment: .leading) {
-                track(filledTo: inset + configuration.fraction * length)
-                if let steps = configuration.steps {
+                if configuration.endsUnderThumb {
+                    // Two bars, the filled one over the other, each with its own ends.
+                    let bar = dsShape(configuration.radius).like(theme, isCapsule: true)
+                    bar.fill(configuration.trackColor)
+                        .overlay { if configuration.stroke > 0 { bar.strokeBorder(theme.colors.borderStrong, lineWidth: configuration.stroke) } }
+                        .frame(height: configuration.track)
+                        .padding(.horizontal, inset)
+                    bar.fill(configuration.fill.background ?? .clear)
+                        .frame(width: max(0, configuration.fraction * length), height: configuration.track)
+                        .offset(x: inset)
+                } else {
+                    track(filledTo: inset + configuration.fraction * length)
+                }
+                if let steps = configuration.steps, let dots = configuration.dots {
+                    ForEach(0 ..< steps, id: \.self) { step in
+                        dot(step, of: steps, dots).position(x: inset + CGFloat(step) / CGFloat(steps - 1) * length, y: area.size.height / 2)
+                    }
+                } else if let steps = configuration.steps {
                     ForEach(0 ..< steps, id: \.self) { step in
                         Rectangle().fill(theme.marks.textSubtle)
                             .frame(height: DSTrack.slim.thickness * 3)
                             .dsCentered(at: inset + CGFloat(step) / CGFloat(steps - 1) * length, width: theme.stroke.thick)
                     }
                 }
-                halo.dsCentered(at: inset + configuration.fraction * length, width: configuration.thumbWidth)
-                thumb.dsCentered(at: inset + configuration.fraction * length, width: configuration.thumbWidth)
+                if let face = configuration.face {
+                    thumb(face).position(x: inset + configuration.fraction * length, y: area.size.height / 2)
+                } else {
+                    halo.dsCentered(at: inset + configuration.fraction * length, width: configuration.thumbWidth)
+                    thumb.dsCentered(at: inset + configuration.fraction * length, width: configuration.thumbWidth)
+                }
             }
             .frame(width: area.size.width, height: area.size.height, alignment: .leading)
         }
+    }
+
+    private func dot(_ step: Int, of steps: Int, _ dots: DSSliderConfiguration.Dots) -> some View {
+        let isMarked = step == dots.marked, size = isMarked ? dots.markedSize : dots.size
+        // A thumb on a step has passed it, however the share is rounded.
+        let isPassed = Double(step) <= configuration.fraction * Double(steps - 1) + 0.001
+        return Circle().fill(isMarked ? dots.markedColor ?? (isPassed ? dots.passedColor : dots.color) : isPassed ? dots.passedColor : dots.color)
+            .frame(width: size, height: size)
     }
 
     private func track(filledTo end: CGFloat) -> some View {
@@ -222,6 +359,19 @@ private struct DefaultSlider: View {
             .opacity(configuration.isDragging ? Self.haloOpacity : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func thumb(_ face: DSSliderConfiguration.Face) -> some View {
+        // The system's circle is not mirrored, which would move the softened pixels of its edge.
+        if configuration.thumb == .round { thumb(face, Circle()) } else { thumb(face, dsShape(thumbRadius)) }
+    }
+
+    private func thumb(_ face: DSSliderConfiguration.Face, _ shape: some Shape) -> some View {
+        shape.fill(face.fill)
+            .overlay { shape.stroke(face.line, lineWidth: face.lineWidth) }
+            .shadow(color: face.shadow, radius: face.shadowBlur / 2, y: theme.stroke.hairline)
+            .frame(width: configuration.thumbWidth, height: configuration.thumbLength)
+            .dsFocusRing(radius: thumbRadius, isFocused: configuration.isFocused)
     }
 
     private var thumb: some View {

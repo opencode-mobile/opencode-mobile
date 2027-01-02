@@ -4,19 +4,38 @@ import SwiftUI
 /// height of its row. The value breaks between its words and never inside a number.
 public struct DSStatTile: View {
     public enum Trend: String, CaseIterable, Sendable { case none, up, down }
+    public enum Digits: String, CaseIterable, Sendable { case auto, tabular }
 
     private let value: String
     private let label: String
     private let trend: Trend
     private let delta: String?
     private let deltaLabel: String?
+    private let detail: String?
+    private let labelMaxLines: Int?
+    private let valueMaxLines: Int?
+    private let detailMaxLines: Int?
+    private let minScale: CGFloat
+    private let valueDigits: Digits
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsFillsCell) private var fillsCell
     @DSIconScale private var iconScale
 
     /// `delta` shows only with a trend. The direction is only drawn, so pass what VoiceOver reads for it
-    /// in `deltaAccessibilityLabel`, such as "Up 12%".
-    public init(value: String, label: String, trend: Trend = .none, delta: String? = nil, deltaAccessibilityLabel: String? = nil) {
+    /// in `deltaAccessibilityLabel`, such as "Up 12%". `detail` is a line under the value, for what a trend cannot say. The three
+    /// `…MaxLines` cut a text, which VoiceOver still reads whole, and `minScale` lets the value shrink that far before it is cut.
+    /// `valueDigits: tabular` makes the digits of the value equally wide, so that a number that changes stays where it is.
+    public init(
+        value: String, label: String, trend: Trend = .none, delta: String? = nil, deltaAccessibilityLabel: String? = nil, detail: String? = nil,
+        labelMaxLines: Int? = nil, valueMaxLines: Int? = nil, detailMaxLines: Int? = nil, minScale: CGFloat = 1,
+        valueDigits: Digits = .auto
+    ) {
+        self.detail = detail
+        self.labelMaxLines = labelMaxLines
+        self.valueMaxLines = valueMaxLines
+        self.detailMaxLines = detailMaxLines
+        self.minScale = minScale
+        self.valueDigits = valueDigits
         self.value = value
         self.label = label
         self.trend = trend
@@ -26,29 +45,50 @@ public struct DSStatTile: View {
 
     public var body: some View {
         let style = theme.component("statTile")
-        let box = DSBox(
-            theme.grounds.fill(.surface, stroke: style.stroke("stroke")),
+        var box = DSBox(
+            theme.grounds.fill(style.fill("fill"), stroke: style.stroke("stroke")),
             radius: style.radius("radius"),
             elevation: style.elevation("elevation")
-        )
-        VStack(alignment: .leading, spacing: theme.space.xs) {
+        ).filledExactly
+        let _ = box.hasLineOnEdge = theme.component("card").option("strokePlace") == "edge"
+        let padX = style.between("padX") ?? style.space("pad"), padY = style.between("padY") ?? style.space("pad")
+        VStack(alignment: .leading, spacing: style.space("gap")) {
             Text(label)
                 .dsTextStyle(style.text("labelText"))
-                .foregroundStyle(theme.colors.textMuted)
-            ValueLine(gap: theme.space.sm, lineGap: theme.space.xs) { numbers(style) }
+                .foregroundStyle(style.option("labelColor") == "textSubtle" ? theme.colors.textSubtle : theme.colors.textMuted)
+                .lineLimit(labelMaxLines)
+            if delta != nil, trend != .none { ValueLine(gap: theme.space.sm, lineGap: theme.space.xs) { numbers(style) } } else { number(style) }
+            if let detail {
+                Text(detail)
+                    .dsTextStyle(style.text("detailText"))
+                    .foregroundStyle(theme.colors.textMuted)
+                    .lineLimit(detailMaxLines)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .padding(style.space("pad"))
+        .padding(.horizontal, padX)
+        .padding(.vertical, padY)
         .frame(maxWidth: .infinity, maxHeight: fillsCell ? .infinity : nil, alignment: .topLeading)
         .dsBox(box)
-        .dsHoldsWords([(value, style.text("valueText")), (label, style.text("labelText"))], padding: style.space("pad"))
+        .modifier(HeldWords(texts: wholeTexts(style), padding: padX, hasEvenDigits: valueDigits == .tabular))
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(label)
-        .accessibilityValue([value, trend == .none ? nil : deltaLabel ?? delta].compactMap(\.self).joined(separator: ", "))
+        .accessibilityValue([value, trend == .none ? nil : deltaLabel ?? delta, detail].compactMap(\.self).joined(separator: ", "))
+    }
+
+    /// The texts whose words must not break. One that is cut to its lines asks for no room.
+    private func wholeTexts(_ style: DSComponentStyle) -> [(String, DSTextStyle)] {
+        (valueMaxLines == nil ? [(value, style.text("valueText"))] : []) + (labelMaxLines == nil ? [(label, style.text("labelText"))] : [])
+            + (detailMaxLines == nil ? detail.map { [($0, style.text("detailText"))] } ?? [] : [])
+    }
+
+    private func number(_ style: DSComponentStyle) -> some View {
+        (valueDigits == .tabular ? Text(value).monospacedDigit() : Text(value)).dsTitleInk(style.text("valueText")).dsTextStyle(style.text("valueText")).lineLimit(valueMaxLines).minimumScaleFactor(minScale)
     }
 
     @ViewBuilder private func numbers(_ style: DSComponentStyle) -> some View {
-        Text(value).dsTitleInk(style.text("valueText")).dsTextStyle(style.text("valueText"))
+        number(style)
         if let delta, trend != .none {
             let role: DSColorRole = trend == .up ? .success : .dangerText
             let drop = theme.size.iconSm * iconScale / 2
@@ -62,6 +102,14 @@ public struct DSStatTile: View {
             .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + drop }
         }
     }
+}
+
+private struct HeldWords: ViewModifier {
+    let texts: [(String, DSTextStyle)]
+    let padding: CGFloat
+    let hasEvenDigits: Bool
+
+    func body(content: Content) -> some View { if texts.isEmpty { content } else { content.dsHoldsWords(texts, padding: padding, tabular: hasEvenDigits) } }
 }
 
 /// The value with the change after it on the same baseline, or below it where the line is too narrow.

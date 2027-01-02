@@ -40,6 +40,7 @@ import dev.opencode.designsystem.components.actions.IconButtonFrame
 import dev.opencode.designsystem.components.actions.LocalDSBarSpot
 import dev.opencode.designsystem.components.actions.LocalDSOnBar
 import dev.opencode.designsystem.components.actions.SizedIconButton
+import dev.opencode.designsystem.components.actions.iconButtonFill
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgePlace
 import dev.opencode.designsystem.draw.DSContainer
@@ -48,6 +49,7 @@ import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSInteractionState
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.LocalDSOnPicture
 import dev.opencode.designsystem.draw.OnFill
@@ -56,11 +58,15 @@ import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
+import dev.opencode.designsystem.draw.dsPointer
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.forDanger
 import dev.opencode.designsystem.draw.iconXl
+import dev.opencode.designsystem.draw.indication
+import dev.opencode.designsystem.draw.isGlassHere
 import dev.opencode.designsystem.draw.materialFill
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.pageGrounds
@@ -101,7 +107,7 @@ class DSBarButton(
 class DSBarAction(
     val glyph: DSGlyph,
     val label: String,
-    val emphasis: DSIconButtonEmphasis = DSIconButtonEmphasis.tertiary,
+    emphasis: DSIconButtonEmphasis? = null,
     val enabled: Boolean = true,
     val badge: Boolean = false,
     val look: DSIconButtonLook? = null,
@@ -109,11 +115,17 @@ class DSBarAction(
     val badgeContent: (@Composable () -> Unit)? = null,
     val badgePlace: DSBadgePlace = DSBadgePlace.top,
     val onClick: () -> Unit,
-) : DSBarItem
+) : DSBarItem {
+    /** `tertiary` where the caller says nothing. */
+    val emphasis: DSIconButtonEmphasis = emphasis ?: DSIconButtonEmphasis.tertiary
+
+    /** The one that counts with `actionFill: own`, where an Icon Button is `secondary` unless it says otherwise. */
+    internal val ownEmphasis: DSIconButtonEmphasis = emphasis ?: DSIconButtonEmphasis.secondary
+}
 
 /**
  * How a Top Bar draws its icon buttons: [circled] ones are [side] across, and [joined] ones share a capsule. [stroke] lines their shape, and
- * [gap] is the room between two shapes where the style sets it.
+ * [gap] is the room between two shapes where the style sets it. With [own] each is the Icon Button it is, in the bar's material.
  */
 internal data class BarButtonLook(
     val circled: Boolean,
@@ -122,11 +134,12 @@ internal data class BarButtonLook(
     val joined: Boolean,
     val stroke: Dp,
     val gap: Dp? = null,
+    val own: Boolean = false,
 )
 
 /** The room between two icon buttons. Those of a Media Header stand as far apart as on its picture, where they are circles. */
 @Composable
-internal fun BarButtonLook.between(inHeader: Boolean): Dp = gap ?: if (circled || inHeader) DSTheme.space.sm else DSTheme.space.xs
+internal fun BarButtonLook.between(inHeader: Boolean): Dp = gap ?: if (circled || own || inHeader) DSTheme.space.sm else DSTheme.space.xs
 
 /** Whether a Top Bar draws this one by its own look, because the style has that look. */
 @Composable
@@ -137,6 +150,12 @@ internal fun DSBarAction.hasOwnLook(): Boolean = look != null && look.name in DS
 internal fun DSComponentStyle.barButtonLook(): BarButtonLook {
     val circled = option("actionFill") == "tonal"
     val size = DSTheme.size
+    val ownGap = option("actionGap").takeIf { it != "auto" }?.let { DSTheme.space[it] }
+    if (option("actionFill") == "own") {
+        val button = DSTheme.component("iconButton")
+        val glyph = button.sizeBetween("glyph") ?: size.iconMd
+        return BarButtonLook(false, button.size("size"), glyph, joined = false, stroke = DSTheme.stroke.none, gap = ownGap, own = true)
+    }
     return BarButtonLook(
         circled = circled,
         side = if (circled) size("actionSize") else DSTheme.component("iconButton").size("sizeCompact"),
@@ -149,7 +168,7 @@ internal fun DSComponentStyle.barButtonLook(): BarButtonLook {
             },
         joined = circled && option("actionGroup") == "joined",
         stroke = if (circled) stroke("actionStroke") else DSTheme.stroke.none,
-        gap = option("actionGap").takeIf { it != "auto" }?.let { DSTheme.space[it] },
+        gap = ownGap,
     )
 }
 
@@ -281,6 +300,8 @@ internal fun BarActionButton(
                         side = look.side,
                     )
                 }
+            } else if (look?.own == true) {
+                OwnBarButton(action, look)
             } else if (look?.circled != true) {
                 SizedIconButton(
                     glyph = action.glyph,
@@ -295,6 +316,7 @@ internal fun BarActionButton(
                 )
             } else {
                 val fill = if (inCapsule) capsuleFill(action.emphasis) else circleFill(action.emphasis, look.stroke)
+                val faint = fill.faintOnGlass(action.enabled)
                 IconButtonFrame(
                     accessibilityLabel = action.label,
                     onClick = action.onClick,
@@ -303,6 +325,8 @@ internal fun BarActionButton(
                     side = look.side,
                     elevation = DSTheme.elevation.none,
                     press = rememberDSPress(enabled = action.enabled),
+                    modifier = if (faint == null) Modifier else Modifier.dsDisabled(true, faint),
+                    fades = faint == null,
                     insetFocus = inCapsule,
                 ) {
                     DSGlyphMark(action.glyph, glyphSize)
@@ -323,6 +347,63 @@ internal fun BarActionButton(
         }
     }
 }
+
+/** An action with `actionFill: own`: the Icon Button it is. One without a colour of its own stands on the bar's material. */
+@Composable
+private fun OwnBarButton(
+    action: DSBarAction,
+    look: BarButtonLook,
+) {
+    val emphasis = action.ownEmphasis
+    val faint = DSTheme.component("iconButton").iconButtonFill(emphasis).onBar(emphasis).faintOnGlass(action.enabled)
+    SizedIconButton(
+        glyph = action.glyph,
+        glyphSize = look.glyphSize,
+        accessibilityLabel = action.label,
+        onClick = action.onClick,
+        modifier = if (faint == null) Modifier else Modifier.dsDisabled(true, faint),
+        emphasis = emphasis,
+        enabled = action.enabled,
+        badge = action.badgeContent,
+        badgePlace = action.badgePlace,
+        side = look.side,
+        ground = { it.onBar(emphasis) },
+        fades = faint == null,
+    )
+}
+
+/**
+ * This fill of an Icon Button in a bar with `actionFill: own`. A `primary` and an `accent` one, and a `danger` one that is filled, have a
+ * colour of their own and stay solid; a `tertiary` one has no shape.
+ */
+@Composable
+internal fun DSFill.onBar(emphasis: DSIconButtonEmphasis): DSFill {
+    val bar = DSTheme.component("topBar")
+    val danger = emphasis == DSIconButtonEmphasis.danger && background.alpha == 0f
+    if (emphasis != DSIconButtonEmphasis.secondary && !danger || !bar.isGlassHere("actionMaterial")) return this
+    return bar.materialFill("actionMaterial", if (danger) dsFill("sunken").forDanger() else this).seenThrough(bar)
+}
+
+/** This fill as strong as the style says that glass is under a bar's buttons. */
+private fun DSFill.seenThrough(bar: DSComponentStyle): DSFill {
+    val strength = bar.sizeBetween("actionGlassGround")?.takeIf { material == DSFillMaterial.glass } ?: return this
+    return copy(background = background.copy(alpha = strength.value))
+}
+
+/** How strong all of a disabled button of glass is, where the style says it. Null where it is as any other. */
+@Composable
+private fun DSFill.faintOnGlass(enabled: Boolean): Float? =
+    if (enabled || material != DSFillMaterial.glass) null else DSTheme.component("topBar").sizeBetween("actionDisabled")?.value
+
+/** What an app puts into a Top Bar and draws as on the page: the bar gives its buttons no height, no glyph size and no shape. */
+@Composable
+fun DSApartFromBar(content: @Composable () -> Unit) =
+    CompositionLocalProvider(
+        LocalDSLeadingLook provides null,
+        LocalDSBarSpot provides null,
+        LocalDSOnBar provides false,
+        content = content,
+    )
 
 /** How a Top Bar draws an Icon Button that stands in its leading place by itself. Null anywhere else. */
 internal val LocalDSLeadingLook = staticCompositionLocalOf<BarButtonLook?> { null }
@@ -357,8 +438,11 @@ internal fun circleFill(
 ): DSFill =
     if (emphasis == DSIconButtonEmphasis.primary) {
         dsFill("solid", DSTone.of(DSTheme.component("iconButton").option("primaryColor")))
+    } else if (emphasis == DSIconButtonEmphasis.accent) {
+        dsFill("solid", DSTone.accent)
     } else {
-        val shape = DSTheme.component("topBar").materialFill("actionMaterial", dsFill("sunken", stroke = stroke))
+        val bar = DSTheme.component("topBar")
+        val shape = bar.materialFill("actionMaterial", dsFill("sunken", stroke = stroke)).seenThrough(bar)
         if (emphasis == DSIconButtonEmphasis.danger) shape.forDanger() else shape
     }
 
@@ -489,11 +573,13 @@ internal fun EdgePressable(
         val press = rememberDSPress(enabled = enabled)
         val none = DSTheme.elevation.none
         val fill = DSFill(background, contentColor, destructive = destructive)
+        val over = DSOverTint(shape).offGlass(fill)
         Box(
             modifier =
                 modifier
                     .focusShape(isControl = enabled)
-                    .clickable(press.interactions, indication = press.touch, enabled = enabled, role = role, onClick = onClick)
+                    .dsPointer(enabled)
+                    .clickable(press.interactions, press.indication(over), enabled = enabled, role = role, onClick = onClick)
                     .dsPressMotion(press, none)
                     .dsDisabled(!enabled)
                     .dsContainer(fill, shape, none, press)
@@ -519,6 +605,18 @@ internal fun Modifier.barEdge(
     val color = if (isGlass) fill.border else DSTheme.colors.border
     return edgeRule(if (isGlass) fill.borderWidth else stroke, top = true) { color }
 }
+
+/** A line of [width] in the room that the bar leaves for it at its foot. Between two pixels it covers a part of the last one. */
+internal fun Modifier.ruleBelow(
+    width: Dp,
+    color: Color,
+): Modifier =
+    drawWithContent {
+        drawContent()
+        val line = width.toPx()
+        val middle = size.height - width.roundToPx() + line / 2
+        if (line > 0f) drawLine(color, Offset(0f, middle), Offset(size.width, middle), line)
+    }
 
 /** A line along the top or bottom edge, over the bar's fill. The bar adds [width] of padding there. */
 internal fun Modifier.edgeRule(

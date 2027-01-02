@@ -165,7 +165,7 @@ struct InboxScreen: View {
     private func row(_ update: Update) -> some View {
         DSSwipeActions(leading: [
             DSSwipeAction(.inbox, label: "Unread", tone: .accent) { notices.show("\(update.title) is unread") },
-        ], fullSwipe: true, revealed: Binding { opened == update.title ? .leading : nil } set: { edge in
+        ], fullSwipe: true, open: Binding { opened == update.title ? .leading : nil } set: { edge in
             if edge != nil { opened = update.title } else if opened == update.title { opened = nil }
         }) {
             DSListItem(update.title, subtitle: update.detail, lines: .two, leading: .avatar, trailing: .value, action: { notices.tap(update.title) }, leadingContent: {

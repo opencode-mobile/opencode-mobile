@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Live: "Working", the summary, running child sessions and the latest running
+/// Live: "Working", the summary, the run's child sessions and the latest running
 /// tool. Settled: one "N steps · Read, Edit" line with the worst status, then
 /// the child sessions the run used.
 enum OpenCodeActivityCardState: Equatable, Sendable {
@@ -51,15 +51,14 @@ enum OpenCodeActivityLineStatus: String, CaseIterable, Sendable {
     }
 }
 
-/// A child session on an Activity Card: running on a live card, any status on
-/// a settled one.
+/// A child session on an Activity Card, running or finished.
 struct OpenCodeActivityAgentRow: Equatable, Sendable, Identifiable {
     let id: String
     let agentName: String
-    /// Live: what the child is doing now, or its description. Settled: its
+    /// Running: what the child is doing now, or its description. Finished: its
     /// result line, or its description.
     let action: String?
-    /// Live only: the child's start, for its elapsed time.
+    /// Running only: the child's start, for its elapsed time.
     let startedAtMs: Int64?
 }
 
@@ -78,7 +77,7 @@ struct OpenCodeActivityCurrentRow: Equatable, Sendable {
 
 /// Activity Card (#779): one card per run of an agent's steps. Live, a
 /// shimmering "Working" header with elapsed time, a summary line, one row per
-/// running child session, and a footer band with the latest running tool that
+/// child session, and a footer band with the latest running tool that
 /// opens the live activity sheet. Settled, one "N steps · Read, Edit" line that
 /// opens the same sheet, then the child sessions the run used, each pushing its
 /// session. Nothing expands inline.
@@ -86,7 +85,7 @@ struct OpenCodeActivityCard: View {
     let state: OpenCodeActivityCardState
     /// Live: "6 steps · 3 reads · 1 search". Settled: the tool names, "Read, Edit, Agent".
     let summary: String
-    /// Live: running child sessions. Settled: every child session of the run.
+    /// Every child session of the run, live and settled.
     let agents: [OpenCodeActivityAgentRow]
     /// Live only: the latest running tool, or nil while nothing but agents runs.
     let current: OpenCodeActivityCurrentRow?
@@ -545,6 +544,8 @@ struct OpenCodeActivityChevron: View {
         case sheet
         case card
         case cardFooter
+        /// After an Activity Line's text.
+        case line
     }
 
     var placement: Placement = .sheet
@@ -560,6 +561,7 @@ struct OpenCodeActivityChevron: View {
         case .sheet: OpenCodeColors.textWeaker
         case .card: OpenCodeColors.iconBase
         case .cardFooter: OpenCodeColors.textBase
+        case .line: OpenCodeColors.textWeak
         }
     }
 }

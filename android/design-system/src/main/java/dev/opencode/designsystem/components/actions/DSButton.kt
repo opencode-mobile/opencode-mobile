@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainWidth
@@ -28,29 +29,35 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFixedSize
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSLongPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.LocalDSOnSolid
+import dev.opencode.designsystem.draw.directionOfLayout
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.filledOverPage
 import dev.opencode.designsystem.draw.here
+import dev.opencode.designsystem.draw.longPressOf
 import dev.opencode.designsystem.draw.onPicture
-import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.roundOneLine
 import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.dsShape
 import kotlin.math.roundToInt
 
-enum class DSButtonEmphasis { primary, secondary, tertiary, danger }
+enum class DSButtonEmphasis { primary, secondary, tertiary, danger, accent }
 
 enum class DSButtonSize { regular, compact, medium, mini }
 
 enum class DSButtonWidth { hug, fill }
 
 enum class DSButtonWords { shown, hidden }
+
+/** `pill` has round ends and, where the style says so, a room and a least width of its own. */
+enum class DSButtonShape { auto, pill }
 
 /**
  * True for the action of an Inline Notice or a Banner. A `soft` button would clash with the message's own colour, so it is
@@ -91,11 +98,12 @@ internal fun DSComponentStyle.buttonFill(emphasis: DSButtonEmphasis): DSFill {
         DSButtonEmphasis.primary -> dsFill(option("primaryFill"), DSTone.of(option("primaryColor")), stroke)
         DSButtonEmphasis.secondary -> {
             val word = secondaryButtonFill(LocalDSInMessage.current)
+            if (word == "wash") return buttonWash()
             val fill = dsFill(word, DSTone.neutral, stroke)
             when (word) {
                 "soft" -> fill
                 "outline" -> fill.copy(content = buttonInk("secondaryColor") ?: fill.content).outlinedIn(option("outlineColor"))
-                else -> fill.copy(content = buttonInk("secondaryColor") ?: fill.content)
+                else -> fill.copy(content = buttonInk("secondaryColor") ?: fill.content).linedAs(word)
             }
         }
         DSButtonEmphasis.tertiary -> {
@@ -103,13 +111,25 @@ internal fun DSComponentStyle.buttonFill(emphasis: DSButtonEmphasis): DSFill {
             fill.copy(content = buttonInk("tertiaryColor") ?: fill.content)
         }
         DSButtonEmphasis.danger -> dsFill(option("dangerFill"), DSTone.danger, stroke).copy(destructive = true)
+        DSButtonEmphasis.accent -> dsFill("solid", DSTone.accent, stroke)
     }
 }
+
+@Composable
+private fun DSComponentStyle.kindOf(emphasis: DSButtonEmphasis): ButtonKind =
+    when (emphasis) {
+        DSButtonEmphasis.accent -> ButtonKind.accent
+        DSButtonEmphasis.tertiary -> ButtonKind.bare
+        DSButtonEmphasis.secondary -> if (secondaryButtonFill(LocalDSInMessage.current) == "wash") ButtonKind.wash else ButtonKind.filled
+        else -> ButtonKind.filled
+    }
 
 /**
  * Starts an action. A long [label] takes more lines, broken between words. While [loading] it keeps its width, shows a spinner and takes no
  * input. With [words] `hidden` its [leadingIcon] stands alone and the label is what a screen reader says; it is for a button that stands
- * with others. [leadingDot] is a dot of a colour of its own in place of the [leadingIcon], for a label that has one.
+ * with others. [leadingDot] is a dot of a colour of its own in place of the [leadingIcon], for a label that has one. [maxLines] cuts the
+ * label, after it got smaller down to [minScale] of its size. [longPress] is a second thing the button does when it is held, on a secondary
+ * click and on the menu key, and [longPressLabel] what a screen reader says that it does.
  */
 @Composable
 fun DSButton(
@@ -126,11 +146,17 @@ fun DSButton(
     look: DSButtonLook? = null,
     words: DSButtonWords = DSButtonWords.shown,
     leadingDot: Color? = null,
+    shape: DSButtonShape = DSButtonShape.auto,
+    maxLines: Int = Int.MAX_VALUE,
+    minScale: Float = 1f,
+    longPress: (() -> Unit)? = null,
+    longPressLabel: String? = null,
 ) {
+    val pill = shape == DSButtonShape.pill
     ButtonBody(
         label = label,
         onClick = onClick,
-        shape = DSTheme.component("button", look.here()).shape("radius"),
+        shape = if (pill) dsShape(DSTheme.shape.full) else DSTheme.component("button", look.here()).shape("radius"),
         modifier = modifier,
         emphasis = emphasis,
         size = size,
@@ -142,13 +168,17 @@ fun DSButton(
         look = look,
         words = words,
         leadingDot = leadingDot,
+        pill = pill,
+        maxLines = maxLines,
+        minScale = minScale,
+        longPress = longPressOf(longPress, longPressLabel),
     )
 }
 
 /**
  * [DSButton] in a given [shape], for a Button Group that joins its buttons. A [joined] button touches its
  * neighbours. [tight] gives up side padding before it shortens the label. [ownHeight] is the least
- * height in place of the size's own.
+ * height in place of the size's own. A [pill] has a room at its sides and a least width of its own.
  */
 @Composable
 internal fun ButtonBody(
@@ -169,14 +199,24 @@ internal fun ButtonBody(
     look: DSButtonLook? = null,
     words: DSButtonWords = DSButtonWords.shown,
     leadingDot: Color? = null,
+    pill: Boolean = false,
+    maxLines: Int = Int.MAX_VALUE,
+    minScale: Float = 1f,
+    longPress: DSLongPress? = null,
 ) {
     val style = DSTheme.component("button", look.here())
     val spot = LocalDSBarSpot.current
     LocalDSRowButtons.current?.Note()
+    val give = LocalDSRowGive.current
     val own = style.buttonFill(emphasis)
     val grounded = if (emphasis == DSButtonEmphasis.secondary) own.filledOverPage() else own
     val inPrimary = emphasis == DSButtonEmphasis.primary && style.option("primaryColor") == "primary"
-    val fill = grounded.onPicture(style.stroke("stroke")).inField(inPrimary)
+    val resting = grounded.onPicture(style.stroke("stroke")).inField(inPrimary)
+    val press = style.rememberButtonPress(enabled, loading)
+    val isSecondary = emphasis == DSButtonEmphasis.secondary
+    val inSurface = isSecondary && style.option("secondaryFill") == "surface"
+    val now = style.rememberButtonFace(resting, style.kindOf(emphasis), style.stroke("stroke"), press, inSurface, isSecondary)
+    val fill = now.fill
     // A bar has no room for a target under a target.
     val shown = if (size == DSButtonSize.mini && (spot?.isField == false || LocalDSOnBar.current)) DSButtonSize.compact else size
     val mini = shown == DSButtonSize.mini
@@ -196,11 +236,12 @@ internal fun ButtonBody(
         if (inField ||
             tileMost != null
         ) {
-            GlyphRoom(if (mini) space.sm else style.space("padX"), fill.isBare, (height - iconSize) / 2)
+            GlyphRoom(if (mini) space.sm else style.buttonSides(pill), fill.isBare, (height - iconSize) / 2)
         } else {
             Modifier
         }
-    val side = if (mini) space.sm else style.space("padX")
+    val side = if (mini) space.sm else style.buttonSides(pill)
+    give?.Note(side)
     val glyphAlone = words == DSButtonWords.hidden && leadingIcon != null && leadingDot == null
     val named = if (glyphAlone) Modifier.semantics { contentDescription = label } else Modifier
     val type = if (mini) style.textBetween("textMini") ?: DSTheme.type.labelSmall else style.text("text")
@@ -208,18 +249,34 @@ internal fun ButtonBody(
         when {
             inField -> space.none
             mini -> space.xxs
-            else -> space.xs
+            else -> style.sizeBetween("padY") ?: space.xs
         }
-    val fillWidth = if (width == DSButtonWidth.fill) FillsRow.fillMaxWidth() else Modifier
+    val least = if (pill && !mini) Modifier.defaultMinSize(minWidth = style.pillWidth()) else Modifier
+    val apart = if (mini) space.xs else space.sm
+    val besideLabel =
+        listOfNotNull(
+            if (leadingDot != null) DSFixedSize.dot else iconSize.takeIf { leadingIcon != null },
+            iconSize.takeIf { trailingIcon != null },
+        ).flatMap { listOf(it, apart) }.let { if (glyphAlone) it.dropLast(1) else it }
+    val fillWidth =
+        when {
+            width == DSButtonWidth.fill -> FillsRow.fillMaxWidth()
+            // The row says how wide it is, also through a box that the caller puts round it.
+            give != null -> Modifier.fillMaxWidth()
+            else -> Modifier
+        }
 
     DSPressable(
         onClick = onClick,
         fill = fill,
         shape = shape.roundOneLine(height, type, above),
-        modifier = modifier.then(fillWidth).then(room).then(named),
+        modifier = modifier.then(fillWidth).then(least).then(room).then(now.modifier).then(named),
         elevation = style.elevation("elevation"),
-        press = rememberDSPress(enabled = enabled, loading = loading),
+        press = press,
         joined = joined || inField,
+        fades = now.fades,
+        longPress = longPress,
+        tints = now.tints,
     ) {
         val face: @Composable () -> Unit = {
             Row(
@@ -227,10 +284,16 @@ internal fun ButtonBody(
                     Modifier
                         .dsNaturalWidth()
                         .defaultMinSize(minHeight = height)
-                        .sidePadding(side, least = if (tight) space.sm else side)
+                        .then(
+                            if (give == null) {
+                                Modifier.sidePadding(side, least = if (tight) space.sm else side)
+                            } else {
+                                RowSides(side, give.leastOf(side), besideLabel)
+                            },
+                        )
                         .padding(vertical = above)
                         .alpha(if (loading) 0f else 1f),
-                horizontalArrangement = Arrangement.spacedBy(if (mini) space.xs else space.sm, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(apart, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (leadingDot != null) DSDot(leadingDot) else leadingIcon?.let { DSGlyphMark(it, iconSize) }
@@ -240,7 +303,12 @@ internal fun ButtonBody(
                         type = type,
                         modifier = Modifier.weight(1f, fill = false),
                         underline = fill.underline,
-                        align = TextAlign.Center,
+                        align = style.labelAlign(pill),
+                        maxLines = maxLines,
+                        direction = if (maxLines == Int.MAX_VALUE) TextDirection.Unspecified else directionOfLayout(),
+                        minScale = minScale,
+                        clips = !pill && style.option("labelCut") == "clip",
+                        wraps = !(pill && maxLines == 1),
                     )
                 }
                 trailingIcon?.let { DSGlyphMark(it, iconSize) }
@@ -261,6 +329,10 @@ internal fun ButtonBody(
         if (loading) SizedSpinner(iconSize)
     }
 }
+
+/** Where the lines of a label start that takes more than one. That of a [pill] has one line, in the middle. */
+internal fun DSComponentStyle.labelAlign(pill: Boolean = false): TextAlign =
+    if (!pill && option("labelAlign") == "start") TextAlign.Start else TextAlign.Center
 
 /** The least height of a button of this [size]. */
 internal fun DSComponentStyle.height(size: DSButtonSize): Dp =
@@ -302,3 +374,15 @@ private fun Modifier.sidePadding(
         val content = measurable.measure(constraints.offset(horizontal = -2 * side))
         layout(constraints.constrainWidth(content.width + 2 * side), content.height) { content.placeRelative(side, 0) }
     }
+
+/** A little of the text colour, without a line: `secondaryFill: wash`. Split Button has it from Button. */
+@Composable
+internal fun DSComponentStyle.buttonWash(): DSFill {
+    val text = DSTheme.colors.text
+    // The size is Button's alone, and sizes are not inherited.
+    val strength = (if (id == "button") this else DSTheme.component("button")).sizeBetween("wash")
+    return DSFill(text.copy(alpha = strength?.value ?: USUAL_WASH), text)
+}
+
+/** How strong a wash is where the style does not say. */
+private const val USUAL_WASH = 0.08f

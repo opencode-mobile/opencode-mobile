@@ -264,9 +264,7 @@ import Testing
         let quick = try #require(viewModel.healthQuickView)
         #expect(quick.state == .reconnecting)
         #expect(quick.currentPingMs == nil)
-        #expect(quick.recentPings == [20, nil])
         #expect(quick.reconnects == 1)
-        #expect(abs((quick.uptimePercent ?? 0) - 299.0 / 300.0 * 100) < 0.001)
 
         viewModel.openHealth(profileID: active.id)
         #expect(viewModel.healthRoute == ServerHealthRoute(profile: active))

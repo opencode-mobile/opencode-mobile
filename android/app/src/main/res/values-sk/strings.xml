@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile je zamknutý</string>
     <string name="privacy_cover_unlock">Odomknúť</string>
     <string name="servers_title">Servery</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d pripojenie k serveru</item>
-        <item quantity="few">%1$d pripojenia k serveru</item>
-        <item quantity="many">%1$d pripojenia k serveru</item>
-        <item quantity="other">%1$d pripojení k serveru</item>
-    </plurals>
-    <string name="servers_saved">Uložené</string>
     <string name="server_health_title">Stav servera</string>
     <string name="server_health_now">teraz</string>
     <string name="server_health_range_hour">1 h</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Overenie zlyhalo</string>
     <string name="server_health_status_stopped">Nemeria sa</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Dostupnosť %1$s · %2$d opätovné pripojenie dnes</item>
-        <item quantity="few">Dostupnosť %1$s · %2$d opätovné pripojenia dnes</item>
-        <item quantity="many">Dostupnosť %1$s · %2$d opätovného pripojenia dnes</item>
-        <item quantity="other">Dostupnosť %1$s · %2$d opätovných pripojení dnes</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d opätovné pripojenie za 24 h</item>
+        <item quantity="few">%1$d opätovné pripojenia za 24 h</item>
+        <item quantity="many">%1$d opätovného pripojenia za 24 h</item>
+        <item quantity="other">%1$d opätovných pripojení za 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Meria sa…</string>
-    <string name="server_health_details">Podrobnosti</string>
     <string name="server_health_open_details">Otvoriť stav servera</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">pred %1$s</string>
@@ -281,8 +272,6 @@
     <string name="common_terminal">Terminál</string>
     <string name="common_selected">Vybrané</string>
     <string name="home_sessions_title">Relácie</string>
-    <string name="home_servers_sheet_using_now">Používa sa</string>
-    <string name="home_servers_sheet_switch_to">Prepnúť na</string>
     <string name="home_servers_sheet_manage">Spravovať v Nastaveniach</string>
     <string name="home_servers_sheet_sign_in_failed">Prihlásenie zlyhalo</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Server odmietol uložené prihlásenie.</string>
@@ -312,12 +301,6 @@
         <item quantity="other">%1$d projektov</item>
     </plurals>
     <string name="home_main_checkout">hlavný checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="few">%1$d worktree</item>
-        <item quantity="many">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Všetky %1$d worktree</item>
         <item quantity="few">Všetky %1$d worktree</item>
@@ -330,15 +313,7 @@
         <item quantity="many">%1$d beží</item>
         <item quantity="other">%1$d beží</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Zobraziť všetko (%1$d)</item>
-        <item quantity="few">Zobraziť všetko (%1$d)</item>
-        <item quantity="many">Zobraziť všetko (%1$d)</item>
-        <item quantity="other">Zobraziť všetko (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Zobraziť menej</string>
-    <string name="home_show_worktrees">Zobraziť worktree projektu %1$s</string>
-    <string name="home_hide_worktrees">Skryť worktree projektu %1$s</string>
     <string name="home_reorder_note">Ťuknutím na projekt zmeníte jeho ikonu. Presunutím zmeníte poradie. Worktree zostávajú pri svojom projekte.</string>
     <string name="home_session_actions_title">Akcie relácie</string>
     <string name="home_session_actions_rename">Premenovať reláciu</string>
@@ -623,6 +598,7 @@
     <string name="session_chat_variant_default">Predvolený</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Načítava sa model…</string>
+    <string name="session_chat_folder_missing">Priečinok sa na serveri nenašiel. Možno bol presunutý alebo zmazaný.</string>
     <string name="session_chat_model_notice_load_failed">Modely sa nepodarilo načítať. Ťuknite na Model a skúste znova.</string>
     <string name="session_chat_model_notice_none_usable">Nie sú dostupné žiadne použiteľné modely. Ťuknite na Model a skúste znova.</string>
     <string name="session_chat_model_notice_variant_unavailable">Zapamätaný variant nie je dostupný. Používa sa Predvolený.</string>
@@ -669,6 +645,7 @@
     <string name="session_chat_activity_review_permission_request">Skontrolovať žiadosť o povolenie</string>
     <string name="session_chat_activity_answer_question">Odpovedať na otázku</string>
     <string name="session_chat_activity_request_failed">Požiadavka zlyhala</string>
+    <string name="session_chat_activity_usage_limit">Dosiahnutý limit využitia</string>
     <string name="session_chat_activity_btw_failed">/btw zlyhalo · Skúste znova</string>
     <string name="session_chat_activity_btw_failed_count">/btw zlyhalo ×%1$d · Skúste znova</string>
     <string name="session_chat_activity_btw_ready">Odpoveď na /btw je pripravená</string>
@@ -749,6 +726,7 @@
     <string name="new_session_discard_draft">Zahodiť koncept</string>
     <string name="new_session_run_in_caption">Spustiť reláciu v</string>
     <string name="new_session_project">Projekt</string>
+    <string name="new_session_choose_project">Vybrať projekt</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Začína z</string>
     <string name="new_session_local">Lokálne</string>
@@ -757,6 +735,7 @@
     <string name="new_session_created_on_send">Vytvorí sa po odoslaní</string>
     <string name="new_session_search_projects">Hľadať projekty</string>
     <string name="new_session_no_project_matches">Žiadne zodpovedajúce projekty</string>
+    <string name="new_session_folder_not_found">Priečinok sa nenašiel</string>
     <string name="new_session_add_project">Pridať projekt…</string>
     <string name="new_session_run_in_project">Spustiť v %1$s</string>
     <string name="new_session_current_checkout">%1$s · aktuálny checkout</string>
@@ -1006,6 +985,60 @@
     <string name="timeline_step_skill_named">Zručnosť %1$s</string>
     <string name="timeline_step_thought_duration">Myslenie · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Upravené %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Upravený %1$d súbor</item>
+        <item quantity="few">Upravené %1$d súbory</item>
+        <item quantity="many">Upravené %1$d súboru</item>
+        <item quantity="other">Upravených %1$d súborov</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Spustený %1$d príkaz</item>
+        <item quantity="few">Spustené %1$d príkazy</item>
+        <item quantity="many">Spustené %1$d príkazu</item>
+        <item quantity="other">Spustených %1$d príkazov</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Použitý %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Použitý %1$d agent</item>
+        <item quantity="few">Použití %1$d agenti</item>
+        <item quantity="many">Použité %1$d agenta</item>
+        <item quantity="other">Použitých %1$d agentov</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Prečítané %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Prečítaný %1$d súbor</item>
+        <item quantity="few">Prečítané %1$d súbory</item>
+        <item quantity="many">Prečítané %1$d súboru</item>
+        <item quantity="other">Prečítaných %1$d súborov</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Hľadané %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Hľadané %1$d-krát</item>
+        <item quantity="few">Hľadané %1$d-krát</item>
+        <item quantity="many">Hľadané %1$d-krát</item>
+        <item quantity="other">Hľadané %1$d-krát</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Načítané %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Načítaná %1$d stránka</item>
+        <item quantity="few">Načítané %1$d stránky</item>
+        <item quantity="many">Načítané %1$d stránky</item>
+        <item quantity="other">Načítaných %1$d stránok</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Použitý %1$d nástroj</item>
+        <item quantity="few">Použité %1$d nástroje</item>
+        <item quantity="many">Použité %1$d nástroja</item>
+        <item quantity="other">Použitých %1$d nástrojov</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Premýšľané %1$d-krát</item>
+        <item quantity="few">Premýšľané %1$d-krát</item>
+        <item quantity="many">Premýšľané %1$d-krát</item>
+        <item quantity="other">Premýšľané %1$d-krát</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Preskúmané — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Vy</string>
@@ -1057,6 +1090,13 @@
     <string name="timeline_failure_session_work_failed">Práca relácie zlyhala</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Vybrať model</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d-krát</item>
+        <item quantity="few">%1$d-krát</item>
+        <item quantity="many">%1$d-krát</item>
+        <item quantity="other">%1$d-krát</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Zhustiť</string>
     <string name="session_chat_compact_status">Zhusťuje sa…</string>
     <string name="session_chat_turn_sending">Odosiela sa…</string>
@@ -1255,6 +1295,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Jeden riadok na krok na lište, naživo počas práce agenta</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Karta aktivity</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Bežiace kroky na jednej živej karte, ktorá sa zloží do súhrnu</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimálny</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Jeden nenápadný riadok na každú sériu krokov, podrobnosti na jedno ťuknutie</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Režim agenta</string>
     <string name="session_chat_sheet_picker_back_to_providers">Späť na poskytovateľov</string>
@@ -1441,6 +1483,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Jeden riadok na krok na lište, naživo počas práce agenta</string>
     <string name="settings_timeline_style_activity_card_title">Karta aktivity</string>
     <string name="settings_timeline_style_activity_card_subtitle">Bežiace kroky na jednej živej karte, ktorá sa zloží do súhrnu</string>
+    <string name="settings_timeline_style_minimal_title">Minimálny</string>
+    <string name="settings_timeline_style_minimal_subtitle">Jeden nenápadný riadok na každú sériu krokov, podrobnosti na jedno ťuknutie</string>
     <string name="settings_follow_up_title">Odosielanie počas práce</string>
     <string name="settings_follow_up_steer">Usmerniť</string>
     <string name="settings_follow_up_queue">Fronta</string>
@@ -1492,6 +1536,11 @@
     <string name="settings_rate_app_subtitle">Recenzia pomáha ostatným nájsť aplikáciu</string>
     <string name="settings_star_on_github_title">Dať hviezdičku na GitHub</string>
     <string name="settings_follow_on_x_title">Sledovať na X</string>
+    <string name="settings_support_us_title">Podporte nás</string>
+    <string name="settings_support_us_subtitle">Ohodnotiť, dať hviezdičku alebo sledovať</string>
+    <string name="support_us_body">OpenCode Mobile je zadarmo a má otvorený zdrojový kód. Pomôcť môžete niekoľkými rýchlymi spôsobmi.</string>
+    <string name="support_prompt_see_how">Zistiť, ako pomôcť</string>
+    <string name="support_prompt_not_now">Možno nabudúce</string>
     <string name="diagnostics_title">Diagnostické logy</string>
     <string name="diagnostics_loading">Načítavajú sa diagnostické logy</string>
     <string name="diagnostics_entries_title">Záznamy</string>
@@ -1855,11 +1904,17 @@
     <string name="dictation_record_more">Nahrať ďalšie</string>
     <string name="dictation_rerecord">Nahrať znova</string>
     <string name="dictation_insert_all">Vložiť všetko</string>
+    <string name="dictation_send_all">Odoslať všetko</string>
+    <string name="dictation_review_instead">Najprv skontrolovať</string>
+    <string name="dictation_will_send">Správa sa odošle po dokončení prepisu</string>
+    <string name="dictation_changed">Prepis sa zmenil. Pred odoslaním ho skontrolujte.</string>
+    <string name="dictation_incomplete">Prepisovanie sa predčasne skončilo. Nič sa neodoslalo.</string>
     <string name="dictation_discard">Zahodiť diktovanie</string>
     <string name="dictation_clear_selection">Zrušiť výber</string>
     <string name="dictation_delete_recording">Odstrániť nahrávku</string>
     <string name="dictation_cancel_recording">Zrušiť nahrávanie</string>
     <string name="dictation_done">Hotovo</string>
+    <string name="dictation_review">Skontrolovať</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d nahrávka</item>
         <item quantity="few">%d nahrávky</item>
@@ -1895,6 +1950,12 @@
     <string name="component_composer_model_effort">Model %1$s, úsilie %2$s</string>
     <string name="component_activity_card_working">Pracuje</string>
     <string name="component_activity_card_opens_activity">%1$s, otvorí aktivitu</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d zlyhal</item>
+        <item quantity="few">%1$d zlyhali</item>
+        <item quantity="many">%1$d zlyhalo</item>
+        <item quantity="other">%1$d zlyhalo</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, načítava sa</string>
     <string name="session_list_dock_new_session">Nová relácia</string>
     <string name="component_composer_always_allows">Vždy povolí: %1$s</string>
@@ -2072,6 +2133,15 @@
     <string name="component_truncation_row_full_message_title">Zobraziť celú správu</string>
     <string name="component_truncation_row_full_message_caption">Zobrazených %1$s z %2$s znakov</string>
     <string name="component_truncation_row_full_message_hint">Otvorí celú správu</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repozitár · %1$s</string>
+    <string name="component_link_card_file">Súbor · %1$s</string>
+    <string name="component_link_card_folder">Priečinok · %1$s</string>
+    <string name="component_link_card_release">Vydanie · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Diskusia · %1$s</string>
+    <string name="component_link_card_local_server">Lokálny server · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d ďalší odkaz</item>
         <item quantity="few">+%1$d ďalšie odkazy</item>
@@ -2150,6 +2220,21 @@
     <string name="component_activity_sheet_working_count">Pracuje: %1$d</string>
     <string name="session_list_status_retrying">Opakuje sa</string>
     <string name="component_attachment_remove">Odstrániť %1$s</string>
+    <string name="component_composer_attachments_show_all">Zobraziť všetky</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Zobraziť všetky, %1$d príloha</item>
+        <item quantity="few">Zobraziť všetky, %1$d prílohy</item>
+        <item quantity="many">Zobraziť všetky, %1$d prílohy</item>
+        <item quantity="other">Zobraziť všetky, %1$d príloh</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d príloha</item>
+        <item quantity="few">%1$d prílohy</item>
+        <item quantity="many">%1$d prílohy</item>
+        <item quantity="other">%1$d príloh</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Odstrániť všetky</string>
+    <string name="component_composer_attachments_remove_all_title">Odstrániť všetky prílohy?</string>
     <string name="component_composer_send_steer">Odoslať ako usmernenie</string>
     <string name="component_composer_next_permission">Ďalšia žiadosť o povolenie</string>
     <string name="session_list_dock_project_filter">Filter projektov</string>

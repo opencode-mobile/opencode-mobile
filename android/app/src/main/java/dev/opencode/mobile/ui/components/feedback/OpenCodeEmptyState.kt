@@ -1,30 +1,25 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.feedback.DSEmptyState
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.icons.requiredGlyph
 
 data class OpenCodeEmptyStateAction(
     val title: String,
     val onClick: () -> Unit,
 )
 
+/** What a screen shows when it has nothing to list, in the middle of a taller place. The Design System library draws it. */
 @Composable
 fun OpenCodeEmptyState(
     title: String,
@@ -37,54 +32,29 @@ fun OpenCodeEmptyState(
     require(title.isNotBlank()) { "OpenCodeEmptyState requires a non-blank title" }
     require(message.isNotBlank()) { "OpenCodeEmptyState requires a non-blank message" }
 
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(40.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface,
+    val glyph = icon?.requiredGlyph
+    Box(modifier, contentAlignment = Alignment.Center) {
+        DSEmptyState(
+            title = title,
+            body = message,
+            glyph = glyph,
+            showsGlyph = glyph != null,
+            titleIsHeading = false,
+            actionContent = primaryAction?.let { { EmptyStateButton(it) } },
+            secondaryActionContent =
+                secondaryAction?.let {
+                    {
+                        // Without a first action it keeps the room that would be between the two.
+                        Box(if (primaryAction == null) Modifier.padding(top = 8.dp) else Modifier) { EmptyStateButton(it) }
+                    }
+                },
         )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (primaryAction != null || secondaryAction != null) {
-            Spacer(modifier = Modifier.height(16.dp))
-            if (primaryAction != null) {
-                OpenCodeButton(
-                    variant = OpenCodeButtonVariant.FullWidthText(primaryAction.title),
-                    onClick = primaryAction.onClick,
-                )
-            }
-            if (secondaryAction != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                OpenCodeButton(
-                    variant = OpenCodeButtonVariant.FullWidthText(secondaryAction.title),
-                    onClick = secondaryAction.onClick,
-                )
-            }
-        }
     }
 }
+
+@Composable
+private fun EmptyStateButton(action: OpenCodeEmptyStateAction) =
+    OpenCodeButton(variant = OpenCodeButtonVariant.FullWidthText(action.title), onClick = action.onClick)
 
 @Preview(showBackground = true)
 @Composable

@@ -292,10 +292,24 @@ data class SessionFailure(
         return recorded + wait
     }
 
+    /**
+     * A model's usage allowance ran out, so another model can carry on. Rate limits and quotas
+     * the server retries by itself are [coversLiveRetry] instead.
+     */
+    val isUsageLimit: Boolean
+        get() = type?.trim()?.lowercase().orEmpty() in USAGE_LIMIT_TYPES
+
+    /**
+     * The status the caption leads with. A 2xx is left out: the failure arrived inside a stream
+     * that had already answered, so the status says nothing about it.
+     */
+    val shownStatus: Int?
+        get() = status?.takeUnless { it in 200..299 }
+
     /** Caption under the reply. The provider body stays behind the existing detail sheet. */
     fun line(): String {
         val shown = message.ifBlank { "Session work failed" }
-        return if (status != null) "HTTP $status · $shown" else shown
+        return shownStatus?.let { "HTTP $it · $shown" } ?: shown
     }
 
     /** An action in the provider sheet. Rate-limit and quota use the composer status instead. */
@@ -303,7 +317,7 @@ data class SessionFailure(
         val kind = type?.trim()?.lowercase().orEmpty()
         return when {
             kind == "provider.no-route" -> FailureAction.PickModel
-            kind == "provider.free-limit" || kind == "provider.model-budget-limit" -> FailureAction.PickModel
+            kind in USAGE_LIMIT_TYPES -> FailureAction.PickModel
             kind == "provider.content-filter" -> null
             isContextOverflow() -> FailureAction.Compact
             kind == "unknown" || kind == "provider.unknown" -> FailureAction.Copy
@@ -330,6 +344,7 @@ data class SessionFailure(
 
     companion object {
         private const val MAX_BODY = 4_000
+        private val USAGE_LIMIT_TYPES = setOf("provider.free-limit", "provider.model-budget-limit", "provider.chatgpt-limit")
         private const val SECONDS_LIMIT_MS = 90_000L
         private val json = serverPayloadJson()
 

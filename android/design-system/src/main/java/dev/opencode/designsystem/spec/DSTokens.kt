@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -24,14 +25,20 @@ abstract class DSScale<T : Any> internal constructor(
 
 @Immutable
 class DSColors internal constructor(
-    roles: Map<String, Color>,
+    private val roles: Map<String, Color>,
 ) : DSScale<Color>("colour", roles) {
+    /** These colours with [own] in place of the roles it names. */
+    internal fun with(own: Map<String, Color>): DSColors = if (own.isEmpty()) this else DSColors(roles + own)
+
     val bg = step("bg")
     val bgSubtle = step("bgSubtle")
 
     /** The deepest ground, under `bgSubtle`. */
     val bgDeep = step("bgDeep")
     val surface = step("surface")
+
+    /** A block that lies as flat as its page and is known by its line. */
+    val surfaceQuiet = step("surfaceQuiet")
     val surfaceRaised = step("surfaceRaised")
     val surfaceSunken = step("surfaceSunken")
     val surfaceInverse = step("surfaceInverse")
@@ -48,6 +55,9 @@ class DSColors internal constructor(
     val textDisabled = step("textDisabled")
     val textInverse = step("textInverse")
     val border = step("border")
+
+    /** A second, quieter hairline inside a block or round a field. */
+    val borderSoft = step("borderSoft")
     val borderStrong = step("borderStrong")
 
     /** The line of a control that is nothing but its line while it is off or empty; [borderStrong] is for cards and dividers. */
@@ -115,6 +125,7 @@ class DSTypography internal constructor(
     val labelSmall = step("labelSmall")
     val caption = step("caption")
     val micro = step("micro")
+    val supporting = step("supporting")
     val overline = step("overline")
     val code = step("code")
 }
@@ -172,6 +183,18 @@ class DSStrokes internal constructor(
     val thick = step("thick")
 }
 
+/** The same role in the weight [name] of a style file: `medium`, `semibold`, `bold`, or `auto` for its own. */
+internal fun DSTypeRole.weighted(name: String): DSTypeRole {
+    val weight =
+        when (name) {
+            "medium" -> FontWeight.Medium
+            "semibold" -> FontWeight.SemiBold
+            "bold" -> FontWeight.Bold
+            else -> return this
+        }
+    return DSTypeRole(text.copy(fontWeight = weight), family, uppercase, isTitle)
+}
+
 /** A shadow in the theme's `shadow` colour. [blur] 0 is a hard copy of the shape, offset. */
 @Immutable
 data class DSElevation internal constructor(
@@ -226,6 +249,12 @@ enum class DSPressStyle { overlay, scale, sink }
 /** How the tint of a press comes: as the [platform] does it, here the system's ripple, or [flat], all of it at once. */
 enum class DSPressForm { platform, flat }
 
+/** Where the tint of a press lies: [under] what a control holds, or [over] all of it. */
+enum class DSPressPlace { under, over }
+
+/** A mouse pointer over a control that can be used: the platform's [arrow], or a [hand]. */
+enum class DSPointer { arrow, hand }
+
 /** The colour of a solid fill's border: the [fill] itself, or `borderStrong`. */
 enum class DSSolidBorder { fill, border }
 
@@ -239,4 +268,13 @@ class DSStateStyle internal constructor(
     val focusWidth: Dp,
     val focusOffset: Dp,
     val solidBorder: DSSolidBorder,
+    /** The components that tick when a person changes their value, or null when all of them do. */
+    val haptics: Set<String>? = null,
+    /** Whether the tint of a press lies under what a control holds, or over it in the colour of the words around the control. */
+    val pressPlace: DSPressPlace = DSPressPlace.under,
+    /** How strong the tint of a resting mouse is, or null for half of [pressedOverlay]. */
+    val hoverOverlay: Float? = null,
+    /** How strong the tint of the keyboard's focus is, beside its ring, or null for none. */
+    val focusOverlay: Float? = null,
+    val pointer: DSPointer = DSPointer.arrow,
 )

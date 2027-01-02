@@ -305,7 +305,7 @@ private struct DSTableContent: View {
             }
             ForEach(columns.indices, id: \.self) { column in measure(column, style) }
             // As wide as the text is tall, for the least widths.
-            Color.clear.modifier(DSTextSize(style: style.text("text")))
+            Color.clear.modifier(DSTextWidth(style: style.text("text")))
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room?.onTextSize($0) }
                 .layoutValue(key: DSTablePart.self, value: .textSize)
             // As wide as the first column would be if it stayed.
@@ -506,10 +506,10 @@ private struct DSTablePlace: ViewModifier {
 }
 
 /// As wide as the size of a text style.
-private struct DSTextSize: ViewModifier {
-    @ScaledMetric private var size: CGFloat
+private struct DSTextWidth: ViewModifier {
+    @DSScaledMetric private var size: CGFloat
 
-    init(style: DSTextStyle) { _size = ScaledMetric(wrappedValue: style.size, relativeTo: style.reference) }
+    init(style: DSTextStyle) { _size = DSScaledMetric(wrappedValue: style.size, relativeTo: style.reference) }
 
     func body(content: Content) -> some View { content.frame(width: size, height: 0).accessibilityHidden(true) }
 }

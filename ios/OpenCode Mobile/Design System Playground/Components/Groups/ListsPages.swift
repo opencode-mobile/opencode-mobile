@@ -14,17 +14,31 @@ enum ListsPages {
                     DSKeyValueRow("Price", value: "48.00")
                 }
             }),
+        ], settings: [
+            ExtraBlock("listGroup", setting: "strokePlace", ["beside", "over", "edge"], isWide: true) { TripGroup() },
+            ExtraBlock("listGroup", setting: "separatorStroke", ["auto", "system"], isWide: true) { TripGroup() },
         ]) { _ in TripGroup() },
         "sectionHeader": .wide(settings: [
             ExtraBlock("band: sunken", ExtraItem("over the page's edges", isWide: true) { SectionSample(hasBand: true) }),
         ]) { DSSectionHeader("This week", action: $0.variant("action"), actionContent: "See all") {} },
-        "keyValueRow": .wide(extra: [ExtraBlock("long value", longValue(.inline), longValue(.stacked))]) {
+        "keyValueRow": .wide(extra: [ExtraBlock("long value", longValue(.inline), longValue(.stacked)), ExtraBlock("valueMaxLines", ExtraItem("one line", isWide: true) {
+            DSKeyValueRow("Notes", value: "Bring the small tent, two mugs and the map with the pencil marks", layout: .stacked, valueMaxLines: 1, minScale: 0.85)
+        })], settings: [
+            ExtraBlock("keyValueRow", setting: "inlineOverflow", ["stack", "wrap", "squeeze", "halves"], isWide: true) {
+                VStack(spacing: 8) {
+                    DSKeyValueRow("Meeting point", value: "The old lighthouse behind the harbour garden")
+                    DSKeyValueRow("Where the early boat leaves", value: "https://harbour.example.com/boats/early")
+                }
+            },
+        ]) {
             DSKeyValueRow("Departure", value: "Friday 9:40", layout: $0.variant("layout"))
         },
         "accordion": .wide(ownStates: ["disabled"], extra: [
             ExtraBlock("several open", ExtraItem("multiple", isWide: true) { AccordionSample(group: .multiple, open: 2) }),
         ]) { AccordionSample(group: $0.variant("group"), open: $0.state == "expanded" ? 1 : 0, isFirstDisabled: $0.state == "disabled") },
-        "featureItem": .wide(settings: [
+        "featureItem": .wide(extra: [
+            ExtraBlock("tone: success", ExtraItem(isWide: true) { DSFeatureItem(.check, title: "Steadier in the hills", body: "It finds its way back by itself.", tone: .success) }),
+        ], settings: [
             ExtraBlock("featureItem", setting: "outlineColor", ["strong", "faint"], isWide: true) {
                 DSFeatureItem(.bell, title: "Gentle reminders", body: "A nudge the evening before.").specimenSettings("featureItem", ["iconContainer": "outline"])
             },

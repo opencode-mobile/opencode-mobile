@@ -25,14 +25,15 @@
 
   define({
     id: "surface",
-    settings: [{ key: "fill" }, { key: "outset", values: ["none", "sm", "lg"] }],
+    settings: [{ key: "fill" }, { key: "outset", values: ["none", "sm", "lg"] }, { key: "strokePlace", with: { stroke: "thick" } }, { key: "shadowForm", props: { level: "raised" }, with: { elevation: "mid" } }, { key: "material", props: { level: "raised" } }],
     sample: { content: "Content" },
     compare: [{ level: "base" }, { level: "raised" }, { level: "sunken" }, { level: "inverse" }],
     // `content` is HTML. `pressable` makes the whole surface a button.
     render(p, ctx) {
       const s = ctx.settings("surface"), press = p.pressable || p.state === "pressed";
       const fill = { base: s.fill, raised: "raised", sunken: "sunken", inverse: "inverse" }[p.level];
-      const look = { fill, stroke: s.stroke, radius: p.corner === "style" ? s.radius : p.corner, elevation: p.level === "raised" ? s.elevation : "none", press };
+      const raised = p.level === "raised";
+      const look = { fill, stroke: s.stroke, radius: p.corner === "style" ? ctx.corner("surface") : p.corner, elevation: raised ? s.elevation : "none", press, glass: ctx.glass("surface", { fits: raised }) };
       return `<div ${ctx.attrs("surface", p, look)}${p.content ? "" : " data-empty"}${press ? ' role="button" tabindex="0"' : ""}>${p.content}</div>`;
     },
   });
@@ -145,6 +146,7 @@
     id: "focusRing",
     sample: { on: "button" },
     compare: [{ on: "button" }, { on: "iconButton" }, { on: "surface" }],
+    settings: [{ key: "place" }],
     extra: [
       { title: "follows the shape of", items: [{ on: "button" }, { on: "iconButton" }, { on: "link" }, { on: "surface" }].map((props) => ({ label: props.on, props })) },
       { title: "live: press Tab", items: [{ on: "button", with: { label: "First" } }, { on: "button", with: { label: "Second", emphasis: "secondary" } }, { on: "iconButton" }].map((props) => ({ label: "", props: { ...props, live: true } })) },

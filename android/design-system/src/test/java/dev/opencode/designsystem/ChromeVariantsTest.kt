@@ -15,12 +15,18 @@ import dev.opencode.designsystem.components.navigation.actionsWrap
 import dev.opencode.designsystem.components.navigation.keptActions
 import dev.opencode.designsystem.components.navigation.readableWidth
 import dev.opencode.designsystem.components.overlays.DSBottomSheetDetent
+import dev.opencode.designsystem.components.overlays.DSBottomSheetEdge
+import dev.opencode.designsystem.components.overlays.DSBottomSheetGrows
+import dev.opencode.designsystem.components.overlays.DSBottomSheetKeyboard
 import dev.opencode.designsystem.components.overlays.DSDialogKind
 import dev.opencode.designsystem.components.overlays.DSMenuItemKind
+import dev.opencode.designsystem.components.overlays.DSModalKind
+import dev.opencode.designsystem.components.overlays.DSOverlayAction
 import dev.opencode.designsystem.components.overlays.DSTooltipEdge
+import dev.opencode.designsystem.components.overlays.wayOut
+import kotlin.enums.EnumEntries
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import kotlin.enums.EnumEntries
 
 @OptIn(ExperimentalFoundationApi::class)
 class ChromeVariantsTest {
@@ -34,9 +40,39 @@ class ChromeVariantsTest {
         assertVariant("tabs", "width", DSTabsWidth.entries)
         assertVariant("toolbar", "placement", DSToolbarPlacement.entries)
         assertVariant("bottomSheet", "detent", DSBottomSheetDetent.entries)
+        assertVariant("bottomSheet", "edge", DSBottomSheetEdge.entries)
+        assertVariant("bottomSheet", "grows", DSBottomSheetGrows.entries)
+        assertVariant("bottomSheet", "keyboard", DSBottomSheetKeyboard.entries)
         assertVariant("dialog", "kind", DSDialogKind.entries)
+        assertVariant("modal", "kind", DSModalKind.entries)
         assertVariant("menu", "item", DSMenuItemKind.entries)
         assertVariant("tooltip", "edge", DSTooltipEdge.entries)
+    }
+
+    @Test
+    fun `a screen reader's own way out does what cancels does`() {
+        var done = ""
+
+        fun action(
+            name: String,
+            enabled: Boolean = true,
+            cancels: Boolean = false,
+        ) = DSOverlayAction(name, enabled = enabled, cancels = cancels) { done = name }
+
+        fun leave(
+            vararg actions: DSOverlayAction,
+            outside: Boolean = false,
+        ): String? {
+            done = ""
+            return wayOut(actions.toList(), outside) { done = "outside" }?.let {
+                it()
+                done
+            }
+        }
+        assertEquals("cancel", leave(action("ok"), action("cancel", cancels = true), outside = true))
+        assertEquals("nothing while it is disabled", null, leave(action("cancel", enabled = false, cancels = true), outside = true))
+        assertEquals("outside", leave(action("ok"), outside = true))
+        assertEquals("it has to be answered", null, leave(action("ok")))
     }
 
     @Test

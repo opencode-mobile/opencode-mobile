@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile заблоковано</string>
     <string name="privacy_cover_unlock">Розблокувати</string>
     <string name="servers_title">Сервери</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d збережене підключення до сервера</item>
-        <item quantity="few">%1$d збережені підключення до серверів</item>
-        <item quantity="many">%1$d збережених підключень до серверів</item>
-        <item quantity="other">%1$d збереженого підключення до серверів</item>
-    </plurals>
-    <string name="servers_saved">Збережені</string>
     <string name="server_health_title">Стан сервера</string>
     <string name="server_health_now">зараз</string>
     <string name="server_health_range_hour">1 год</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Офлайн</string>
     <string name="server_health_status_auth_failed">Помилка автентифікації</string>
     <string name="server_health_status_stopped">Не вимірюється</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Час роботи %1$s · %2$d перепідключення сьогодні</item>
-        <item quantity="few">Час роботи %1$s · %2$d перепідключення сьогодні</item>
-        <item quantity="many">Час роботи %1$s · %2$d перепідключень сьогодні</item>
-        <item quantity="other">Час роботи %1$s · %2$d перепідключення сьогодні</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d перепідключення за 24 год</item>
+        <item quantity="few">%1$d перепідключення за 24 год</item>
+        <item quantity="many">%1$d перепідключень за 24 год</item>
+        <item quantity="other">%1$d перепідключення за 24 год</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Вимірювання…</string>
-    <string name="server_health_details">Докладніше</string>
     <string name="server_health_open_details">Відкрити стан сервера</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s тому</string>
@@ -281,8 +272,6 @@
     <string name="common_terminal">Термінал</string>
     <string name="common_selected">Вибрано</string>
     <string name="home_sessions_title">Сесії</string>
-    <string name="home_servers_sheet_using_now">Використовується</string>
-    <string name="home_servers_sheet_switch_to">Перемкнутися на</string>
     <string name="home_servers_sheet_manage">Керувати в налаштуваннях</string>
     <string name="home_servers_sheet_sign_in_failed">Помилка входу</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Сервер відхилив збережені дані входу.</string>
@@ -312,12 +301,6 @@
         <item quantity="other">%1$d проєкту</item>
     </plurals>
     <string name="home_main_checkout">основний checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="few">%1$d worktree</item>
-        <item quantity="many">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Усі %1$d worktree</item>
         <item quantity="few">Усі %1$d worktree</item>
@@ -330,15 +313,7 @@
         <item quantity="many">%1$d працюють</item>
         <item quantity="other">%1$d працюють</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Показати всі %1$d</item>
-        <item quantity="few">Показати всі %1$d</item>
-        <item quantity="many">Показати всі %1$d</item>
-        <item quantity="other">Показати всі %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Показати менше</string>
-    <string name="home_show_worktrees">Показати worktree для %1$s</string>
-    <string name="home_hide_worktrees">Сховати worktree для %1$s</string>
     <string name="home_reorder_note">Торкніться проєкту, щоб змінити його значок. Перетягніть, щоб змінити порядок. Worktree лишаються зі своїм проєктом.</string>
     <string name="home_session_actions_title">Дії із сесією</string>
     <string name="home_session_actions_rename">Перейменувати сесію</string>
@@ -623,6 +598,7 @@
     <string name="session_chat_variant_default">Типовий</string>
     <string name="session_chat_model_chip_placeholder">Модель</string>
     <string name="session_chat_model_chip_loading">Завантаження моделі…</string>
+    <string name="session_chat_folder_missing">Теку не знайдено на сервері. Можливо, її перемістили або видалили.</string>
     <string name="session_chat_model_notice_load_failed">Не вдалося завантажити моделі. Торкніться «Модель», щоб повторити спробу.</string>
     <string name="session_chat_model_notice_none_usable">Немає придатних моделей. Торкніться «Модель», щоб повторити спробу.</string>
     <string name="session_chat_model_notice_variant_unavailable">Запам\'ятаний варіант недоступний. Використовується типовий.</string>
@@ -669,6 +645,7 @@
     <string name="session_chat_activity_review_permission_request">Переглянути запит на дозвіл</string>
     <string name="session_chat_activity_answer_question">Відповісти на запитання</string>
     <string name="session_chat_activity_request_failed">Запит не вдався</string>
+    <string name="session_chat_activity_usage_limit">Ліміт використання вичерпано</string>
     <string name="session_chat_activity_btw_failed">Помилка /btw · Повторити</string>
     <string name="session_chat_activity_btw_failed_count">Помилка /btw ×%1$d · Повторити</string>
     <string name="session_chat_activity_btw_ready">Відповідь /btw готова</string>
@@ -749,6 +726,7 @@
     <string name="new_session_discard_draft">Видалити чернетку</string>
     <string name="new_session_run_in_caption">Запустити сесію в</string>
     <string name="new_session_project">Проєкт</string>
+    <string name="new_session_choose_project">Вибрати проєкт</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Почати з</string>
     <string name="new_session_local">Локально</string>
@@ -757,6 +735,7 @@
     <string name="new_session_created_on_send">Створюється після надсилання</string>
     <string name="new_session_search_projects">Пошук проєктів</string>
     <string name="new_session_no_project_matches">Немає відповідних проєктів</string>
+    <string name="new_session_folder_not_found">Теку не знайдено</string>
     <string name="new_session_add_project">Додати проєкт…</string>
     <string name="new_session_run_in_project">Запустити в %1$s</string>
     <string name="new_session_current_checkout">%1$s · поточний checkout</string>
@@ -1006,6 +985,60 @@
     <string name="timeline_step_skill_named">Навичка %1$s</string>
     <string name="timeline_step_thought_duration">Роздуми · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Відредаговано %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Відредаговано %1$d файл</item>
+        <item quantity="few">Відредаговано %1$d файли</item>
+        <item quantity="many">Відредаговано %1$d файлів</item>
+        <item quantity="other">Відредаговано %1$d файлу</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Виконано %1$d команду</item>
+        <item quantity="few">Виконано %1$d команди</item>
+        <item quantity="many">Виконано %1$d команд</item>
+        <item quantity="other">Виконано %1$d команди</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Використано %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Використано %1$d агента</item>
+        <item quantity="few">Використано %1$d агенти</item>
+        <item quantity="many">Використано %1$d агентів</item>
+        <item quantity="other">Використано %1$d агента</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Прочитано %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Прочитано %1$d файл</item>
+        <item quantity="few">Прочитано %1$d файли</item>
+        <item quantity="many">Прочитано %1$d файлів</item>
+        <item quantity="other">Прочитано %1$d файлу</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Виконано пошук: %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Виконано %1$d пошук</item>
+        <item quantity="few">Виконано %1$d пошуки</item>
+        <item quantity="many">Виконано %1$d пошуків</item>
+        <item quantity="other">Виконано %1$d пошуку</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Отримано %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Отримано %1$d сторінку</item>
+        <item quantity="few">Отримано %1$d сторінки</item>
+        <item quantity="many">Отримано %1$d сторінок</item>
+        <item quantity="other">Отримано %1$d сторінки</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Використано %1$d інструмент</item>
+        <item quantity="few">Використано %1$d інструменти</item>
+        <item quantity="many">Використано %1$d інструментів</item>
+        <item quantity="other">Використано %1$d інструмента</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Обдумано %1$d раз</item>
+        <item quantity="few">Обдумано %1$d рази</item>
+        <item quantity="many">Обдумано %1$d разів</item>
+        <item quantity="other">Обдумано %1$d разу</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Досліджено — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Ви</string>
@@ -1057,6 +1090,13 @@
     <string name="timeline_failure_session_work_failed">Робота сесії завершилась помилкою</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Вибрати модель</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d раз</item>
+        <item quantity="few">%1$d рази</item>
+        <item quantity="many">%1$d разів</item>
+        <item quantity="other">%1$d раза</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Ущільнити</string>
     <string name="session_chat_compact_status">Ущільнення…</string>
     <string name="session_chat_turn_sending">Надсилання…</string>
@@ -1255,6 +1295,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">По рядку на кожен крок на лінії, наживо, поки агент працює</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Картка активності</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Поточні кроки на одній живій картці, що згортається в підсумок</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Мінімальний</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Один лаконічний рядок на кожну серію кроків, подробиці — в один дотик</string>
     <string name="session_chat_sheet_picker_model">Модель</string>
     <string name="session_chat_sheet_picker_agent_mode">Режим агента</string>
     <string name="session_chat_sheet_picker_back_to_providers">Назад до провайдерів</string>
@@ -1441,6 +1483,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">По рядку на кожен крок на лінії, наживо, поки агент працює</string>
     <string name="settings_timeline_style_activity_card_title">Картка активності</string>
     <string name="settings_timeline_style_activity_card_subtitle">Поточні кроки на одній живій картці, що згортається в підсумок</string>
+    <string name="settings_timeline_style_minimal_title">Мінімальний</string>
+    <string name="settings_timeline_style_minimal_subtitle">Один лаконічний рядок на кожну серію кроків, подробиці — в один дотик</string>
     <string name="settings_follow_up_title">Надсилання під час роботи</string>
     <string name="settings_follow_up_steer">Спрямувати</string>
     <string name="settings_follow_up_queue">Черга</string>
@@ -1492,6 +1536,11 @@
     <string name="settings_rate_app_subtitle">Відгук допомагає іншим знайти застосунок</string>
     <string name="settings_star_on_github_title">Поставити зірку на GitHub</string>
     <string name="settings_follow_on_x_title">Стежити в X</string>
+    <string name="settings_support_us_title">Підтримати нас</string>
+    <string name="settings_support_us_subtitle">Оцінити, поставити зірку або стежити</string>
+    <string name="support_us_body">OpenCode Mobile — безкоштовний застосунок із відкритим кодом. Є кілька швидких способів допомогти проєкту.</string>
+    <string name="support_prompt_see_how">Як допомогти проєкту</string>
+    <string name="support_prompt_not_now">Можливо, іншим разом</string>
     <string name="diagnostics_title">Журнали діагностики</string>
     <string name="diagnostics_loading">Завантаження журналів діагностики</string>
     <string name="diagnostics_entries_title">Записи</string>
@@ -1855,11 +1904,17 @@
     <string name="dictation_record_more">Записати ще</string>
     <string name="dictation_rerecord">Перезаписати</string>
     <string name="dictation_insert_all">Вставити все</string>
+    <string name="dictation_send_all">Надіслати все</string>
+    <string name="dictation_review_instead">Спочатку перевірити</string>
+    <string name="dictation_will_send">Повідомлення буде надіслано, щойно текст буде готовий</string>
+    <string name="dictation_changed">Текст змінився. Перевірте його перед надсиланням.</string>
+    <string name="dictation_incomplete">Розпізнавання перервалося. Нічого не надіслано.</string>
     <string name="dictation_discard">Видалити диктування</string>
     <string name="dictation_clear_selection">Зняти виділення</string>
     <string name="dictation_delete_recording">Видалити запис</string>
     <string name="dictation_cancel_recording">Скасувати запис</string>
     <string name="dictation_done">Готово</string>
+    <string name="dictation_review">Перевірити</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d запис</item>
         <item quantity="few">%d записи</item>
@@ -1895,6 +1950,12 @@
     <string name="component_composer_model_effort">Модель %1$s, рівень міркування %2$s</string>
     <string name="component_activity_card_working">Працює</string>
     <string name="component_activity_card_opens_activity">%1$s, відкриває активність</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d з помилкою</item>
+        <item quantity="few">%1$d з помилкою</item>
+        <item quantity="many">%1$d з помилкою</item>
+        <item quantity="other">%1$d з помилкою</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, завантаження</string>
     <string name="session_list_dock_new_session">Нова сесія</string>
     <string name="component_composer_always_allows">Завжди дозволяє: %1$s</string>
@@ -2072,6 +2133,15 @@
     <string name="component_truncation_row_full_message_title">Показати повне повідомлення</string>
     <string name="component_truncation_row_full_message_caption">Показано символів: %1$s із %2$s</string>
     <string name="component_truncation_row_full_message_hint">Відкриває все повідомлення</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Репозиторій · %1$s</string>
+    <string name="component_link_card_file">Файл · %1$s</string>
+    <string name="component_link_card_folder">Тека · %1$s</string>
+    <string name="component_link_card_release">Випуск · %1$s</string>
+    <string name="component_link_card_commit">Коміт · %1$s</string>
+    <string name="component_link_card_discussion">Обговорення · %1$s</string>
+    <string name="component_link_card_local_server">Локальний сервер · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Ще %1$d посилання</item>
         <item quantity="few">Ще %1$d посилання</item>
@@ -2150,6 +2220,21 @@
     <string name="component_activity_sheet_working_count">У роботі: %1$d</string>
     <string name="session_list_status_retrying">Повторна спроба</string>
     <string name="component_attachment_remove">Видалити %1$s</string>
+    <string name="component_composer_attachments_show_all">Показати всі</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Показати всі, %1$d вкладення</item>
+        <item quantity="few">Показати всі, %1$d вкладення</item>
+        <item quantity="many">Показати всі, %1$d вкладень</item>
+        <item quantity="other">Показати всі, %1$d вкладення</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d вкладення</item>
+        <item quantity="few">%1$d вкладення</item>
+        <item quantity="many">%1$d вкладень</item>
+        <item quantity="other">%1$d вкладення</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Видалити всі</string>
+    <string name="component_composer_attachments_remove_all_title">Видалити всі вкладення?</string>
     <string name="component_composer_send_steer">Надіслати як спрямування</string>
     <string name="component_composer_next_permission">Наступний запит на дозвіл</string>
     <string name="session_list_dock_project_filter">Фільтр проєктів</string>

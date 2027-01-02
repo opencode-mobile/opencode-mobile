@@ -52,12 +52,13 @@ struct OpenCodeRenderedMarkdownDetectorTests {
             return
         }
 
-        guard case .table(let header, let rows) = document.blocks[1] else {
+        guard case .table(let header, let rows, let alignments) = document.blocks[1] else {
             Issue.record("Expected second block to decode as a table")
             return
         }
         #expect(header.count == 2)
         #expect(rows.count == 1)
+        #expect(alignments == [.start, .start])
 
         guard case .diffBlock(let lines) = document.blocks[2] else {
             Issue.record("Expected third block to decode as a diff block")

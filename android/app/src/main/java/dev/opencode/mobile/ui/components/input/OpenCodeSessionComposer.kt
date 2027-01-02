@@ -51,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -98,6 +99,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -160,6 +162,11 @@ sealed interface OpenCodeSessionComposerState {
         val attachments: List<OpenCodeAttachmentPresentation> = emptyList(),
         val showPendingRevert: Boolean = false,
         val selectedModelLabel: String,
+        /**
+         * What is wrong with the selected model ("Usage limit reached"), read after its name.
+         * Non-null marks the model badge until another model is picked.
+         */
+        val selectedModelIssue: String? = null,
         val selectedModeLabel: String,
         val selectedVariantLabel: String,
         val showVariant: Boolean,
@@ -297,6 +304,9 @@ sealed interface OpenCodeSessionComposerAction {
         val id: String,
     ) : OpenCodeSessionComposerAction
 
+    /** Every attachment goes; the composer has already asked for confirmation. */
+    data object RemoveAllAttachments : OpenCodeSessionComposerAction
+
     /** An image or file was pasted into the prompt; only sent while [OpenCodeSessionComposerState.Prompt.attachEnabled]. */
     data class PasteContent(
         val content: OpenCodeComposerPastedContent,
@@ -417,6 +427,10 @@ sealed interface OpenCodeSessionComposerAction {
     data object DictationCancelRecording : OpenCodeSessionComposerAction
 
     data object DictationDone : OpenCodeSessionComposerAction
+
+    data object DictationSend : OpenCodeSessionComposerAction
+
+    data object DictationReviewInstead : OpenCodeSessionComposerAction
 
     data object DictationDiscard : OpenCodeSessionComposerAction
 
@@ -789,6 +803,8 @@ internal fun composerDictationActions(onAction: (OpenCodeSessionComposerAction) 
     OpenCodeDictationCardActions(
         onCancelRecording = { onAction(OpenCodeSessionComposerAction.DictationCancelRecording) },
         onDone = { onAction(OpenCodeSessionComposerAction.DictationDone) },
+        onSend = { onAction(OpenCodeSessionComposerAction.DictationSend) },
+        onReviewInstead = { onAction(OpenCodeSessionComposerAction.DictationReviewInstead) },
         onDiscard = { onAction(OpenCodeSessionComposerAction.DictationDiscard) },
         onClearSelection = { onAction(OpenCodeSessionComposerAction.DictationClearSelection) },
         onRecordMore = { onAction(OpenCodeSessionComposerAction.DictationRecordMore) },
@@ -804,7 +820,7 @@ internal fun composerDictationActions(onAction: (OpenCodeSessionComposerAction) 
     )
 
 @Composable
-private fun PromptEntryContent(
+private fun ColumnScope.PromptEntryContent(
     state: OpenCodeSessionComposerState.Prompt,
     onAction: (OpenCodeSessionComposerAction) -> Unit,
     focus: OpenCodeSessionComposerFocus,
@@ -820,18 +836,32 @@ private fun PromptEntryContent(
         focus.attachPromptInput()
         onDispose { focus.detachPromptInput() }
     }
+    val attachmentReview = rememberComposerAttachmentReview()
+    val removeAttachment: (String) -> Unit = { onAction(OpenCodeSessionComposerAction.RemoveAttachment(it)) }
+    OpenCodeComposerAttachmentReview(
+        state = attachmentReview,
+        attachments = state.attachments,
+        addEnabled = state.attachEnabled,
+        onAdd = { onAction(OpenCodeSessionComposerAction.Attach) },
+        onRemove = removeAttachment,
+        onRemoveAll = { onAction(OpenCodeSessionComposerAction.RemoveAllAttachments) },
+    )
     if (state.showPendingRevert || state.attachments.isNotEmpty()) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            // The text field and the action rows measure first; the attachments take what is left.
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (state.showPendingRevert) {
                 PendingRevertChip(onCancel = { onAction(OpenCodeSessionComposerAction.CancelRevert) })
             }
-            state.attachments.forEach { attachment ->
-                OpenCodeAttachmentChip(
-                    attachment = attachment,
-                    onRemove = { onAction(OpenCodeSessionComposerAction.RemoveAttachment(it)) },
+            if (state.attachments.isNotEmpty()) {
+                OpenCodeComposerAttachmentTray(
+                    attachments = state.attachments,
+                    onOpen = attachmentReview::view,
+                    onShowAll = attachmentReview::showAll,
+                    onRemove = removeAttachment,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
         }
@@ -1324,11 +1354,14 @@ private fun PickerChipsRow(
                         modifier = Modifier.describedAs(stringResource(R.string.component_composer_shell_mode_description)),
                     )
                 } else {
+                    val modelIssue = state.selectedModelIssue
                     OpenCodeChoiceBadge(
                         label = state.selectedModelLabel,
                         selected = false,
                         onClick = { onAction(OpenCodeSessionComposerAction.SelectModel) },
                         variant = OpenCodeChoiceBadgeVariant.Glass,
+                        status = if (modelIssue != null) OpenCodeChoiceBadgeStatus.Error else OpenCodeChoiceBadgeStatus.Default,
+                        modifier = if (modelIssue != null) Modifier.semantics { stateDescription = modelIssue } else Modifier,
                     )
                     OpenCodeChoiceBadge(
                         label = state.selectedModeLabel,
@@ -1447,15 +1480,19 @@ private fun PermissionPromptContent(
     // Reading order: Deny, Always (when offered), Allow once.
     val actionTargetsEnabled = listOfNotNull(actionsEnabled, actionsEnabled.takeIf { showsAlways }, actionsEnabled)
     val keyboard = rememberPromptKeyboardFocus(KeyboardPromptKind.Permission, actionTargetsEnabled)
+    val answers = rememberPromptAnswers(state.requestId, state.submitting, state.errorMessage)
+    val deny = { answers.give(PromptAnswer.Deny) { onAction(OpenCodeSessionComposerAction.DenyPermission(state.requestId, state.sessionId)) } }
+    val always = { answers.give(PromptAnswer.Always) { onAction(OpenCodeSessionComposerAction.AlwaysAllowPermission(state.requestId, state.sessionId)) } }
+    val once = { answers.give(PromptAnswer.Once) { onAction(OpenCodeSessionComposerAction.AllowPermissionOnce(state.requestId, state.sessionId)) } }
     // Chords answer through the same actions, and the same enabled rules, as the buttons.
     KeyboardShortcutHandler(KeyboardShortcutAction.PromptPrimary, enabled = actionsEnabled, title = UiText.resource(R.string.keyboard_shortcuts_allow_once)) {
-        onAction(OpenCodeSessionComposerAction.AllowPermissionOnce(state.requestId, state.sessionId))
+        once()
     }
     KeyboardShortcutHandler(KeyboardShortcutAction.PromptAlways, enabled = actionsEnabled && showsAlways, title = UiText.resource(R.string.keyboard_shortcuts_always_allow)) {
-        onAction(OpenCodeSessionComposerAction.AlwaysAllowPermission(state.requestId, state.sessionId))
+        always()
     }
     KeyboardShortcutHandler(KeyboardShortcutAction.PromptReject, enabled = actionsEnabled, title = UiText.resource(R.string.keyboard_shortcuts_deny)) {
-        onAction(OpenCodeSessionComposerAction.DenyPermission(state.requestId, state.sessionId))
+        deny()
     }
     KeyboardShortcutHandler(
         KeyboardShortcutAction.PromptRejectWithNote,
@@ -1520,38 +1557,30 @@ private fun PermissionPromptContent(
             }
         }
         PromptKeyboardHint(keyboard)
-        Row(
-            Modifier.fillMaxWidth().focusGroup(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        OpenCodeActionRow(Modifier.fillMaxWidth().focusGroup()) {
             PermissionDenyButton(
                 state = state,
                 enabled = actionsEnabled,
+                sending = answers.sending == PromptAnswer.Deny,
+                onDeny = deny,
                 onAction = onAction,
                 modifier = Modifier.focusRequester(keyboard.target(0)),
             )
-            Spacer(Modifier.weight(1f))
-            if (state.submitting) {
-                CircularProgressIndicator(modifier = Modifier.padding(horizontal = 8.dp), strokeWidth = 2.dp)
-            }
             if (showsAlways) {
                 OpenCodeButton(
-                    OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_always)),
-                    onClick = {
-                        onAction(OpenCodeSessionComposerAction.AlwaysAllowPermission(state.requestId, state.sessionId))
-                    },
+                    OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_always), wraps = true),
+                    onClick = always,
                     enabled = actionsEnabled,
+                    loading = answers.sending == PromptAnswer.Always,
                     contrast = OpenCodeButtonContrast.Low,
                     modifier = Modifier.focusRequester(keyboard.target(1)),
                 )
             }
             OpenCodeButton(
-                OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_allow_once)),
-                onClick = {
-                    onAction(OpenCodeSessionComposerAction.AllowPermissionOnce(state.requestId, state.sessionId))
-                },
+                OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_allow_once), wraps = true),
+                onClick = once,
                 enabled = actionsEnabled,
+                loading = answers.sending == PromptAnswer.Once,
                 modifier = Modifier.focusRequester(keyboard.target(if (showsAlways) 2 else 1)),
             )
         }
@@ -1559,11 +1588,45 @@ private fun PermissionPromptContent(
     }
 }
 
+/** What a prompt is answered with: a permission, its note, and a question. */
+private enum class PromptAnswer { Deny, Always, Once, Note, Dismiss, Back, Next, Submit }
+
+/**
+ * The answer that was given here, by a tap or by a chord. Its button shows the spinner until the reply is through.
+ * [sending] is null too while an answer from elsewhere is being sent.
+ */
+private class PromptAnswers(
+    val sending: PromptAnswer?,
+    private val given: MutableState<PromptAnswer?>,
+) {
+    fun give(
+        answer: PromptAnswer,
+        send: () -> Unit,
+    ) {
+        given.value = answer
+        send()
+    }
+}
+
+/** [step] is what is asked now: another request, and another question of the same one, start with no answer given. */
+@Composable
+private fun rememberPromptAnswers(
+    step: Any,
+    submitting: Boolean,
+    errorMessage: String?,
+): PromptAnswers {
+    val given = remember(step) { mutableStateOf<PromptAnswer?>(null) }
+    LaunchedEffect(given, submitting, errorMessage) { if (!submitting) given.value = null }
+    return PromptAnswers(given.value.takeIf { submitting }, given)
+}
+
 /** Split Deny: one tap denies; ▾ or a long-press opens Deny / Deny with a note…. */
 @Composable
 private fun PermissionDenyButton(
     state: OpenCodeSessionComposerState.Permission,
     enabled: Boolean,
+    sending: Boolean,
+    onDeny: () -> Unit,
     onAction: (OpenCodeSessionComposerAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1578,7 +1641,7 @@ private fun PermissionDenyButton(
                 icon = OpenCodeIcons.Close,
                 enabled = enabled,
                 testTag = "sessionComposerDenyMenuDeny",
-                onClick = { onAction(OpenCodeSessionComposerAction.DenyPermission(state.requestId, state.sessionId)) },
+                onClick = onDeny,
             ),
             OpenCodeOverflowMenuEntry(
                 title = stringResource(R.string.component_composer_deny_with_note_menu),
@@ -1597,9 +1660,10 @@ private fun PermissionDenyButton(
         OpenCodeSplitButton(
             title = denyTitle,
             menuContentDescription = stringResource(R.string.component_composer_deny_options),
-            onClick = { onAction(OpenCodeSessionComposerAction.DenyPermission(state.requestId, state.sessionId)) },
+            onClick = onDeny,
             onMenu = { menuOpen = true },
             enabled = enabled,
+            loading = sending,
             contrast = OpenCodeButtonContrast.Low,
             modifier = modifier.testTag("sessionComposerDeny"),
         )
@@ -1623,7 +1687,8 @@ private fun PermissionNoteContent(
     val leaveField = rememberOpenCodeLeaveTextInput()
     val softwareKeyboard = LocalSoftwareKeyboardController.current
     val field = remember { FocusRequester() }
-    val send = { onAction(OpenCodeSessionComposerAction.SendPermissionNote(state.requestId, state.sessionId)) }
+    val answers = rememberPromptAnswers(state.requestId, state.submitting, state.errorMessage)
+    val send = { answers.give(PromptAnswer.Note) { onAction(OpenCodeSessionComposerAction.SendPermissionNote(state.requestId, state.sessionId)) } }
     val cancel = {
         leaveField()
         onAction(OpenCodeSessionComposerAction.CancelPermissionNote(state.requestId))
@@ -1690,26 +1755,19 @@ private fun PermissionNoteContent(
                 Text(it, color = openCodeColor("error"), style = MaterialTheme.typography.bodySmall)
             }
         }
-        Row(
-            Modifier.fillMaxWidth().focusGroup(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        OpenCodeActionRow(Modifier.fillMaxWidth().focusGroup()) {
             OpenCodeButton(
-                OpenCodeButtonVariant.CompactText(stringResource(R.string.common_cancel)),
+                OpenCodeButtonVariant.CompactText(stringResource(R.string.common_cancel), wraps = true),
                 onClick = cancel,
                 enabled = !state.submitting,
                 contrast = OpenCodeButtonContrast.Low,
                 modifier = Modifier.testTag("sessionComposerPermissionNoteCancel"),
             )
-            Spacer(Modifier.weight(1f))
-            if (state.submitting) {
-                CircularProgressIndicator(modifier = Modifier.padding(horizontal = 8.dp), strokeWidth = 2.dp)
-            }
             OpenCodeButton(
-                OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_send)),
+                OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_send), wraps = true),
                 onClick = send,
                 enabled = sendEnabled,
+                loading = answers.sending == PromptAnswer.Note,
                 modifier = Modifier.testTag("sessionComposerPermissionNoteSend"),
             )
         }
@@ -1921,6 +1979,11 @@ private fun ColumnScope.QuestionRequestContent(
     // answer was already typed leaves the keyboard closed.
     var customAnswerPicked by remember(state.requestId, state.questionIndex) { mutableStateOf(false) }
     val advance = remember { FocusRequester() }
+    val answers = rememberPromptAnswers(state.requestId to state.questionIndex, state.submitting, state.errorMessage)
+    val dismiss = { answers.give(PromptAnswer.Dismiss) { onAction(OpenCodeSessionComposerAction.DismissQuestion(state.requestId, state.sessionId)) } }
+    val back = { answers.give(PromptAnswer.Back) { onAction(OpenCodeSessionComposerAction.QuestionBack(state.requestId, state.sessionId)) } }
+    val next = { answers.give(PromptAnswer.Next) { onAction(OpenCodeSessionComposerAction.QuestionNext(state.requestId, state.sessionId)) } }
+    val submit = { answers.give(PromptAnswer.Submit) { onAction(OpenCodeSessionComposerAction.SubmitQuestion(state.requestId, state.sessionId)) } }
     // Ctrl+Enter: Next or Submit when that button is enabled; Ctrl+Backspace: Dismiss.
     val advanceEnabled = !state.submitting && if (showNext) state.nextEnabled else state.submitEnabled
     KeyboardShortcutHandler(
@@ -1931,16 +1994,10 @@ private fun ColumnScope.QuestionRequestContent(
                 if (showNext) R.string.keyboard_shortcuts_next_question else R.string.keyboard_shortcuts_submit_answers,
             ),
     ) {
-        onAction(
-            if (showNext) {
-                OpenCodeSessionComposerAction.QuestionNext(state.requestId, state.sessionId)
-            } else {
-                OpenCodeSessionComposerAction.SubmitQuestion(state.requestId, state.sessionId)
-            },
-        )
+        if (showNext) next() else submit()
     }
     KeyboardShortcutHandler(KeyboardShortcutAction.PromptReject, enabled = !state.submitting, title = UiText.resource(R.string.keyboard_shortcuts_dismiss_question)) {
-        onAction(OpenCodeSessionComposerAction.DismissQuestion(state.requestId, state.sessionId))
+        dismiss()
     }
     val inputFocusRegistry = LocalOpenCodeInputFocusRegistry.current
     val reportCustomAnswerFocus = rememberOpenCodeTextInputFocusReport(OpenCodeFocusedTextInput.QuestionCustomAnswer)
@@ -2123,55 +2180,39 @@ private fun ColumnScope.QuestionRequestContent(
             }
         }
         PromptKeyboardHint(keyboard)
-        Row(
-            modifier = Modifier.fillMaxWidth().focusGroup(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        OpenCodeActionRow(Modifier.fillMaxWidth().focusGroup()) {
             OpenCodeButton(
-                variant = OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_dismiss)),
-                onClick = {
-                    onAction(OpenCodeSessionComposerAction.DismissQuestion(state.requestId, state.sessionId))
-                },
+                OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_dismiss), wraps = true),
+                onClick = dismiss,
                 enabled = !state.submitting,
+                loading = answers.sending == PromptAnswer.Dismiss,
                 contrast = OpenCodeButtonContrast.Low,
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (state.submitting) {
-                    CircularProgressIndicator(modifier = Modifier.padding(horizontal = 4.dp), strokeWidth = 2.dp)
-                }
-                if (showBack) {
-                    OpenCodeButton(
-                        OpenCodeButtonVariant.CompactText(stringResource(R.string.top_bar_back)),
-                        onClick = {
-                            onAction(OpenCodeSessionComposerAction.QuestionBack(state.requestId, state.sessionId))
-                        },
-                        enabled = state.backEnabled && !state.submitting,
-                        contrast = OpenCodeButtonContrast.Low,
-                    )
-                }
-                if (showNext) {
-                    OpenCodeButton(
-                        OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_next)),
-                        onClick = {
-                            onAction(OpenCodeSessionComposerAction.QuestionNext(state.requestId, state.sessionId))
-                        },
-                        enabled = state.nextEnabled && !state.submitting,
-                        modifier = Modifier.focusRequester(advance),
-                    )
-                } else {
-                    OpenCodeButton(
-                        OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_submit)),
-                        onClick = {
-                            onAction(OpenCodeSessionComposerAction.SubmitQuestion(state.requestId, state.sessionId))
-                        },
-                        enabled = state.submitEnabled && !state.submitting,
-                        modifier = Modifier.focusRequester(advance),
-                    )
-                }
+            if (showBack) {
+                OpenCodeButton(
+                    OpenCodeButtonVariant.CompactText(stringResource(R.string.top_bar_back), wraps = true),
+                    onClick = back,
+                    enabled = state.backEnabled && !state.submitting,
+                    loading = answers.sending == PromptAnswer.Back,
+                    contrast = OpenCodeButtonContrast.Low,
+                )
+            }
+            if (showNext) {
+                OpenCodeButton(
+                    OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_next), wraps = true),
+                    onClick = next,
+                    enabled = state.nextEnabled && !state.submitting,
+                    loading = answers.sending == PromptAnswer.Next,
+                    modifier = Modifier.focusRequester(advance),
+                )
+            } else {
+                OpenCodeButton(
+                    OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_submit), wraps = true),
+                    onClick = submit,
+                    enabled = state.submitEnabled && !state.submitting,
+                    loading = answers.sending == PromptAnswer.Submit,
+                    modifier = Modifier.focusRequester(advance),
+                )
             }
         }
         RequestPageDots(position = state.requestPosition, count = state.requestCount)

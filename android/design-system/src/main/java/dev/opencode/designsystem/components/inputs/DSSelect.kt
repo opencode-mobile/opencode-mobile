@@ -37,9 +37,12 @@ import dev.opencode.designsystem.components.primitives.LocalDSThumbnail
 import dev.opencode.designsystem.components.primitives.RoundMark
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.InField
 import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.draw.dsPointer
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.indication
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -130,9 +133,10 @@ private fun SelectTrigger(
                 .then(named)
                 .fillMaxWidth()
                 .focusShape()
+                .dsPointer(press.takesInput)
                 .clickable(
                     interactionSource = press.interactions,
-                    indication = press.touch,
+                    indication = press.indication(DSOverTint(row?.place?.shape(look.radius) ?: look.shape, colors.text)),
                     enabled = press.takesInput,
                     role = Role.DropdownList,
                     onClick = onOpen,
@@ -149,7 +153,7 @@ private fun SelectTrigger(
                 text = value ?: placeholder,
                 type = (row?.style ?: style).text("text"),
                 modifier = Modifier.weight(1f).padding(vertical = if (row == null) DSTheme.space.none else DSTheme.space.sm),
-                color = if (value == null) colors.textMuted else colors.text,
+                color = if (value == null) look.ink(colors).placeholder else colors.text,
                 maxLines = 1,
             )
             SelectIndicator(indicator, accent ?: colors.textMuted)

@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,11 +61,23 @@ import dev.opencode.mobile.ui.components.OpenCodeSegmentedControlOption
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import kotlin.math.roundToInt
 
-/** Where the controls were dragged to and whether they are minimised; outlive a scenario switch. */
-internal class PlaygroundCapsulePlacement {
-    var dragX by mutableFloatStateOf(0f)
-    var dragY by mutableFloatStateOf(0f)
-    var minimized by mutableStateOf(false)
+/** Where the controls were dragged to and whether they are minimised; outlive a scenario switch and a theme change. */
+internal class PlaygroundCapsulePlacement(
+    dragX: Float = 0f,
+    dragY: Float = 0f,
+    minimized: Boolean = false,
+) {
+    var dragX by mutableFloatStateOf(dragX)
+    var dragY by mutableFloatStateOf(dragY)
+    var minimized by mutableStateOf(minimized)
+
+    companion object {
+        val Saver =
+            listSaver<PlaygroundCapsulePlacement, Any>(
+                save = { listOf(it.dragX, it.dragY, it.minimized) },
+                restore = { PlaygroundCapsulePlacement(it[0] as Float, it[1] as Float, it[2] as Boolean) },
+            )
+    }
 }
 
 /**

@@ -110,7 +110,7 @@
     id: "readableColumn",
     wide: true,
     compare: [{ width: "narrow" }],
-    render: (p, ctx) => `<div ${ctx.attrs("readableColumn", p)}>${p.content ?? text(ctx, "body", "The path follows the shore for an hour, then climbs through pines to a flat rock where the whole bay opens up. Stop there. The light is best just before six, and the last bus waits at the bottom of the hill until half past seven.")}</div>`,
+    render: (p, ctx) => `<div ${ctx.attrs("readableColumn", p, p.maxWidth ? { vars: { "max-inline-size": `${+p.maxWidth}px` } } : {})}>${p.content ?? text(ctx, "body", "The path follows the shore for an hour, then climbs through pines to a flat rock where the whole bay opens up. Stop there. The light is best just before six, and the last bus waits at the bottom of the hill until half past seven.")}</div>`,
   });
 
   define({
@@ -121,12 +121,15 @@
     attach: (el) => window.DSLibrary.parts.meet(el),
     render(p, ctx) {
       const items = p.items ?? ["Beach", "Mountains", "Quiet", "Near a station", "Dogs welcome", "Open all year", "Showers"].map((label) => ctx.render("button", { label, emphasis: "secondary", size: "compact" }));
-      return `<div ${ctx.attrs("flowLayout", p)}>${items.join("")}</div>`;
+      const room = (value) => (typeof value === "number" ? `${value}px` : `var(--ds-space-${value})`), own = p.gap ?? p.lineGap;
+      return `<div ${ctx.attrs("flowLayout", p, own === undefined ? {} : { vars: { gap: `${room(p.lineGap ?? p.gap)} ${room(p.gap ?? ctx.settings("flowLayout").gap)}` } })}>${items.join("")}</div>`;
     },
   });
 
   // Scripts that put no spaces between words may end a line anywhere, so their words are not counted.
   const WORD = /(?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}])[\p{L}\p{M}'’])+/gu;
+  /** Whether a part that says its least width itself, as an Action Row does, has less. */
+  const tooNarrow = (el) => [el, ...el.querySelectorAll("[data-least]")].some((x) => +x.dataset.least > x.clientWidth + 0.5);
   /** Whether a word or a number in `el` is on more than one line. Nearly every text may break inside a word, so it would never be too wide. */
   function breaksWord(el) {
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange();
@@ -146,8 +149,9 @@
     id: "grid",
     wide: true,
     compare: [{ columns: "two" }, { columns: "three" }],
-    // `items` is a list of HTML strings.
-    render: (p, ctx) => `<div ${ctx.attrs("grid", p)}>${(p.items ?? ["1", "2", "3", "4", "5", "6"].map((n) => cell(ctx, n))).join("")}</div>`,
+    extra: [{ title: "adaptive, minItemWidth: 100, 2 to 3 columns", items: [{ label: "", props: { columns: "adaptive", minItemWidth: 100, minColumns: 2, maxColumns: 3 } }] }],
+    // `items` is a list of HTML strings. `minItemWidth`, in units, `minColumns` and `maxColumns` are for `adaptive`.
+    render: (p, ctx) => `<div ${ctx.attrs("grid", p, { vars: Object.fromEntries([["--item", p.minItemWidth && `${+p.minItemWidth}px`], ["--fewest", p.minColumns], ["--most", p.maxColumns]].filter(([, value]) => value)) })}>${(p.items ?? ["1", "2", "3", "4", "5", "6"].map((n) => cell(ctx, n))).join("")}</div>`,
     // A column goes when an item has a word, or a number, that is wider than it.
     attach(el) {
       const most = { two: 2, three: 3 }[el.dataset.columns];
@@ -162,12 +166,14 @@
         el.toggleAttribute("data-measure", true);
         const rows = el.querySelectorAll(".ds-keyValueRow"), settle = () => rows.forEach(window.DSLibrary.fitKey); // A value may go under its key before a column goes.
         settle();
-        for (let n = most - 1; width && n > 0 && [...el.children].some((x) => x.scrollWidth > x.clientWidth + 1 || breaksWord(x)); n--) { el.dataset.fit = n; settle(); }
+        for (let n = most - 1; width && n > 0 && [...el.children].some((x) => x.scrollWidth > x.clientWidth + 1 || tooNarrow(x) || breaksWord(x)); n--) { el.dataset.fit = n; settle(); }
         el.removeAttribute("data-measure");
         for (const [x, was] of inner) if (was) x.dataset.fit = was; else x.removeAttribute("data-fit");
       };
       fit();
       new ResizeObserver(fit).observe(el);
+      // An item that says how narrow it gets may know that only now.
+      el.addEventListener("ds-least", () => { width = undefined; fit(); });
     },
   });
 
@@ -209,11 +215,11 @@
   define({
     id: "bottomFade",
     wide: true,
-    compare: [{ over: true }],
+    compare: [{ over: true }, { over: true, strength: "part", height: 96 }],
     extra: [{ title: "over scrolling content", items: [{ label: "", props: { over: true } }] }],
     // Lies on the bottom edge of its nearest positioned parent. `over` puts it on a sample list, for specimens.
     render(p, ctx) {
-      const fade = `<div ${ctx.attrs("bottomFade", p)} aria-hidden="true"></div>`;
+      const fade = `<div ${ctx.attrs("bottomFade", p, p.height === undefined ? {} : { vars: { "block-size": `${Math.max(0, +p.height)}px` } })} aria-hidden="true"></div>`;
       return p.over ? `<div class="ds-bottomFade-sample"><div tabindex="0" role="region" aria-label="Sample list">${notes(ctx)}</div>${fade}</div>` : fade;
     },
   });

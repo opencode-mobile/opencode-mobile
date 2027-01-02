@@ -8,7 +8,14 @@ nonisolated protocol SessionCache: AnyObject, Sendable {
     func seedSessions(worktree: String, connectionID: String) async -> [Session]?
     func rememberSessions(worktree: String, sessions: [Session]) async
     func seedActivity(directory: String) async -> [SessionActivityCacheEntry]?
+    /// Cached activity of `directory` under `connectionID` (a Connection Profile id), bound or not.
+    func seedActivity(directory: String, connectionID: String) async -> [SessionActivityCacheEntry]?
     func rememberActivity(directory: String, entries: [SessionActivityCacheEntry]) async
+    /// Root of each busy sub-session `worktree` last showed, so a cached paint marks the root
+    /// running without looking its children up again.
+    func seedBusyRoots(worktree: String, connectionID: String?) async -> [String: String]?
+    /// Queued like ``rememberProjectResolution(worktree:resolution:)``.
+    func rememberBusyRoots(worktree: String, roots: [String: String])
     /// The server project `worktree` last resolved to, so a cold Home groups it as the live one will.
     func seedProjectResolution(worktree: String, connectionID: String?) async -> HomeProjectResolution?
     /// Queues the write under the connection active now and returns; writes land in call order,
@@ -39,6 +46,9 @@ nonisolated protocol SessionCache: AnyObject, Sendable {
 extension SessionCache {
     func seedSessions(worktree: String, connectionID: String) async -> [Session]? { nil }
     func seedActivity(directory: String) async -> [SessionActivityCacheEntry]? { nil }
+    func seedActivity(directory: String, connectionID: String) async -> [SessionActivityCacheEntry]? { nil }
+    func seedBusyRoots(worktree: String, connectionID: String?) async -> [String: String]? { nil }
+    func rememberBusyRoots(worktree: String, roots: [String: String]) {}
     func rememberActivity(directory: String, entries: [SessionActivityCacheEntry]) async {}
     func seedProjectResolution(worktree: String, connectionID: String?) async -> HomeProjectResolution? { nil }
     func rememberProjectResolution(worktree: String, resolution: HomeProjectResolution) {}

@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 /// What an `OpenCodeProgressBar` shows.
@@ -13,8 +14,6 @@ enum OpenCodeProgressBarValue: Equatable {
 struct OpenCodeProgressBar: View {
     let value: OpenCodeProgressBarValue
     let accessibilityLabel: OpenCodeText
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 12) {
@@ -39,26 +38,13 @@ struct OpenCodeProgressBar: View {
         }
     }
 
-    private var track: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(OpenCodeColors.borderWeakBase)
-                switch value {
-                case let .percent(percent):
-                    Capsule()
-                        .fill(OpenCodeColors.textStrong)
-                        .frame(width: proxy.size.width * CGFloat(Self.clamped(percent)) / 100)
-                        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: percent)
-                case .indeterminate:
-                    OpenCodeProgressBarSweep(width: proxy.size.width, still: reduceMotion)
-                }
-            }
+    /// Its name and amount are read from the whole row.
+    @ViewBuilder private var track: some View {
+        switch value {
+        case let .percent(percent): DSProgressBar(value: Double(Self.clamped(percent)) / 100, accessibilityLabel: "")
+        case .indeterminate: DSProgressBar(kind: .indeterminate, accessibilityLabel: "")
         }
-        .frame(height: Self.height)
-        .clipShape(Capsule())
     }
-
-    static let height: CGFloat = 4
 
     static func clamped(_ percent: Int) -> Int { min(100, max(0, percent)) }
 
@@ -66,33 +52,6 @@ struct OpenCodeProgressBar: View {
     static func percentText(_ percent: Int) -> String {
         (Double(clamped(percent)) / 100).formatted(.percent.precision(.fractionLength(0)))
     }
-}
-
-/// A short segment that slides along the track; still, centred, under Reduce Motion.
-private struct OpenCodeProgressBarSweep: View {
-    let width: CGFloat
-    let still: Bool
-
-    var body: some View {
-        if still {
-            segment.offset(x: (width - segmentWidth) / 2)
-        } else {
-            TimelineView(.animation) { context in
-                let cycle = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.period) / Self.period
-                segment.offset(x: -segmentWidth + (width + segmentWidth) * cycle)
-            }
-        }
-    }
-
-    private var segmentWidth: CGFloat { max(24, width * 0.3) }
-
-    private var segment: some View {
-        Capsule()
-            .fill(OpenCodeColors.textStrong)
-            .frame(width: segmentWidth)
-    }
-
-    private static let period = 1.4
 }
 
 #if DEBUG

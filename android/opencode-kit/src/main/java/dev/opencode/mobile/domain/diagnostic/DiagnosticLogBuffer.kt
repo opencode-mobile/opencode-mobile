@@ -26,6 +26,9 @@ enum class DiagnosticLogArea(
 
     /** Hand-offs to the system: links, settings screens, share sheets, pickers (#1229). */
     System("system"),
+
+    /** What the app draws with: its theme and components, not one screen (#1426). */
+    Ui("ui"),
 }
 
 enum class DiagnosticLogLevel(

@@ -5,9 +5,10 @@ public protocol DSToken: RawRepresentable, CaseIterable, Hashable, Sendable wher
 
 public enum DSColorRole: String, DSToken {
     case bg, bgSubtle, bgDeep
-    case surface, surfaceRaised, surfaceSunken, surfaceInverse
+    case surface, surfaceQuiet, surfaceRaised, surfaceSunken, surfaceInverse, surfacePressed, surfaceFloating
     case text, textStrong, textSoft, textMuted, textSubtle, textFaint, textDisabled, textInverse
-    case border, borderStrong, borderControl
+    case glyphMuted, glyphFaint
+    case border, borderSoft, borderStrong, borderControl
     case primary, onPrimary
     case accent, onAccent, accentSoft, onAccentSoft, accentText
     case link, selection, onSelection
@@ -20,7 +21,7 @@ public enum DSColorRole: String, DSToken {
 
 public enum DSTextRole: String, DSToken {
     case display, title, heading, body, bodyStrong, label, labelSmall, caption, overline, code
-    case displayLarge, figure, bodyTight, micro
+    case displayLarge, figure, bodyTight, micro, supporting
 
     var isTitle: Bool { [.displayLarge, .display, .figure, .title, .heading].contains(self) }
 }
@@ -146,6 +147,8 @@ public extension DSScale where Step == DSTextRole {
     var figure: Value { self[.figure] }
     var bodyTight: Value { self[.bodyTight] }
     var micro: Value { self[.micro] }
+    /// The small line under a title, and the few words beside it.
+    var supporting: Value { self[.supporting] }
     var caption: Value { self[.caption] }
     var overline: Value { self[.overline] }
     var code: Value { self[.code] }

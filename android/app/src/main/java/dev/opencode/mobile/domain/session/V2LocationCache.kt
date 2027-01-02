@@ -1,6 +1,7 @@
 package dev.opencode.mobile.domain.session
 
 import dev.opencode.mobile.data.remote.dto.V2LocationInfoDto
+import dev.opencode.mobile.domain.filesystem.MissingFolderError
 import dev.opencode.mobile.domain.project.V2LocationSource
 import dev.opencode.mobile.network.isCancellation
 import kotlinx.coroutines.CancellationException
@@ -35,6 +36,8 @@ class V2LocationCache(
     private val persist: (directory: String, scope: SessionListScope) -> Unit = { _, _ -> },
     /** Runs a revalidation as background work (a Background sync slot in production). */
     private val revalidateInBackground: (suspend () -> Unit) -> Unit = { _ -> },
+    /** Whether the server found the directory, for each answer of the current connection. */
+    private val onFolderAnswer: (directory: String, isMissing: Boolean) -> Unit = { _, _ -> },
     /** Called once per location request sent (timing counters). */
     private val onRequest: () -> Unit = {},
     private val ttlMs: Long = TTL_MS,
@@ -173,12 +176,14 @@ class V2LocationCache(
             try {
                 onRequest()
                 val location = fetch()
+                reportFolder(key, isMissing = false)
                 Entry(SessionListScope(listableProjectId(location)), location, fetchedAtMs = nowMs())
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Throwable) {
                 if (isCancellation(error)) throw CancellationException("location read cancelled").apply { initCause(error) }
                 if (!isTransport(error)) {
+                    if (MissingFolderError.matches(error)) reportFolder(key, isMissing = true)
                     // An older server without the route: list the directory alone.
                     Entry(SessionListScope(projectId = null), location = null, fetchedAtMs = nowMs())
                 } else {
@@ -189,6 +194,14 @@ class V2LocationCache(
         synchronized(lock) { remember(key, entry) }
         persist(key.directory, entry.scope)
         return entry
+    }
+
+    /** An answer from the connection before a switch says nothing about this one. */
+    private fun reportFolder(
+        key: Key,
+        isMissing: Boolean,
+    ) {
+        if (connectionKey() == key.connection) onFolderAnswer(key.directory, isMissing)
     }
 
     private fun scheduleRevalidation(

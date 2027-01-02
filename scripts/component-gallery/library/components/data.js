@@ -1,13 +1,14 @@
 // Cards and data display. Recipe: ../README.md
 (() => {
-  const { define, esc, components } = window.DSLibrary;
+  const { define, esc, components, cutTo } = window.DSLibrary;
 
   let serial = 0;
+  const withStyle = (attributes, css) => (!css ? attributes : attributes.includes('style="') ? attributes.replace('style="', `style="${css};`) : `${attributes} style="${css}"`);
 
   /* ---------- Card ---------- */
   define({
     id: "card",
-    settings: [{ key: "fill" }, { key: "line" }, { key: "outset", values: ["none", "sm", "lg"] }],
+    settings: [{ key: "fill" }, { key: "line" }, { key: "outset", values: ["none", "sm", "lg"] }, { key: "strokePlace", with: { stroke: "thick" } }],
     sample: { title: "Cabin by the lake", body: "Sleeps four, with a stove and a small boat." },
     wide: true,
     extra: [
@@ -32,12 +33,13 @@
   define({
     id: "tag",
     sample: { label: "Draft" },
-    extra: [{ title: "leading icon", items: [{ label: "success", props: { tone: "success", label: "Paid", leadingIcon: "check" } }, { label: "danger", props: { tone: "danger", label: "Late", leadingIcon: "clock" } }] }, { title: "icon only", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { tone, label: "", leadingIcon: ["check", "clock", "close"][i], accessibilityLabel: ["On time", "Running late", "Cancelled"][i] } })) }],
+    settings: [{ key: "fill", props: { tone: "success" } }, { key: "weight" }, { key: "weightSmall", props: { size: "small" } }, { key: "neutralColor" }, { key: "neutralColorSmall", props: { size: "small" } }, { key: "labelCut", props: { label: "Everything the harbour choir sang between spring and autumn", maxLines: 1 } }],
+    extra: [{ title: "size: small", items: ["neutral", "accent", "success", "warning", "danger", "info"].map((tone) => ({ label: tone, props: { tone, size: "small" } })) }, { title: "maxLines: 1", items: [{ label: "", props: { label: "Everything the harbour choir sang between spring and autumn", maxLines: 1 } }] }, { title: "leading icon", items: [{ label: "success", props: { tone: "success", label: "Paid", leadingIcon: "check" } }, { label: "danger", props: { tone: "danger", label: "Late", leadingIcon: "clock" } }] }, { title: "icon only", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { tone, label: "", leadingIcon: ["check", "clock", "close"][i], accessibilityLabel: ["On time", "Running late", "Cancelled"][i] } })) }],
     compare: [{}, { tone: "accent", label: "New" }, { tone: "success", label: "Paid", leadingIcon: "check" }, { tone: "danger", label: "Late" }],
     // With an empty `label` the tag is a round or square mark, named by `accessibilityLabel`.
     render(p, ctx) {
-      const s = ctx.settings("tag"), bare = !p.label;
-      return `<span ${ctx.attrs("tag", p, { fill: s.fill, tone: p.tone, stroke: s.stroke, radius: s.radius, text: s.text })}${bare ? ` data-bare role="img" aria-label="${esc(p.accessibilityLabel)}"` : ""}>${p.leadingIcon ? ctx.icon(p.leadingIcon, "small") : ""}${bare ? "" : `<span>${esc(p.label)}</span>`}</span>`;
+      const s = ctx.settings("tag"), bare = !p.label, small = p.size === "small", weight = small ? s.weightSmall : s.weight, quiet = p.tone === "neutral" && s.fill !== "solid" ? (small ? s.neutralColorSmall : s.neutralColor) : "text";
+      return `<span ${ctx.attrs("tag", p, { fill: s.fill, tone: p.tone, stroke: s.stroke, radius: s.radius, text: small ? s.textSmall : s.text })}${weight === "auto" ? "" : ` data-weight="${weight}"`}${quiet === "text" ? "" : ` data-ink="${quiet}"`}${bare ? ` data-bare role="img" aria-label="${esc(p.accessibilityLabel)}"` : ""}>${p.leadingIcon ? ctx.icon(p.leadingIcon, "small") : ""}${bare ? "" : `<span${cutTo(p.maxLines)}>${esc(p.label)}</span>`}</span>`;
     },
   });
 
@@ -58,38 +60,44 @@
     },
   });
 
+  const PREVIEW = '<span style="display:block;block-size:56px;inline-size:100%;border-radius:10px;background:var(--ds-color-surfaceSunken)"></span>';
   /* ---------- Selectable Card ---------- */
   define({
     id: "selectableCard",
     sample: { glyph: "home", title: "Cabin", body: "Quiet, by the water" },
     wide: true,
+    compare: [{ name: "compare", state: "selected" }, { name: "compare", glyph: "moon", title: "Tent", body: "Under the pines" }],
+    settings: [{ key: "mark", props: { state: "selected" } }, { key: "titleWeight", with: { titleText: "body" } }, { key: "press", props: { state: "pressed" } }, { key: "bodyColor" }, { key: "ringColor", with: { mark: "radio" } }, { key: "previewPlace", props: { preview: PREVIEW } }, { key: "tagGap", props: { tag: "Free this weekend", title: "Cabin beside the northern lake" } }],
     extra: [{ title: "pick one", items: [
       { label: "", props: { name: "stay", state: "selected" } },
       { label: "", props: { name: "stay", glyph: "globe", title: "Hostel", body: "In the middle of town" } },
       { label: "", props: { name: "stay", glyph: "moon", title: "Tent", body: "Under the pines" } },
-    ] }],
-    compare: [{ name: "compare", state: "selected" }, { name: "compare", glyph: "moon", title: "Tent", body: "Under the pines" }],
+    ] }, { title: "preview and tag", items: [{ label: "", props: { state: "selected", preview: PREVIEW, tag: "New" } }] }],
+    // `preview` is HTML of the caller's, and `tagContent` HTML in place of the small Tag that `tag` draws.
     // A native radio button inside a label. Cards with the same `name` are one set of choices.
     render(p, ctx) {
       const s = ctx.settings("selectableCard"), name = p.name ? `ds-${p.name}-${ctx.style.id}` : `ds-choice-${++serial}`;
-      const look = { fill: "surface", stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true };
-      return `<label ${ctx.attrs("selectableCard", p, look)}><input type="radio" name="${esc(name)}"${p.state === "selected" ? " checked" : ""}${p.state === "disabled" ? " disabled" : ""}>`
-        + `${p.glyph ? ctx.icon(p.glyph) : ""}<span class="ds-selectableCard-text"><span ${ctx.look({ text: "heading" })}>${esc(p.title)}</span>${p.body ? `<span ${ctx.look({ class: "ds-selectableCard-body", text: "body" })}>${esc(p.body)}</span>` : ""}</span>`
-        + `${s.selected === "check" ? `<span class="ds-selectableCard-check">${ctx.icon("check", "small")}</span>` : ""}</label>`;
+      const look = { fill: s.fill, stroke: s.stroke, radius: ctx.corner("selectableCard"), elevation: s.elevation, press: s.press === "auto" };
+      const tag = p.tagContent ?? (p.tag ? ctx.render("tag", { label: p.tag, tone: p.tagTone ?? "neutral", size: "small" }) : ""), title = `<span ${ctx.look({ class: "ds-selectableCard-title", text: s.titleText })}${cutTo(p.titleMaxLines)}>${esc(p.title)}</span>`;
+      return `<label ${ctx.attrs("selectableCard", p, look)}><input type="radio" name="${esc(name)}"${p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : ""}${p.state === "selected" ? " checked" : ""}${p.state === "disabled" ? " disabled" : ""}>`
+        + `${s.mark === "radio" ? '<span class="ds-selectableCard-ring"></span>' : ""}${p.glyph ? ctx.icon(p.glyph) : ""}<span class="ds-selectableCard-text">${tag ? `<span class="ds-selectableCard-line">${title}${tag}</span>` : title}${p.body ? `<span ${ctx.look({ class: "ds-selectableCard-body", text: s.bodyText })}${cutTo(p.bodyMaxLines)}>${esc(p.body)}</span>` : ""}</span>`
+        + `${s.mark === "check" ? `<span class="ds-selectableCard-chosen">${ctx.icon("check")}</span>` : s.mark === "auto" && s.selected === "check" ? `<span class="ds-selectableCard-check">${ctx.icon("check", "small")}</span>` : ""}${p.preview ? `<span class="ds-selectableCard-preview">${p.preview}</span>` : ""}</label>`;
     },
-    attach: (el) => window.DSLibrary.giveWay(el, { before: ":scope > .ds-glyph", words: ".ds-selectableCard-text", after: ".ds-selectableCard-check" }),
+    attach: (el) => !el.querySelector(".ds-selectableCard-preview") && window.DSLibrary.giveWay(el, { before: ":scope > .ds-glyph", words: ".ds-selectableCard-text", after: ".ds-selectableCard-check" }),
   });
 
   /* ---------- Stat Tile ---------- */
   define({
     id: "statTile",
     sample: { label: "Distance", value: "42 km", delta: "12%" },
-    compare: [{ trend: "up" }, { label: "Stops", value: "7", trend: "down", delta: "2" }],
+    compare: [{ trend: "up" }, { label: "Stops", value: "7", trend: "down", delta: "2" }, { detail: "Two more than last week" }],
+    settings: [{ key: "labelColor" }, { key: "detailText", props: { detail: "Two more than last week" } }, { key: "unitOrder" }],
+    extra: [{ title: "detail", items: [{ label: "", props: { detail: "Two more than last week" } }] }],
     render(p, ctx) {
       const s = ctx.settings("statTile"), up = p.trend === "up";
       const delta = p.trend === "none" || !p.delta ? "" : `<span role="img" aria-label="${up ? "Up" : "Down"} ${esc(p.delta)}" ${ctx.look({ class: "ds-statTile-delta", text: "labelSmall" })}>${ctx.icon(up ? "chevronUp" : "chevronDown", "small")}<span dir="auto">${esc(p.delta)}</span></span>`;
-      return `<div ${ctx.attrs("statTile", p, { fill: "surface", stroke: s.stroke, radius: s.radius, elevation: s.elevation })}><span ${ctx.look({ class: "ds-statTile-label", text: s.labelText })}>${esc(p.label)}</span>`
-        + `<span class="ds-statTile-line"><span ${ctx.look({ class: "ds-statTile-value", text: s.valueText })}>${esc(p.value)}</span>${delta}</span></div>`;
+      return `<div ${ctx.attrs("statTile", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation })}><span ${ctx.look({ class: "ds-statTile-label", text: s.labelText })}${cutTo(p.labelMaxLines)}>${esc(p.label)}</span>`
+        + `<span class="ds-statTile-line"><span ${ctx.look({ class: "ds-statTile-value", text: s.valueText })}${cutTo(p.valueMaxLines, p.minScale)}>${esc(p.value)}</span>${delta}</span>${p.detail ? `<span ${ctx.look({ class: "ds-statTile-detail", text: s.detailText })}${cutTo(p.detailMaxLines)}>${esc(p.detail)}</span>` : ""}</div>`;
     },
   });
 
@@ -99,15 +107,17 @@
     sample: { value: 0.62, label: "Storage" },
     wide: true,
     extra: [{ title: "segment tones", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { kind: "segments", tone, value: [0.25, 0.75, 1][i] } })) }, { title: "segments: 4", items: [{ label: "valueText", props: { kind: "segments", segments: 4, value: 0.75, label: "Checklist", valueText: "3 of 4" } }, { label: "no value", props: { kind: "segments", segments: 4, value: 0.5, label: "2 of 4 · Pack the tent", valueText: "" } }] }],
+    settings: ["rowText", "rowSplit", "unitOrder"].map((key) => ({ key, props: { layout: "row", valueText: key === "unitOrder" ? "12 m" : "12" } })),
     compare: [{}, { kind: "segments", value: 0.38, label: "Battery" }, { tone: "danger", value: 0.92, label: "Data" }],
     // `value` is a fraction from 0 to 1, as in Progress Bar. `segments` is how many dashes; `valueText` stands in for the percentage, "" for none.
     render(p, ctx) {
       const count = Math.max(1, Math.round(p.segments ?? 8)), s = ctx.settings("meter"), tone = p.tone === "accent" ? s.color : p.tone, value = Math.round(Math.min(1, Math.max(0, p.value)) * 100);
       const track = { fill: "sunken", stroke: s.stroke, radius: s.radius }, lit = Math.round(Math.min(1, Math.max(0, p.value)) * count);
       const bar = p.kind === "bar"
-        ? `<span ${ctx.look({ class: "ds-meter-track", ...track })}><span class="ds-meter-fill" data-fill="${tone}" style="--value:${value}%"></span></span>`
+        ? `<span ${ctx.look({ class: "ds-meter-track", ...track })}><span class="ds-meter-fill" data-fill="${tone}"${p.value > 0 ? "" : " data-none"} style="--value:${value}%"></span></span>`
         : `<span class="ds-meter-segments">${Array.from({ length: count }, (_, i) => `<span ${ctx.look({ class: "ds-meter-track", ...track })}>${i < lit ? `<span class="ds-meter-fill" data-fill="${tone}" style="--value:100%"></span>` : ""}</span>`).join("")}</span>`;
-      return `<div ${ctx.attrs("meter", p)} role="meter" aria-label="${esc(p.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"${p.valueText ? ` aria-valuetext="${esc(p.valueText)}"` : ""}><span class="ds-meter-head" aria-hidden="true"><span ${ctx.look({ text: "label" })}>${esc(p.label)}</span><span ${ctx.look({ class: "ds-meter-value", text: "caption" })}>${esc(p.valueText ?? `${value}%`)}</span></span>${bar}</div>`;
+      const amount = `<span ${ctx.look({ class: "ds-meter-value", text: "caption" })}${p.layout === "row" ? ' aria-hidden="true"' : ""}>${esc(p.valueText ?? `${value}%`)}</span>`;
+      return `<div ${ctx.attrs("meter", p)} role="meter" aria-label="${esc(p.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"${p.valueText ? ` aria-valuetext="${esc(p.valueText)}"` : ""}><span class="ds-meter-head" aria-hidden="true"><span ${ctx.look({ class: "ds-meter-label", text: p.layout === "row" ? s.rowText : "label" })}>${esc(p.label)}</span>${p.layout === "row" ? "" : amount}</span>${bar}${p.layout === "row" ? amount : ""}</div>`;
     },
   });
 
@@ -216,19 +226,23 @@
     id: "codeSnippet",
     sample: { code: "npm run build" },
     wide: (p) => p.kind === "block",
-    extra: [{ title: "tones", items: [{ label: "", props: { kind: "block", code: "stops:\n-  Fish market\n+  Corner bakery\n   Harbour light", tones: ["muted", "danger", "success"] } }] }, { title: "several lines", items: [{ label: "block", props: { kind: "block", code: "git switch -c new-idea\ngit commit --message \"Try a different order for the opening chapter\"\ngit push" } }] }],
+    extra: [{ title: "tones", items: [{ label: "", props: { kind: "block", code: "stops:\n-  Fish market\n+  Corner bakery\n   Harbour light", tones: ["muted", "danger", "success"] } }] }, { title: "several lines", items: [{ label: "block", props: { kind: "block", code: "git switch -c new-idea\ngit commit --message \"Try a different order for the opening chapter\"\ngit push" } }] }, { title: "lines: wrap, copy: none", items: [{ label: "runs", props: { kind: "block", copy: "none", lines: "wrap", code: "", runs: [{ text: "plan", color: "#8250DF" }, { text: " --route harbour " }, { text: "\"with a long way round by the old mill\"", color: "#0A3069" }], codeColors: { ground: "#F6F8FA", text: "#1F2328" } } }] }],
+    // `runs` is code in pieces, { text, color }, in place of `code`, and `codeColors` is { ground, text }: the colours of a syntax theme, which are the caller's.
     compare: [{ kind: "inline" }, { kind: "block", code: "npm install\nnpm run build" }],
     // `tones` colours the lines of a block, by place: "success", "danger", "muted" or nothing.
     // Inline code copies when pressed; a block has a copy button. Both show the copied state for a moment.
     render(p, ctx) {
-      const s = ctx.settings("codeSnippet"), look = { fill: s.fill, stroke: s.stroke, radius: s.radius };
+      const s = ctx.settings("codeSnippet"), look = { fill: s.fill, stroke: s.stroke, radius: ctx.corner("codeSnippet") }, words = p.runs ? p.runs.map((r) => r.text).join("") : p.code, own = p.codeColors ?? {};
+      const inside = p.runs ? p.runs.map((r) => (r.color ? `<span style="color:${esc(r.color)}">${esc(r.text)}</span>` : esc(r.text))).join("") : null, dyed = [own.ground && `background-color:${esc(own.ground)}`, own.text && `color:${esc(own.text)}`].filter(Boolean).join(";");
       const status = `<span class="ds-codeSnippet-copied" data-ds-text="labelSmall">${ctx.icon("check", "small")}<span>Copied</span></span>`;
-      if (p.kind === "inline") return `<button type="button" ${ctx.attrs("codeSnippet", p, { ...look, text: "code", press: true })} aria-label="Copy ${esc(p.code)}"><code dir="ltr">${esc(p.code)}</code><span class="ds-codeSnippet-copied">${ctx.icon("check", "small")}</span></button>`;
-      return `<div ${ctx.attrs("codeSnippet", p, look)}><pre tabindex="0" dir="ltr" data-ds-text="code"><code>${p.tones ? p.code.split("\n").map((line, i) => `<span class="ds-codeSnippet-line"${p.tones[i] ? ` data-tone="${p.tones[i]}"` : ""}>${esc(line)}\n</span>`).join("") : esc(p.code)}</code></pre>`
-        + `<button type="button" ${ctx.look({ class: "ds-codeSnippet-copy", press: true })} aria-label="${p.state === "copied" ? "Copied" : "Copy"}"><span class="ds-codeSnippet-idle">${ctx.icon("copy", "small")}</span>${status}</button></div>`;
+      if (p.kind === "inline") return `<button type="button" ${ctx.attrs("codeSnippet", p, { ...look, text: "code", press: true })} aria-label="Copy ${esc(words)}"><code dir="ltr">${inside ?? esc(p.code)}</code><span class="ds-codeSnippet-copied">${ctx.icon("check", "small")}</span></button>`;
+      return `<div ${withStyle(ctx.attrs("codeSnippet", p, look), dyed)}><pre${p.lines === "wrap" ? "" : ' tabindex="0"'} dir="ltr" data-ds-text="code"><code>${inside ?? (p.tones ? p.code.split("\n").map((line, i) => `<span class="ds-codeSnippet-line"${p.tones[i] ? ` data-tone="${p.tones[i]}"` : ""}>${esc(line)}\n</span>`).join("") : esc(p.code))}</code></pre>`
+        + (p.copy === "none" ? "</div>" : `<button type="button" ${ctx.look({ class: "ds-codeSnippet-copy", press: true })} aria-label="${p.state === "copied" ? "Copied" : "Copy"}"><span class="ds-codeSnippet-idle">${ctx.icon("copy", "small")}</span>${status}</button></div>`);
     },
     attach(element) {
-      const button = element.matches("button") ? element : element.querySelector("button"), label = button.getAttribute("aria-label");
+      const button = element.matches("button") ? element : element.querySelector("button");
+      if (!button) return;
+      const label = button.getAttribute("aria-label");
       button.addEventListener("click", async () => {
         try { await navigator.clipboard.writeText(element.querySelector("code").textContent.replace(/\n$/, "")); } catch { return; } // Without clipboard access nothing was copied, so say nothing.
         element.dataset.state = "copied";
@@ -246,11 +260,20 @@
     sparkline: { points: [38, 52, 44, 61, 58, 74, 69, 88].map((value, i) => ({ label: `Week ${i + 1}`, value, text: `${value} m` })), accessibilityLabel: "Climb" },
     bar: { points: [5.1, 2.9, 0, 3.6, 2.6, 4.2, null].map((value, i) => ({ label: DAYS[i], value, text: value === null ? "" : `${value} km` })), chosen: 5, accessibilityLabel: "Distance by day" },
     band: { points: [[3.8, 5.2], [4.1, 5.6], null, [3.2, 4.9], [3.9, 5.1], [4.3, 5.9], null].map((x, i) => ({ label: DAYS[i], ...(x ? { low: x[0], high: x[1], text: `${x[0]} to ${x[1]} km/h` } : {}) })), chosen: 5, highText: "5.9", lowText: "3.2", accessibilityLabel: "Speed by day" },
+    strip: { points: ["success", "success", "warning", "success", "danger", "success", "success", null, null, "success", "success", "success"].map((tone, i) => ({ label: `${i + 8}:00`, ...(tone ? { value: 1, tone, text: { success: "calm", warning: "windy", danger: "storm" }[tone] } : { unknown: true, text: "not measured" }) })), accessibilityLabel: "Weather by hour" },
     proportion: { points: [["Path", 9.2], ["Street", 5.1], ["Forest", 2.8], ["Beach", 1.3]].map(([label, value]) => ({ label, value, text: `${value} km` })), accessibilityLabel: "Ground" },
   };
   /** How many parts have a colour of their own. After these they begin again. */
   const COLOURS = 5;
-  const TALL = { sparkline: 40, bar: 120, band: 120 };
+  const TALL = { sparkline: 40, bar: 120, band: 120, strip: 14 };
+  /** From this many on, the parts of a strip stand closer. */
+  const MANY = 70;
+  /** What the height of a sparkline stands for: README, Charts. */
+  const RANGE = {
+    full: (low, high) => [low, high],
+    padded: (low, high) => { const pad = Math.max((high - low) * 0.15, 1); return [Math.max(0, low - pad), high + pad]; },
+    lifted: (low, high) => (high > low ? [Math.max(0, low - (high - low) * 0.25), high + (high - low) * 0.15] : [0, Math.max(high * 1.25, 1)]),
+  };
   const share = (x) => `${+(x * 100).toFixed(2)}%`;
   /** A line through points in a square of 100 by 100. `smooth` rounds it without going past any of them. */
   function linePath(dots, smooth) {
@@ -267,39 +290,52 @@
       { title: "bar, its value shown", items: [{ label: "", props: { kind: "bar", showValue: true } }] },
       { title: "bar, many", items: [{ label: "", props: { kind: "bar", chosen: 29, points: Array.from({ length: 30 }, (_, i) => ({ label: `${i + 1}`, value: [3, 0, 5, 2, 4, 1, 6][(i * 3) % 7], text: "" })) } }] },
       { title: "proportion, more parts than colours", items: [{ label: "", props: { kind: "proportion", points: ["Path", "Street", "Forest", "Beach", "Bridge", "Steps"].map((label, i) => ({ label, value: 6 - i, text: `${6 - i} km` })) } }] },
+      { title: "tone", items: ["success", "warning", "danger"].map((tone) => ({ label: tone, props: { tone } })) },
+      { title: "gaps", items: ["skip", "break", "mark"].map((gaps) => ({ label: gaps, props: { gaps, points: [24, 22, 28, 31, null, null, 40, null, 33, 29, 27].map((value, i) => ({ label: `${i}`, value, text: value === null ? "" : `${value} m` })) } })) },
+      { title: "bar, with hours not measured", items: [{ label: "highText", props: { kind: "bar", tone: "warning", highText: "3", chosen: -1, points: [0, 1, 0, null, null, 3, 0, 2, 0, 1].map((value, i) => ({ label: `${i + 8}`, value, unknown: value === null, text: value === null ? "" : `${value}` })) } }] },
+      { title: "strip, many", items: [{ label: "", props: { kind: "strip", accessibilityLabel: "", points: Array.from({ length: 96 }, (_, i) => ({ label: "", ...(i % 23 > 9 && i % 23 < 14 ? { unknown: true } : { value: 1, tone: i % 23 === 0 ? "danger" : i % 23 < 3 ? "warning" : "success" }) })) } }] },
       { title: "empty", items: ["sparkline", "bar", "band", "proportion"].map((kind) => ({ label: kind, props: { kind, state: "empty" } })) },
     ],
     settings: [
       ...["sparkline", "bar", "band"].map((kind) => ({ key: "color", note: kind, props: { kind } })), { key: "restColor", props: { kind: "bar" } },
       { key: "radius", props: { kind: "bar" }, values: ["none", "xs", "full"] }, { key: "barEnds", props: { kind: "bar" }, with: { radius: "sm" } }, { key: "gap", props: { kind: "bar" }, values: ["xxs", "sm", "lg"] },
-      { key: "stroke", props: { kind: "sparkline" }, values: ["thin", "thick"] }, { key: "line", props: { kind: "sparkline" } }, { key: "area", props: { kind: "sparkline" } },
+      { key: "stroke", props: { kind: "sparkline" }, values: ["thin", "thick"] }, { key: "line", props: { kind: "sparkline" } }, { key: "area", props: { kind: "sparkline" } }, { key: "range", props: { kind: "sparkline" } }, { key: "gapWidth", props: { kind: "sparkline", gaps: "mark", points: [24, 22, null, 31, 28].map((value, i) => ({ label: `${i}`, value, text: `${value}` })) } },
+      { key: "barWidth", props: { kind: "bar" } }, { key: "labelRoom", alike: "the web never keeps room for labels no point has", props: { kind: "bar", points: [2, 5, 3].map((value) => ({ value })) } }, { key: "baseline", props: { kind: "bar" } }, { key: "zero", props: { kind: "bar" } }, { key: "highColor", props: { kind: "bar", highText: "5.1" } },
       { key: "track", props: { kind: "proportion" } }, { key: "parts", props: { kind: "proportion" } },
     ],
     // `points` are { label, value, text }, with { low, high } in place of a value for a band; one without a value is a gap. `text` is the value in
-    // words. `chosen` is an index, -1 for none, and the last point of a sparkline when left out. `height` is that of the drawing, in units.
+    // words. `tone` gives a bar or a part of a strip a colour of its own, and `unknown` says that its value was not measured. `gaps` is what a line does at a point
+    // without a value. With an empty `accessibilityLabel` the chart is hidden from a screen reader, and what it says stands beside it. `height: "fill"` takes that of its place.
+    // `chosen` is an index, -1 for none, and the last point of a sparkline when left out. `height` is that of the drawing, in units.
     render(p, ctx) {
       const s = ctx.settings("charts"), own = CHART_SAMPLES[p.kind], points = p.state === "empty" ? [] : p.points ?? own.points, chosen = p.chosen ?? (p.points ? -1 : own.chosen ?? -1);
-      const known = points.filter((x) => (x.value ?? x.low) !== undefined && (x.value ?? x.low) !== null), name = p.accessibilityLabel ?? own.accessibilityLabel, high = p.highText ?? (p.points ? "" : own.highText), low = p.lowText ?? (p.points ? "" : own.lowText);
-      const outer = `${ctx.attrs("charts", { ...p, state: known.length ? p.state : "empty" })} role="group" aria-label="${esc([name, known.length ? p.summary : p.emptyText].filter(Boolean).join(", "))}"`, tall = `--tall:${p.height ?? TALL[p.kind] ?? 0}px`;
-      if (!known.length) return `<div ${outer}><div class="ds-charts-none" style="${tall}" aria-hidden="true"><span ${ctx.look({ text: s.labelText })}>${esc(p.emptyText)}</span></div></div>`;
-      const spoken = `<ul class="ds-charts-values">${known.map((x) => `<li>${esc([x.label, x.text || (x.value ?? `${x.low} – ${x.high}`)].filter((y) => y !== "").join(", "))}</li>`).join("")}</ul>`;
+      const known = points.filter((x) => (x.value ?? x.low) !== undefined && (x.value ?? x.low) !== null), drawn = p.kind === "bar" || p.kind === "strip" ? points.filter((x) => x.unknown || known.includes(x)) : p.kind === "sparkline" && p.gaps === "mark" ? points : known, name = p.accessibilityLabel ?? own.accessibilityLabel, high = p.highText ?? (p.points ? "" : own.highText), low = p.lowText ?? (p.points ? "" : own.lowText);
+      const outer = `${ctx.attrs("charts", { ...p, state: drawn.length ? p.state : "empty" })}${name ? ` role="group" aria-label="${esc([name, drawn.length ? p.summary : p.emptyText].filter(Boolean).join(", "))}"` : ' aria-hidden="true"'}${p.height === "fill" ? " data-fill-height" : ""}`, tall = `--tall:${p.height === "fill" ? "100%" : `${p.height ?? TALL[p.kind] ?? 0}px`}`;
+      if (!drawn.length) return `<div ${outer}><div class="ds-charts-none" style="${tall}" aria-hidden="true"><span ${ctx.look({ text: s.labelText })}>${esc(p.emptyText)}</span></div></div>`;
+      const spoken = !name ? "" : `<ul class="ds-charts-values">${drawn.filter((x) => known.includes(x) || x.text).map((x) => `<li>${esc([x.label, x.text || (x.value ?? `${x.low} – ${x.high}`)].filter((y) => y !== "").join(", "))}</li>`).join("")}</ul>`;
       if (p.kind === "proportion") {
         const total = known.reduce((n, x) => n + x.value, 0) || 1;
         return `<div ${outer}><div class="ds-charts-parts" aria-hidden="true">${known.map((x, i) => (x.value > 0 ? `<i data-part="${i % COLOURS}" style="flex-grow:${x.value / total}"></i>` : "")).join("")}</div>`
           + `<ul class="ds-charts-key" data-ds-text="${s.labelText}">${known.map((x, i) => `<li><i data-part="${i % COLOURS}" aria-hidden="true"></i><span>${esc(x.label)}</span> <b>${esc(x.text || x.value)}</b></li>`).join("")}</ul></div>`;
       }
       if (p.kind === "sparkline") {
-        const values = known.map((x) => x.value), least = Math.min(...values), most = Math.max(...values), at = Math.min(known.length - 1, p.chosen >= 0 ? p.chosen : known.length - 1);
-        const dots = values.map((v, i) => [+(known.length > 1 ? (i / (known.length - 1)) * 100 : 50).toFixed(2), +(most > least ? 100 - ((v - least) / (most - least)) * 100 : 50).toFixed(2)]), line = linePath(dots, s.line === "smooth");
-        return `<div ${outer}><div class="ds-charts-line" style="${tall}" aria-hidden="true"><div class="ds-charts-ink"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${s.area === "fill" ? `<path class="ds-charts-area" d="${line}L${dots.at(-1)[0]} 100L${dots[0][0]} 100z"/>` : ""}<path d="${line}"/></svg><i style="inset-inline-start:${dots[at][0]}%;inset-block-start:${dots[at][1]}%"></i></div></div>${spoken}</div>`;
+        // With `gaps: skip` the known points share the width; otherwise each keeps its place, and the line begins again after a gap.
+        const kept = p.gaps === "break" || p.gaps === "mark" ? points : known, values = known.map((x) => x.value), [least, most] = RANGE[s.range](Math.min(...values), Math.max(...values)), at = p.chosen >= 0 ? Math.min(kept.length - 1, p.chosen) : kept.length - 1;
+        const across = (i) => +(kept.length > 1 ? (i / (kept.length - 1)) * 100 : 50).toFixed(2), dots = kept.map((x, i) => (known.includes(x) ? [across(i), +(most > least ? 100 - ((x.value - least) / (most - least)) * 100 : 50).toFixed(2)] : null));
+        const runs = [[]]; for (const dot of dots) if (dot) runs.at(-1).push(dot); else if (runs.at(-1).length) runs.push([]);
+        const lines = runs.filter((run) => run.length > 1), line = lines.map((run) => linePath(run, s.line === "smooth")).join(""), alone = runs.filter((run) => run.length === 1 && run[0] !== dots[at]);
+        const area = lines.map((run) => `${linePath(run, s.line === "smooth")}L${run.at(-1)[0]} FOOTL${run[0][0]} FOOTz`).join(""), svg = (inside) => `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${inside}</svg>`;
+        const mark = (i) => `<i class="ds-charts-gap" style="--at:${across(i)}%;--step:${+(100 / Math.max(1, kept.length - 1)).toFixed(2)}%;--slot:${+(100 / kept.length).toFixed(2)}%"></i>`;
+        return `<div ${outer}><div class="ds-charts-line" style="${tall}" aria-hidden="true">${p.gaps === "mark" ? kept.map((x, i) => (dots[i] ? "" : mark(i))).join("") : ""}${s.area === "fade" && area ? `<div class="ds-charts-fade">${svg(`<path class="ds-charts-area" d="${area.replaceAll("FOOT", "300")}"/>`)}</div>` : ""}<div class="ds-charts-ink">${svg(`${s.area === "fill" && area ? `<path class="ds-charts-area" d="${area.replaceAll("FOOT", "100")}"/>` : ""}<path d="${line}"/>`)}${alone.map(([[x, y]]) => `<b style="inset-inline-start:${x}%;inset-block-start:${y}%"></b>`).join("")}${dots[at] ? `<i style="inset-inline-start:${dots[at][0]}%;inset-block-start:${dots[at][1]}%"></i>` : ""}</div></div>${spoken}</div>`;
       }
-      const band = p.kind === "band", most = Math.max(...known.map((x) => x.high ?? x.value)), least = band ? Math.min(...known.map((x) => x.low)) : 0, part = (v) => (most > least ? (v - least) / (most - least) : 1);
+      if (p.kind === "strip") return `<div ${outer}><div class="ds-charts-strip" style="${tall}" aria-hidden="true"${points.length > MANY ? " data-many" : ""}>${points.map((x) => (x.unknown ? '<i data-unknown></i>' : known.includes(x) ? `<i${x.tone ? ` data-tone="${x.tone}"` : ""}></i>` : "<i data-none></i>")).join("")}</div>${spoken}</div>`;
+      const band = p.kind === "band", most = Math.max(...known.map((x) => x.high ?? x.value), ...(known.length ? [] : [0])), least = band ? Math.min(...known.map((x) => x.low)) : 0, part = (v) => (most > least ? (v - least) / (most - least) : band ? 1 : 0);
       const columns = points.map((x, i) => {
         const on = i === chosen, none = !known.includes(x);
-        const bar = none ? "" : band ? `<i class="ds-charts-band" style="inset-block:${share(1 - part(x.high))} ${share(part(x.low))}"></i>` : `<i class="ds-charts-bar"${x.value > 0 ? "" : " data-zero"} style="block-size:${share(part(x.value))}"></i>`;
+        const bar = (x.unknown ? '<i class="ds-charts-unknown"></i>' : "") + (none ? "" : band ? `<i class="ds-charts-band" style="inset-block:${share(1 - part(x.high))} ${share(part(x.low))}"></i>` : `<i class="ds-charts-bar"${x.value > 0 ? "" : " data-zero"}${x.tone ? ` data-tone="${x.tone}"` : ""} style="block-size:${share(part(x.value))}"></i>`);
         return `<div class="ds-charts-column"${on ? " data-chosen" : ""}><div class="ds-charts-slot">${on && p.showValue && !band && x.text ? `<span class="ds-charts-value" style="inset-block-end:${share(part(x.value))}">${esc(x.text)}</span>` : ""}${bar}</div><span class="ds-charts-label">${esc(x.label)}</span></div>`;
       }).join("");
-      return `<div ${outer}${chosen < 0 ? " data-all" : ""}${p.showValue ? " data-values" : ""}><div class="ds-charts-plot" style="${tall}" data-ds-text="${s.labelText}" aria-hidden="true"><div class="ds-charts-columns" style="--count:${points.length}">${columns}</div>${band && (high || low) ? `<div class="ds-charts-ends"><span>${esc(high)}</span><span>${esc(low)}</span></div>` : ""}</div>${spoken}</div>`;
+      return `<div ${outer}${chosen < 0 ? " data-all" : ""}${p.showValue ? " data-values" : ""}${high && !band ? " data-high" : ""}${points.some((x) => x.label) ? "" : " data-unlabelled"}><div class="ds-charts-plot" style="${tall}" data-ds-text="${s.labelText}" aria-hidden="true"><div class="ds-charts-columns" style="--count:${points.length}">${columns}</div>${high && !band ? `<span class="ds-charts-high">${esc(high)}</span>` : ""}${band && (high || low) ? `<div class="ds-charts-ends"><span>${esc(high)}</span><span>${esc(low)}</span></div>` : ""}</div>${spoken}</div>`;
     },
     // Labels that do not fit under their column are left out evenly, counted from the chosen one or the last.
     attach(el) {

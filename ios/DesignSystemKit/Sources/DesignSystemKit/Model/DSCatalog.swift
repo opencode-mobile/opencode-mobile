@@ -60,13 +60,15 @@ public struct DSCatalogComponent: Decodable, Sendable, Identifiable {
     public let looks: [String]
     /// The controls that a style may give a size between two steps, each with the two ends it has to lie between.
     let between: [String: [DSBetweenEnd]]
+    /// The parts whose movement a style may name.
+    let moves: [String]
     /// The component's own settings, without its parent's, by key.
     public let settings: [String: DSSetting]
     /// The keys of `settings` in the catalogue's order.
     public private(set) var settingKeys: [String]
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, group, wave, summary, extends, variants, states, content, looks, style, between
+        case id, title, group, wave, summary, extends, variants, states, content, looks, style, between, moves
     }
 
     public init(from decoder: any Decoder) throws {
@@ -84,6 +86,7 @@ public struct DSCatalogComponent: Decodable, Sendable, Identifiable {
         content = try container.decodeIfPresent([String].self, forKey: .content) ?? []
         looks = try container.decodeIfPresent([String].self, forKey: .looks) ?? []
         between = try container.decodeIfPresent([String: [DSBetweenEnd]].self, forKey: .between) ?? [:]
+        moves = try container.decodeIfPresent([String].self, forKey: .moves) ?? []
         settings = try container.decodeIfPresent([String: DSSetting].self, forKey: .style) ?? [:]
         settingKeys = settings.keys.sorted()
     }

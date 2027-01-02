@@ -3,18 +3,13 @@ import Testing
 @testable import OpenCode_Mobile
 
 @Suite struct ServerHealthTextTests {
-    @Test func quickSummaryPluralisesOnTheReconnectCount() {
-        let uptime = "99.8%"
-        let one = 1
-        let two = 2
-        #expect(
-            String(localized: "server_health.quick_view_summary", defaultValue: "Uptime \(uptime) · \(one) reconnects today")
-                == "Uptime 99.8% · 1 reconnect today"
-        )
-        #expect(
-            String(localized: "server_health.quick_view_summary", defaultValue: "Uptime \(uptime) · \(two) reconnects today")
-                == "Uptime 99.8% · 2 reconnects today"
-        )
+    @Test @MainActor func quickViewCountsReconnectsOnceSomethingWasMeasured() {
+        func label(_ reconnects: Int?) -> String? {
+            ServerHealthQuickView(state: .live, currentPingMs: 20, reconnects: reconnects).reconnectsLabel?.resolved
+        }
+        #expect(label(1) == "1 reconnect in 24 h")
+        #expect(label(28) == "28 reconnects in 24 h")
+        #expect(label(nil) == nil)
     }
 
     @Test func reconnectsSummaryPluralises() {

@@ -42,6 +42,20 @@ html[data-platform=android] .ct-pulse { animation-timing-function: cubic-bezier(
 .ct-tc-diff { flex: none; white-space: nowrap; }
 .ct-tc-err { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-line; }
 
+/* Activity Line */
+.ct-al-stack { width: 100%; margin-block: -8px; }
+.ct-al { display: flex; align-items: center; gap: 6px; width: calc(100% + 16px); min-height: 44px; margin-inline: -8px; padding-inline: 8px; border-radius: 8px; text-align: left; }
+html[data-platform=android] .ct-al { min-height: 48px; }
+html[data-platform] .ct-al.press { transition: opacity .15s; }
+html[data-platform] .ct-al.press:active:not([disabled]), html[data-platform] .ct-al.press.is-pressed { transform: none; opacity: .5; transition: none; }
+html[data-platform=android] .ct-al.press.is-pressed::after, .ct-al > .ripple { display: none; }
+.ct-al-text { min-width: 0; color: var(--text-base); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ct-al-run { --ct-low: var(--text-base); --ct-high: var(--text-strong); color: transparent; background: linear-gradient(90deg, var(--ct-low) calc(var(--ct-c) - 30%), var(--ct-high) var(--ct-c), var(--ct-low) calc(var(--ct-c) + 30%)); -webkit-background-clip: text; background-clip: text; animation: ct-sweep 1.6s linear infinite; }
+html[data-platform=android] .ct-al-run { animation-duration: 1.3s; }
+.ct-al-failed { flex: none; color: var(--text-base); white-space: nowrap; }
+.ct-al-turn { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.ct-al-msg { margin: 0; color: var(--text-strong); }
+
 /* Activity Card. The Working band sweeps two 0.3 label-widths wide. */
 @keyframes ct-sweep { from { --ct-c: -30%; } to { --ct-c: 130%; } }
 .ct-ac { width: 100%; overflow: hidden; border-radius: 8px; background: var(--surface-raised-base); box-shadow: inset 0 0 0 1px var(--icon-weak-base); text-align: left; }
@@ -202,6 +216,7 @@ html[data-platform=android] .ct-rail-chead { gap: 8px; }
    rail, activity card and turn pill, but not for the task row or working dot. */
 @media (prefers-reduced-motion: reduce) {
   .ct-ac-work { animation: none; background: none; }
+  .ct-al-run { animation: none; color: var(--text-base); background: none; }
   html[data-platform=ios] .ct-ac-work { color: var(--text-strong); }
   html[data-platform=android] .ct-ac-work { color: var(--text-base); }
   .ct-rail-dot.ct-pulse, .ct-tp-dot.ct-pulse, html[data-platform=ios] .ct-task-dot.ct-pulse { animation: none; }

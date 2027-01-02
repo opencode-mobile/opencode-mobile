@@ -11,7 +11,6 @@ data class RenderedMarkdownGalleryMock(
     val variant: OpenCodeRenderedMarkdownVariant,
     val rawMarkdown: String,
     val document: MarkdownDocument,
-    val usesOutgoingMessage: Boolean = false,
 )
 
 object RenderedMarkdownGalleryMocks {
@@ -179,6 +178,40 @@ object RenderedMarkdownGalleryMocks {
         ```
         """.trimIndent()
 
+    private val headingsMarkdown =
+        """
+        # Heading one
+
+        ## Heading two
+
+        ### Heading three
+
+        Body text with *emphasis*, **strong**, `inline code`, a [link](https://example.com), and https://example.com/bare.
+        """.trimIndent()
+
+    private val listsMarkdown =
+        """
+        1. Update the parser
+           - Keep nested items **indented**
+           - Read `- [x]` task markers
+        2. Run the checks
+           - [x] Parser tests
+           - [ ] Android and iOS screens
+             ```bash
+             scripts/evidence.sh rendered-markdown ios android
+             ```
+        3. Rename session_list_item, not ~~session list item~~
+
+        > The reviewer asked:
+        >
+        > > Do names in `shared/markdown-core` and `android/app` stay whole when a line wraps?
+
+        | File | Added | Removed |
+        | :--- | ---: | ---: |
+        | OpenCodeMarkdown.kt | 412 | 187 |
+        | Theme.kt | 9 | 7 |
+        """.trimIndent()
+
     val samples: List<RenderedMarkdownGalleryMock> =
         listOf(
             RenderedMarkdownGalleryMock(
@@ -189,12 +222,25 @@ object RenderedMarkdownGalleryMocks {
                 document = OpenCodeMarkdownParser.parse(assistantMarkdown, codeHighlighter = codeHighlighter),
             ),
             RenderedMarkdownGalleryMock(
+                id = "lists",
+                label = "Lists",
+                variant = OpenCodeRenderedMarkdownVariant.AssistantMessage,
+                rawMarkdown = listsMarkdown,
+                document = OpenCodeMarkdownParser.parse(listsMarkdown, codeHighlighter = codeHighlighter),
+            ),
+            RenderedMarkdownGalleryMock(
+                id = "headings",
+                label = "Headings",
+                variant = OpenCodeRenderedMarkdownVariant.AssistantMessage,
+                rawMarkdown = headingsMarkdown,
+                document = OpenCodeMarkdownParser.parse(headingsMarkdown, codeHighlighter = codeHighlighter),
+            ),
+            RenderedMarkdownGalleryMock(
                 id = "request",
                 label = "Request",
                 variant = OpenCodeRenderedMarkdownVariant.OutgoingMessage,
                 rawMarkdown = outgoingMarkdown,
                 document = OpenCodeMarkdownParser.parse(outgoingMarkdown, codeHighlighter = codeHighlighter),
-                usesOutgoingMessage = true,
             ),
             RenderedMarkdownGalleryMock(
                 id = "code",

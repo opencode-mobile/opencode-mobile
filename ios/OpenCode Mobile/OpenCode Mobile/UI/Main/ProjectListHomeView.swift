@@ -28,7 +28,7 @@ struct ProjectListHomeView: View {
     /// The Recent window picker, opened from an empty Recent (#1217).
     @State private var showRecentWindowPicker = false
     /// Expanded project, Show all and Edit in the project picker; reset on every open.
-    @State private var projectPickerState = HomeProjectPickerState()
+    @State private var isEditingProjectPicker = false
     @State private var homeDisplayPreferences = HomeDisplayPreferences.shared
     /// Each server keeps its own project scope: a server with one project must not narrow the
     /// next server's Home to that project, and switching back restores where the user was.
@@ -157,6 +157,8 @@ struct ProjectListHomeView: View {
                     }
                 case .allSessions:
                     allSessionsScreen
+                case .supportUs:
+                    SupportUsView()
                 case .worktrees:
                     WorktreesView(
                         feed: viewModel.homeWorktreesFeed,
@@ -287,12 +289,11 @@ struct ProjectListHomeView: View {
                 isPresented: projectPickerBinding,
                 title: "home.filter_sheet.title",
                 trailingAction: projectPickerEditAction,
-                height: .half,
                 keyboard: .keep
             ) {
                 SessionListProjectPickerRows(
                     rows: projectPickerRows,
-                    isEditing: projectPickerState.isEditing,
+                    isEditing: isEditingProjectPicker,
                     onSelect: { filterId in
                         ProductAnalytics.logUserAction(
                             screenId: ProductAnalytics.Screen.homeFilterProjectPicker,
@@ -300,16 +301,6 @@ struct ProjectListHomeView: View {
                         )
                         selectedSessionFilterId = filterId
                         showProjectPicker = false
-                    },
-                    onToggleExpanded: { projectKey in
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            projectPickerState.toggleExpanded(projectKey)
-                        }
-                    },
-                    onToggleShowAll: { projectKey in
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            projectPickerState.toggleShowAll(projectKey)
-                        }
                     },
                     onRemoveProject: { projectKey in
                         viewModel.requestRemoveProject(worktree: projectKey)
@@ -328,62 +319,38 @@ struct ProjectListHomeView: View {
                 isPresented: serversSheetBinding,
                 title: "servers.title"
             ) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let active = viewModel.uiState.servers.active {
-                        OpenCodeSectionHeader(title: "home.servers_sheet.using_now")
-                        OpenCodeListItem(
-                            title: .verbatim(active.displayName),
-                            subtitle: .verbatim(active.baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))),
-                            status: ConnectionProfileListMeta.status(
-                                active,
-                                isActive: true,
-                                signInFailed: viewModel.uiState.activeServerSignInFailed
-                            ),
-                            caption: .verbatim(ifPresent: ConnectionProfileListMeta.caption(active, isActive: true)),
-                            style: .card,
-                            startDecorator: .badge(serverBadge(active), editable: true),
-                            startDecoratorAction: serverIconAction(active),
-                            action: { viewModel.dismissServersSheet() },
-                            footer: viewModel.uiState.activeServerSignInFailed ? AnyView(serversSheetRepairFooter) : nil
-                        )
-                    }
-                    if !viewModel.uiState.servers.others.isEmpty {
-                        OpenCodeSectionHeader(title: "home.servers_sheet.switch_to")
-                        ForEach(viewModel.uiState.servers.others, id: \.id) { profile in
-                            OpenCodeListItem(
-                                title: .verbatim(profile.displayName),
-                                subtitle: .verbatim(ConnectionProfileIdentity.hostLabel(profile.baseURL)),
-                                status: ConnectionProfileListMeta.status(profile, isActive: false),
-                                caption: .verbatim(ifPresent: ConnectionProfileListMeta.caption(profile, isActive: false)),
-                                startDecorator: .badge(serverBadge(profile), editable: true),
-                                startDecoratorAction: serverIconAction(profile),
-                                action: {
-                                    // The screen as it is now stays on top until the next server's
-                                    // Home paints, then fades out over it.
-                                    ServerSwitchSnapshot.shared.capture()
-                                    withAnimation(.easeInOut(duration: 0.18)) {
-                                        viewModel.switchProfile(id: profile.id)
-                                        homeRoutes = []
-                                        selectedSession = nil
-                                    }
-                                }
-                            )
+                HomeServersSheetContent(
+                    servers: viewModel.uiState.servers,
+                    signInFailed: viewModel.uiState.activeServerSignInFailed,
+                    badge: { serverBadge($0) },
+                    onSelectActive: { viewModel.dismissServersSheet() },
+                    onSwitch: { profile in
+                        // The screen as it is now stays on top until the next server's
+                        // Home paints, then fades out over it.
+                        ServerSwitchSnapshot.shared.capture()
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            viewModel.switchProfile(id: profile.id)
+                            homeRoutes = []
+                            selectedSession = nil
                         }
+                    },
+                    onRepair: {
+                        viewModel.dismissServersSheet()
+                        presentConnectionSetup(mode: .edit)
                     }
-                }
-                .padding(.horizontal, 16)
+                )
             } pinnedBottom: {
-                VStack(spacing: 8) {
-                    OpenCodeButton(variant: .fullWidthText(title: "servers.add")) {
+                HomeServersSheetActions(
+                    onAdd: {
                         viewModel.dismissServersSheet()
                         presentConnectionSetup(mode: .add)
-                    }
-                    OpenCodeButton(variant: .fullWidthText(title: "home.servers_sheet.manage"), contrast: .low) {
+                    },
+                    onManage: {
                         viewModel.dismissServersSheet()
                         settingsInitialDetail = .servers
                         showSettings = true
                     }
-                }
+                )
             }
             .itemIconEditorSheet(model: $iconEditor)
             .openCodeBottomSheet(
@@ -559,6 +526,14 @@ struct ProjectListHomeView: View {
                 onTry: viewModel.tryRecentsFromPromo,
                 onDismiss: viewModel.dismissRecentsPromo
             )
+            .supportPromptSheet(
+                isPresented: viewModel.uiState.supportPromptVisible,
+                onSeeHow: {
+                    viewModel.closeSupportPrompt(opensSupportUs: true)
+                    homeRoutes.append(.supportUs)
+                },
+                onDismiss: { viewModel.closeSupportPrompt(opensSupportUs: false) }
+            )
             .task(id: isIdleForWhatsNew) {
                 guard isIdleForWhatsNew else { return }
                 // Let Home settle first; anything that opens meanwhile cancels this.
@@ -567,6 +542,14 @@ struct ProjectListHomeView: View {
                 whatsNew.homeIsIdle()
                 // What's new goes first; on a launch with notes the Recents promo waits.
                 viewModel.homeIsIdleForRecentsPromo(whatsNewOfferedThisLaunch: whatsNew.offeredThisLaunch)
+            }
+            // Home can be idle before its list loads (empty, or a failed probe), so this also runs
+            // when the list arrives. The longer settle lets the sheets above go first.
+            .task(id: isIdleForSupportPrompt) {
+                guard isIdleForSupportPrompt else { return }
+                try? await Task.sleep(for: .milliseconds(900))
+                guard !Task.isCancelled, isIdleForSupportPrompt else { return }
+                viewModel.homeIsIdleForSupportPrompt(whatsNewOfferedThisLaunch: whatsNew.offeredThisLaunch)
             }
         }
         // Session Chat's "Move to worktree…" lists the session's project worktrees from Home.
@@ -598,18 +581,6 @@ struct ProjectListHomeView: View {
         homeWorktreesSnapshot.sessions
             .filter(\.isRunning)
             .reduce(into: [:]) { counts, session in counts[session.directory, default: 0] += 1 }
-    }
-
-    /// The Servers sheet badge's own tap: edit that server's icon. The rest of the row keeps its action.
-    private func serverIconAction(_ profile: ConnectionProfile) -> OpenCodeListItemDecoratorAction? {
-        guard !profile.id.isEmpty else { return nil }
-        return OpenCodeListItemDecoratorAction(accessibilityLabel: "item_icon.edit") {
-            iconEditor = ItemIconEditorModel(target: .server(
-                profileID: profile.id,
-                name: profile.displayName,
-                host: ConnectionProfileIdentity.hostLabel(profile.baseURL)
-            ))
-        }
     }
 
     /// Filter by project: a project's icon editor, keyed by its primary path on the active server.
@@ -725,6 +696,7 @@ struct ProjectListHomeView: View {
               !viewModel.uiState.sessionActions.forkResult.isVisible,
               !viewModel.uiState.sessionActions.deleteConfirmVisible,
               !viewModel.uiState.recentsPromoVisible,
+              !viewModel.uiState.supportPromptVisible,
               viewModel.uiState.pendingProjectRemoval == nil,
               viewModel.uiState.pendingSessionOpen == nil
         else { return false }
@@ -732,6 +704,12 @@ struct ProjectListHomeView: View {
         case .loaded, .empty, .probeFailed: return true
         case .disconnected, .probing, .loading: return false
         }
+    }
+
+    /// Idle with a loaded list: when the Support us popup (#1430) may show.
+    private var isIdleForSupportPrompt: Bool {
+        guard case .loaded = viewModel.uiState.content else { return false }
+        return isIdleForWhatsNew
     }
 
     private var homeSections: [ProjectSectionItem] {
@@ -922,7 +900,7 @@ struct ProjectListHomeView: View {
                 OpenCodeTopBar(
                     title: viewModel.uiState.servers.title,
                     subtitleAccessory: showsLiveUpdatesStatus
-                        ? .statusDot(viewModel.uiState.liveConnectionStatus.openCodeStatus)
+                        ? .quietStatus(viewModel.uiState.liveConnectionStatus.openCodeStatus)
                         : nil,
                     actions: homeTopBarActions,
                     onTitleClick: viewModel.uiState.servers.isSwitcher ? { viewModel.showServersSheet() } : nil,
@@ -1397,18 +1375,24 @@ struct ProjectListHomeView: View {
 
     private var projectPickerRows: [HomeProjectPickerRow] {
         let projects = viewModel.uiState.projects
+        let tabs = homeFilterTabs(projects: projects)
         return HomeProjectPickerRow.rows(
-            tabs: homeFilterTabs(projects: projects),
-            projects: projects,
-            state: projectPickerState,
-            worktreesEnabled: homeDisplayPreferences.showsWorktrees
+            tabs: tabs,
+            selectedId: selectedSessionFilterId,
+            selectedScopeTab: SessionListHomeChrome.selectedScopeTab(
+                selectedId: selectedSessionFilterId,
+                tabs: tabs,
+                projects: projects,
+                worktreesEnabled: homeDisplayPreferences.showsWorktrees
+            ),
+            isEditing: isEditingProjectPicker
         )
     }
 
     /// Edit / Done in the picker header. Reordering needs two projects; with fewer it stays
     /// visible but disabled.
     private var projectPickerEditAction: OpenCodeBottomSheetHeaderAction {
-        let editing = projectPickerState.isEditing
+        let editing = isEditingProjectPicker
         return OpenCodeBottomSheetHeaderAction(
             text: editing ? "common.done" : "common.edit",
             enabled: editing || viewModel.uiState.projects.count >= 2,
@@ -1416,7 +1400,7 @@ struct ProjectListHomeView: View {
             accessibilityIdentifier: "projectPickerEditButton",
             action: {
                 withAnimation(.easeInOut(duration: 0.2)) {
-                    projectPickerState.setEditing(!editing)
+                    isEditingProjectPicker = !editing
                 }
             }
         )
@@ -1433,27 +1417,11 @@ struct ProjectListHomeView: View {
                     )
                 }
                 if presented, !showProjectPicker {
-                    resetProjectPickerState()
+                    isEditingProjectPicker = false
                 }
                 showProjectPicker = presented
             }
         )
-    }
-
-    /// Under the active server when its sign-in failed: Re-pair opens setup for that server.
-    private var serversSheetRepairFooter: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Text("home.servers_sheet.sign_in_failed_hint")
-                .font(OpenCodeTypography.caption)
-                .foregroundStyle(OpenCodeColors.textBase)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            OpenCodeButton(variant: .compactText(title: "home.servers_sheet.repair")) {
-                viewModel.dismissServersSheet()
-                presentConnectionSetup(mode: .edit)
-            }
-            .accessibilityIdentifier("homeServersRepair")
-        }
     }
 
     private func presentConnectionSetup(mode: ConnectionSetupMode = .first) {
@@ -1536,15 +1504,6 @@ struct ProjectListHomeView: View {
                 presentation: ProductAnalytics.Presentation.embedded
             )
         }
-    }
-
-    /// The picker opens collapsed, or on the selected worktree's project.
-    private func resetProjectPickerState() {
-        projectPickerState = HomeProjectPickerState.initial(
-            selectedScopeId: selectedSessionFilterId,
-            projects: viewModel.uiState.projects,
-            worktreesEnabled: homeDisplayPreferences.showsWorktrees
-        )
     }
 
     /// All sessions, pushed from Recents or search (#1217, #1336). Reads Home's data, with its own filter.
@@ -1677,7 +1636,7 @@ struct ProjectListHomeView: View {
                     presentation: ProductAnalytics.Presentation.sheet,
                     trigger: ProductAnalytics.Trigger.present
                 )
-                resetProjectPickerState()
+                isEditingProjectPicker = false
                 showProjectPicker = true
             },
             onFilterSelected: { filterId in
@@ -1744,8 +1703,6 @@ struct ProjectListHomeView: View {
         .onChange(
             of: SessionListHomeChrome.shownBranchDirectories(
                 projects: projects,
-                state: projectPickerState,
-                pickerShown: showProjectPicker,
                 selectedFilterId: selectedFilterId,
                 worktreesEnabled: worktreesEnabled
             ),

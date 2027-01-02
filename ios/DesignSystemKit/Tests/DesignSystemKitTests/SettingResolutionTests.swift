@@ -5,9 +5,10 @@ import Testing
 /// `child` extends `parent`; the style under test overrides both in different ways.
 struct SettingResolutionTests {
     private static let catalog = """
-    { "version": 9, "futureField": true, "groups": [], "colorFallback": { "borderControl": "borderStrong", "dangerText": "danger",
-      "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
-      "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall" }, "components": [
+    { "version": 9, "futureField": true, "groups": [], "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger",
+      "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "link": "accentText", "glyphMuted": "textMuted", "glyphFaint": "borderStrong", "surfacePressed": "surfaceSunken",
+      "surfaceFloating": "surfaceRaised", "selection": "accent", "onSelection": "onAccent" },
+      "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall", "supporting": "caption" }, "components": [
       { "id": "parent", "title": "Parent", "group": "g", "wave": 1, "summary": "",
         "style": { "radius": { "type": "radius", "default": "md" }, "gap": { "type": "space", "default": "lg" },
                    "stroke": { "type": "stroke", "default": "thin" }, "fill": { "options": ["solid", "outline"], "default": "solid" } } },

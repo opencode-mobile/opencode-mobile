@@ -30,7 +30,10 @@ import dev.opencode.mobile.domain.project.ProjectRepository
 import dev.opencode.mobile.domain.project.ServerProbeError
 import dev.opencode.mobile.domain.session.NewSessionDraftStart
 import dev.opencode.mobile.domain.session.NewSessionDraftStore
+import dev.opencode.mobile.domain.session.SessionActivityEntry
 import dev.opencode.mobile.domain.session.SessionActivitySnapshot
+import dev.opencode.mobile.domain.session.SessionActivitySource
+import dev.opencode.mobile.domain.session.SessionBusyStatus
 import dev.opencode.mobile.domain.session.SessionDomainAdapter
 import dev.opencode.mobile.domain.session.SessionRepository
 import dev.opencode.mobile.domain.session.SessionSummary
@@ -417,11 +420,16 @@ internal class HomeProjectList(
         liveObservationJobs =
             worktrees.map { worktree ->
                 scope.launch {
+                    var rememberedBusyRoots: Map<String, String>? = null
                     observeHomeRows(worktree).collect { rows ->
                         livePaintedWorktrees += worktree
                         recordMoreSessions(worktree, rows.snapshot)
                         updateSectionFromLiveData(worktree, rows.summaries, sessionsFromCache = rows.snapshot.isFromCache)
                         offerPrefetch(worktree, rows)
+                        if (rows.busyRoots != null && rows.busyRoots != rememberedBusyRoots) {
+                            rememberedBusyRoots = rows.busyRoots
+                            sessionCache.rememberBusyRoots(worktree, rows.busyRoots)
+                        }
                     }
                 }
             } +
@@ -509,7 +517,7 @@ internal class HomeProjectList(
         ) { snapshot, statuses, readyIds, _ ->
             val rows = homeRows(directory, snapshot, statuses, readyIds)
             sessionAncestry.requestRoots(rows.unresolvedBusyIds, directory, ancestryOwner)
-            HomeDirectoryRows(snapshot, rows.summaries)
+            HomeDirectoryRows(snapshot, rows.summaries, busyRoots = rows.busyRoots.takeIf { statuses.seeded })
         }.conflate()
             .flowOn(homeRowsDispatcher)
     }
@@ -819,10 +827,11 @@ internal class HomeProjectList(
                 .orEmpty()
         // The server's read state comes with the cached session, so a finished run nobody opened
         // shows Done/Failed (and stays in Recent) from this first paint; live status corrects it.
-        // A session Home already shows running stays running instead.
+        // A session Home already shows running, or whose cached activity says so, runs instead.
+        val cachedBusy = cachedBusyStatuses(worktree, connectionId, sessions.mapTo(HashSet()) { it.id })
         val summaries =
             sessions.map { session ->
-                val running = known[session.id]?.busyStatus
+                val running = known[session.id]?.busyStatus ?: cachedBusy[session.id]
                 if (running != null) {
                     sessionDomainAdapter.toSessionSummary(session, busyStatus = running, statusStale = true)
                 } else {
@@ -838,6 +847,38 @@ internal class HomeProjectList(
             loadError = null,
             sessionsFromCache = seeded != null,
         )
+    }
+
+    /**
+     * Busy status per root in [rootIds] from the cached activity of [worktree], a busy sub-agent
+     * marking its root through the remembered links. [connectionId] reads another profile's
+     * cache (a switch before its server is bound).
+     */
+    private suspend fun cachedBusyStatuses(
+        worktree: String,
+        connectionId: String?,
+        rootIds: Set<String>,
+    ): Map<String, SessionBusyStatus> {
+        val busyRoots = sessionCache.seedBusyRoots(worktree, connectionId).orEmpty()
+        // The bound server's live rows need the links too: the switch cleared its ancestry.
+        if (connectionId == null) sessionAncestry.recordRoots(busyRoots)
+        val cached =
+            if (connectionId != null) sessionCache.seedActivity(worktree, connectionId) else sessionCache.seedActivity(worktree)
+        val activity =
+            SessionActivitySnapshot(
+                entries =
+                    cached.orEmpty().associate {
+                        it.sessionId to SessionActivityEntry(it.activity, SessionActivitySource.Cached, it.observedAtMs)
+                    },
+                fromCache = true,
+            )
+        return buildMap {
+            activity
+                .homeActivityByRoot { id -> if (id in rootIds) id else busyRoots[id] }
+                .forEach { (root, source) ->
+                    activity.entries[source]?.activity?.busyStatus()?.let { put(root, it) }
+                }
+        }
     }
 
     /**

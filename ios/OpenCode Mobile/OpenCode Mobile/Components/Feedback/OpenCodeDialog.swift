@@ -151,6 +151,8 @@ struct OpenCodeDialogOverlayHost<Card: View>: UIViewRepresentable {
                     controller.view.frame = window.bounds
                     controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
                     controller.view.alpha = 0
+                    // A bottom sheet below is modal too; without this VoiceOver stays in the sheet.
+                    controller.view.accessibilityViewIsModal = true
                     window.addSubview(controller.view)
                     OpenCodeWindowOverlayRegistry.shared.attach(controller.view)
                     overlayController = controller
@@ -214,6 +216,7 @@ struct OpenCodeDialogOverlayContent<Card: View>: View {
             }
             .animation(.easeOut(duration: 0.25), value: keyboardOverlap)
         }
+        .openCodeLibraryTheme()
     }
 }
 
@@ -288,8 +291,14 @@ struct OpenCodeDialogCard: View {
         .padding(.horizontal, dialogPaddingHorizontal)
         .padding(.vertical, dialogPaddingVertical)
         .frame(maxWidth: dialogMaxWidth)
-        .background(OpenCodeColors.surfaceBase, in: RoundedRectangle(cornerRadius: dialogCornerRadius))
-        .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
+        // The shadow is the card's alone: on the whole view each button casts it onto the card too.
+        .background {
+            RoundedRectangle(cornerRadius: dialogCornerRadius)
+                .fill(OpenCodeColors.surfaceBase)
+                .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
+        }
+        // As one container: on the loose stack each child was modal, and the last hid the others.
+        .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
     }
 }

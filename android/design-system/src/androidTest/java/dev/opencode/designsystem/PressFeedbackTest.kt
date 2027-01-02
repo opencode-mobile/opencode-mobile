@@ -1,10 +1,14 @@
 package dev.opencode.designsystem
 
+import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.PixelCopy
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
@@ -45,10 +49,12 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.glass
+import dev.opencode.designsystem.draw.pressClock
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSTheme
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -65,6 +71,12 @@ class PressFeedbackTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val platform = DSLibrary.load(context)
 
+    /** What a press adds in the OpenCode style on Android. */
+    private val overlay = platform.style("opencode").state.pressedOverlay
+
+    /** What a resting mouse adds there: the style says nothing of its own, so half of a press. */
+    private val mouse = overlay / 2
+
     /** The same styles, each asking for the flat tint. */
     private val flat =
         DSLibrary.parse { path ->
@@ -77,6 +89,34 @@ class PressFeedbackTest {
         }
 
     private var ink = Color.Unspecified
+
+    /** What the device had, once a test has changed it. */
+    private var speedBefore: String? = null
+
+    @After
+    fun asItWas() {
+        pressClock = SystemClock::uptimeMillis
+        speedBefore?.let(::setSpeed)
+    }
+
+    /**
+     * How many times as long the system's own animations take. Its ripple plays in its own time, which no test can stop, so it is slowed
+     * down until also a busy machine sees it on its way. Also where the device has its animations off.
+     */
+    private fun systemAnimationsTake(times: Int) {
+        // Never deleted again: after a 0 that leaves them off.
+        if (speedBefore == null) speedBefore = Settings.Global.getString(context.contentResolver, SPEED) ?: "1.0"
+        setSpeed("$times.0")
+    }
+
+    private fun setSpeed(speed: String) {
+        val shell = InstrumentationRegistry.getInstrumentation().uiAutomation
+        ParcelFileDescriptor.AutoCloseInputStream(shell.executeShellCommand("settings put global $SPEED $speed")).use { it.readBytes() }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val end = SystemClock.uptimeMillis() + PATIENCE
+        while (ValueAnimator.getDurationScale() != speed.toFloat() && SystemClock.uptimeMillis() < end) SystemClock.sleep(20)
+        assertEquals("the app has heard of it", speed.toFloat(), ValueAnimator.getDurationScale(), 0f)
+    }
 
     @Composable
     private fun Page(
@@ -101,7 +141,19 @@ class PressFeedbackTest {
         if (onGlass) DSContainer(dsFill("surface").glass(DSTheme.colors, 0.dp), RoundedCornerShape(16.dp)) { pressable() } else pressable()
     }
 
-    private fun shot(): PixelMap = rule.onNodeWithTag("page").captureToImage().toPixelMap()
+    /** The page as it stands. Only the screenshot can come too late on a busy machine: nothing moves meanwhile, so the next is the same. */
+    private fun shot(): PixelMap {
+        repeat(TRIES - 1) {
+            try {
+                return rule.onNodeWithTag("page").captureToImage().toPixelMap()
+            } catch (late: RuntimeException) {
+                // Compose keeps the class to itself.
+                if (late.javaClass.simpleName != "PixelCopyException") throw late
+                SystemClock.sleep(100)
+            }
+        }
+        return rule.onNodeWithTag("page").captureToImage().toPixelMap()
+    }
 
     private fun step(
         a: Color,
@@ -135,10 +187,15 @@ class PressFeedbackTest {
 
     private fun window(area: Rect): Bitmap {
         val bitmap = Bitmap.createBitmap(area.width(), area.height(), Bitmap.Config.ARGB_8888)
-        val done = CountDownLatch(1)
-        PixelCopy.request(rule.activity.window, area, bitmap, { done.countDown() }, Handler(Looper.getMainLooper()))
-        assertTrue(done.await(5, TimeUnit.SECONDS))
-        return bitmap
+        var result = PixelCopy.ERROR_UNKNOWN
+        repeat(TRIES) {
+            val done = CountDownLatch(1)
+            val heard = PixelCopy.OnPixelCopyFinishedListener { code -> result = code.also { done.countDown() } }
+            PixelCopy.request(rule.activity.window, area, bitmap, heard, Handler(Looper.getMainLooper()))
+            assertTrue("a screenshot", done.await(PATIENCE, TimeUnit.MILLISECONDS))
+            if (result == PixelCopy.SUCCESS) return bitmap
+        }
+        throw AssertionError("no screenshot: $result")
     }
 
     private fun pageArea(): Rect {
@@ -148,7 +205,7 @@ class PressFeedbackTest {
 
     /** The system draws its ripple in its own time, so this looks at the window until [seen] is true. */
     private fun watch(
-        limit: Long = 5000,
+        limit: Long = PATIENCE,
         seen: (Bitmap) -> Boolean,
     ): Boolean {
         val area = pageArea()
@@ -164,6 +221,7 @@ class PressFeedbackTest {
 
     @Test
     fun offGlassAPressIsTheSystemsRipple() {
+        systemAnimationsTake(SLOW)
         rule.setContent { Page(platform.style("opencode")) { Shape() } }
         rule.waitForIdle()
         val rest = window(pageArea())
@@ -195,7 +253,7 @@ class PressFeedbackTest {
             }
         assertTrue("strongest at the touch", grows)
         // It fills the shape in the tint's colour, no stronger than it is asked for.
-        val whole = tinted(rest.at(near, middle), OVERLAY)
+        val whole = tinted(rest.at(near, middle), overlay)
         var last: Bitmap? = null
         val fills =
             watch {
@@ -213,6 +271,7 @@ class PressFeedbackTest {
 
     @Test
     fun aQuickTapInAScrollingPageIsSeen() {
+        systemAnimationsTake(SLOW)
         rule.setContent {
             Page(platform.style("opencode")) {
                 Column(Modifier.height(200.dp).verticalScroll(rememberScrollState())) {
@@ -319,6 +378,8 @@ class PressFeedbackTest {
 
     @Test
     fun flatIsAllThereAtOnceAndLeavesOverQuick() {
+        // Or a slow screenshot between the touch and its end would count as a long press.
+        pressClock = { rule.mainClock.currentTime }
         var onGlass by mutableStateOf(false)
         rule.setContent { key(onGlass) { Page(flat.style("opencode"), behind = Color.White) { Shape(onGlass) } } }
         for (glass in listOf(false, true)) {
@@ -326,7 +387,7 @@ class PressFeedbackTest {
             onGlass = glass
             rule.waitForIdle()
             val rest = shot()
-            val whole = tinted(rest[rest.width / 2, rest.height / 2], if (glass) GLASS_WASH else OVERLAY).toFloat()
+            val whole = tinted(rest[rest.width / 2, rest.height / 2], if (glass) GLASS_WASH else overlay).toFloat()
             rule.mainClock.autoAdvance = false
             rule.onNodeWithTag("shape").performTouchInput { down(Offset(20f, 20f)) }
             repeat(2) { rule.mainClock.advanceTimeByFrame() }
@@ -347,7 +408,7 @@ class PressFeedbackTest {
     }
 
     @Test
-    fun aRestingMouseShowsHalfAndATouchLeavesNothing() {
+    fun aRestingMouseShowsItsStrengthAndATouchLeavesNothing() {
         var form by mutableStateOf("platform")
         var onGlass by mutableStateOf(false)
         var word by mutableStateOf("ghost")
@@ -372,9 +433,9 @@ class PressFeedbackTest {
             rule.waitForIdle()
             assertTrue("$name goes", shot().most(rest) <= 1)
         }
-        rests("ripple", OVERLAY / 2)
+        rests("ripple", mouse)
         form = "flat"
-        rests("flat", OVERLAY / 2)
+        rests("flat", mouse)
         form = "platform"
         onGlass = true
         rests("glass", GLASS_WASH / 2)
@@ -394,6 +455,8 @@ class PressFeedbackTest {
 
     @Test
     fun whatIsDisabledOrLoadingShowsNothing() {
+        // With the animations off there would be nothing to see in any case.
+        systemAnimationsTake(1)
         var loading by mutableStateOf(false)
         rule.setContent {
             key(loading) {
@@ -410,10 +473,16 @@ class PressFeedbackTest {
             rule.onNodeWithTag("shape").performMouseInput { moveTo(center) }
             rule.onNodeWithTag("shape").performTouchInput { down(center) }
             var most = 0
-            watch(600) { now ->
+
+            fun look(now: Bitmap) {
                 most = maxOf(most, beside.maxOf { x -> step(now.at(x, now.height / 3), rest.at(x, now.height / 3)) })
+            }
+            watch(600) { now ->
+                look(now)
                 false
             }
+            // The finger is still down, so what comes would be there by now, also if that was time for one look only.
+            look(window(pageArea()))
             assertTrue("loading $works: $most", most <= 1)
             rule.onNodeWithTag("shape").performTouchInput { up() }
         }
@@ -421,9 +490,16 @@ class PressFeedbackTest {
 
     private companion object {
         /** OpenCode's `pressedOverlay`. */
-        const val OVERLAY = .16f
         const val GLASS_WASH = .12f
         const val SPOT = 3
         const val FRAMES = 24
+        const val SPEED = "animator_duration_scale"
+
+        /** The ripple takes about half a second in its own time. */
+        const val SLOW = 10
+
+        /** In milliseconds, for what a busy machine does in its own time. */
+        const val PATIENCE = 30_000L
+        const val TRIES = 10
     }
 }

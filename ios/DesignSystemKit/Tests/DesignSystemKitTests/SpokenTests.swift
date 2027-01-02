@@ -49,6 +49,13 @@ import Testing
         return false
     }
 
+    @Test func theTitleOfAnEmptyStateIsAHeadingUnlessTheCallerSaysNo() {
+        func isHeading(_ state: DSEmptyState) -> Bool { elements(state).contains { $0.words == "Harbour" && $0.role.rawValue == "AXHeading" } }
+        #expect(isHeading(DSEmptyState(title: "Harbour")))
+        #expect(!isHeading(DSEmptyState(title: "Harbour", titleIsHeading: false)))
+        #expect(elements(DSEmptyState(title: "Harbour", titleIsHeading: false)).contains { $0.words == "Harbour" })
+    }
+
     @Test func aDisabledDateAndTimePickerIsOneElementWithItsValue() {
         let day = DSDay(year: 2025, month: 6, day: 14), last = DSDay(year: 2025, month: 6, day: 19), time = DSTime(hour: 9, minute: 30), locale = Locale(identifier: "en-GB")
         // AppKit leaves out the value of an element without a role, so its words are asked for by themselves.
@@ -96,7 +103,7 @@ import Testing
     }
 
     @Test func aLongMessageHasAllOfItsHeightInTheSlot() async throws {
-        let messages = DSSnackbarHostState(), text = "The path by the river is closed until the water has gone down again"
+        let messages = DSSnackbarHostState(), text = "The path by the river is closed until the water has gone down again, which may take a day or two"
         func height(_ text: String) async throws -> CGFloat {
             let shown = Task { await messages.show(text) }
             defer { shown.cancel() }
@@ -147,7 +154,7 @@ import Testing
             columns: [DSTableColumn("Walk"), DSTableColumn("Distance", align: .number, isSortable: true), DSTableColumn("Time", isSortable: true)],
             rows: [["Hill path", "5.1 km", "1 h"]], sort: DSTableSort(column: 1), accessibilityLabel: "Walks",
             ascendingLabel: "Sorted, lowest first", unsortedLabel: "Not sorted"
-        ))
+        ).environment(\.dsTheme, DSTheme(style: DSLibrary.shared.defaultStyle).overriding("table", ["headerText": "label"])))
         #expect(Set(found.filter { $0.role == .button }) == [
             Element(role: .button, words: "Distance", value: "Sorted, lowest first"), Element(role: .button, words: "Time", value: "Not sorted"),
         ])

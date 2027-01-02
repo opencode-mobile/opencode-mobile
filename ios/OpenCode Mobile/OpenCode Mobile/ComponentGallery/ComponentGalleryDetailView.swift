@@ -138,6 +138,8 @@ struct ComponentGalleryDetailView: View {
             StepRailGalleryView()
         case .activityCard:
             ActivityCardGalleryView()
+        case .activityLine:
+            ActivityLineGalleryView()
         case .workingIndicator:
             WorkingIndicatorGalleryView()
         case .reasoningRow:

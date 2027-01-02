@@ -42,10 +42,11 @@ struct DSTwoLineRoom: View {
 extension View {
     /// Never narrower than the longest word of `texts` with `padding` on both sides, also where there is less room. A Grid
     /// sees that and gives its items wider columns.
-    func dsHoldsWords(_ texts: [(String, DSTextStyle)], padding: CGFloat = 0) -> some View {
+    /// `tabular` is for numbers whose digits all have one width.
+    func dsHoldsWords(_ texts: [(String, DSTextStyle)], padding: CGFloat = 0, tabular: Bool = false) -> some View {
         DSWordRoom(isFirm: true) {
             self
-            DSLongestWord(texts).padding(.horizontal, padding)
+            DSLongestWord(texts).monospacedDigit(tabular).padding(.horizontal, padding)
         }
     }
 
@@ -57,6 +58,10 @@ extension View {
             DSLongestWord(texts)
         }
     }
+}
+
+extension View {
+    @ViewBuilder func monospacedDigit(_ isOn: Bool) -> some View { if isOn { monospacedDigit() } else { self } }
 }
 
 private struct DSWordRoom: Layout {

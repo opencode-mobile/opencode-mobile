@@ -145,9 +145,10 @@ struct LargeTextTests {
             try picture(DSSegmentedControl(
                 [DSInputOption("Everything"), DSInputOption("Notifications"), DSInputOption("Conversations")],
                 selection: .constant("Everything"), width: .fill, accessibilityLabel: "Show"
-            ), width: width, theme: theme).height
+            ), width: width, theme: theme.overriding("segmentedControl", ["overflow": "stack"])).height
         }
-        #expect(try height(in: 400) == Int(theme.component("segmentedControl").size("height")))
+        let style = theme.component("segmentedControl")
+        #expect(try height(in: 400) == Int(style.between("height") ?? style.size("height")))
         #expect(try height(in: 200) >= 3 * Int(theme.size.touch))
     }
 

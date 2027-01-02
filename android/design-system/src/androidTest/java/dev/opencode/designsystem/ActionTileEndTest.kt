@@ -40,7 +40,7 @@ class ActionTileEndTest {
         width: Dp,
         size: DSButtonSize,
     ) = rule.setContent {
-        DSTheme(style) {
+        DSTheme(style, dark = false) {
             DSActionTile(
                 DSGlyph.map,
                 LABEL,
@@ -99,7 +99,7 @@ class ActionTileEndTest {
     @Test
     fun aGridCanAskATileHowNarrowItCanBe() {
         rule.setContent {
-            DSTheme(style) {
+            DSTheme(style, dark = false) {
                 DSGrid(Modifier.width(340.dp)) {
                     DSActionTile(DSGlyph.map, LABEL, {}, Modifier.testTag(TILE), DSActionTileLayout.inline)
                     DSActionTile(DSGlyph.map, "Two", {}, Modifier.testTag("second"), DSActionTileLayout.inline)

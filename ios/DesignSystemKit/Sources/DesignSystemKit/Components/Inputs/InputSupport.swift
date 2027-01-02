@@ -7,19 +7,69 @@ public struct DSInputOption<Value: Hashable>: Identifiable {
     public let icon: DSGlyph?
     /// A dot in place of the icon, for a label with a colour of its own. Chips draw it.
     public let dot: Color?
+    /// A number after the label, and a dot after that for something new, which a screen reader hears as `unseenLabel`.
+    /// Segmented Control draws them.
+    public let count: Int?
+    public let isUnseen: Bool
+    public let unseenLabel: String
+    /// For the app's tests.
+    public let identifier: String?
+    /// Takes the place of all the words a screen reader hears otherwise.
+    public let accessibilityLabel: String?
+    /// The next four are drawn by Chips.
+    public let letter: DSLeadingLetter?
+    /// It opens a menu of other values. The menu is the caller's.
+    public let opensMenu: Bool
+    public let isMenuOpen: Bool
+    /// It turns one thing on or off by itself, and is heard as a switch.
+    public let isSwitch: Bool
     public var id: Value { value }
 
-    public init(_ value: Value, label: String, icon: DSGlyph? = nil, dot: Color? = nil) {
+    public init(
+        _ value: Value, label: String, icon: DSGlyph? = nil, dot: Color? = nil, count: Int? = nil, isUnseen: Bool = false, unseenLabel: String = "",
+        identifier: String? = nil, accessibilityLabel: String? = nil, letter: DSLeadingLetter? = nil, opensMenu: Bool = false, isMenuOpen: Bool = false,
+        isSwitch: Bool = false
+    ) {
+        self.count = count
+        self.isUnseen = isUnseen
+        self.unseenLabel = unseenLabel
+        self.identifier = identifier
+        self.accessibilityLabel = accessibilityLabel
         self.value = value
         self.label = label
         self.icon = icon
         self.dot = dot
+        self.letter = letter
+        self.opensMenu = opensMenu
+        self.isMenuOpen = isMenuOpen
+        self.isSwitch = isSwitch
+    }
+}
+
+extension DSInputOption {
+    var spoken: String {
+        accessibilityLabel ?? ([label] + [count.map(String.init), isUnseen ? unseenLabel : nil].compactMap(\.self).filter { !$0.isEmpty }).joined(separator: ", ")
     }
 }
 
 public extension DSInputOption where Value == String {
     /// An option whose label is its value.
     init(_ label: String, icon: DSGlyph? = nil, dot: Color? = nil) { self.init(label, label: label, icon: icon, dot: dot) }
+}
+
+/// One letter, or an emoji, on a round ground before a label. Its colours stand for what the caller means by it.
+public struct DSLeadingLetter {
+    let letter: String
+    let color, ground: Color
+    let isEmoji: Bool
+
+    /// An emoji is drawn as it is, in a size of its own and without `color`.
+    public init(_ letter: String, color: Color, ground: Color, isEmoji: Bool = false) {
+        self.isEmoji = isEmoji
+        self.letter = letter
+        self.color = color
+        self.ground = ground
+    }
 }
 
 /// What a Form Field tells the control inside it, or a Field Group a field in it, which has a label of its own.

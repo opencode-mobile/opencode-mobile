@@ -270,16 +270,19 @@ enum OpenCodeBottomSheetLayoutMath {
     /// it stops measuring. A measure taken at no width (the pass before the
     /// overlay has a size) wraps text far too tall, so it is ignored rather
     /// than locking a short body to the scrollable detent; the body measures
-    /// again once it has a width. `nil` keeps the current value.
+    /// again once it has a width. The same goes for any measure before the
+    /// container has a height: a wide header gives that pass a width that looks
+    /// plausible but is not the card's. `nil` keeps the current value.
     static func nextContentHeight(
         current: CGFloat,
         measured: CGSize,
+        availableHeight: CGFloat,
         lockedScrollable: Bool
     ) -> CGFloat? {
         // Early passes lay the body out at no width or a sliver of it, where text wraps
         // into a column far taller than the card will hold. Acting on one of those locks
         // a short sheet onto its scrollable detent for the whole presentation.
-        guard measured.width >= minMeasuredBodyWidth, !lockedScrollable, measured.height > 0,
+        guard availableHeight > 0, measured.width >= minMeasuredBodyWidth, !lockedScrollable, measured.height > 0,
               measured.height != current
         else {
             return nil
@@ -827,6 +830,7 @@ private struct OpenCodeBottomSheetSheetBody<PinnedTop: View, SheetContent: View,
                 if let next = OpenCodeBottomSheetLayoutMath.nextContentHeight(
                     current: contentHeight,
                     measured: size,
+                    availableHeight: availableHeight,
                     lockedScrollable: hasLockedScrollable
                 ) {
                     contentHeight = next
@@ -839,6 +843,10 @@ private struct OpenCodeBottomSheetSheetBody<PinnedTop: View, SheetContent: View,
         .frame(maxWidth: .infinity, alignment: .top)
         .frame(height: cardHeight, alignment: .top)
         .modifier(BottomSheetCardChrome(usesFloatingCard: usesFloatingCard, displayCornerRadius: displayCornerRadius))
+        // The card moves as one: without a group each view inside animates its own
+        // position, and the title ran ahead of the rest. Inside the height animation,
+        // so the card's position follows the same spring as its height.
+        .geometryGroup()
         .animation(presentation.revealed ? settleAnimation : nil, value: compactHeight)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardMeasure.height = $0 }
         // Below the low stop the card slides down rather than squashing.
@@ -1031,6 +1039,12 @@ private struct BottomSheetCardChrome: ViewModifier {
         content
             .background(OpenCodeColors.surfaceBase, in: shape)
             .clipShape(shape)
+            // In dark themes the card and the dimmed screen are nearly the same colour.
+            .overlay {
+                shape
+                    .strokeBorder(OpenCodeColors.borderWeakBase, lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
     }
 }
 
@@ -1448,6 +1462,7 @@ private struct OpenCodeBottomSheetOverlayContent<PinnedTop: View, SheetContent: 
         .ignoresSafeArea()
         .animation(.easeOut(duration: 0.25), value: keyboardOverlap)
         .accessibilityAction(.escape, onDismiss)
+        .openCodeLibraryTheme()
     }
 }
 

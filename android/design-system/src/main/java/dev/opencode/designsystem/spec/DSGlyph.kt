@@ -31,6 +31,10 @@ class DSGlyph private constructor(
         private const val OWN = "app."
         private val inOrder = mutableListOf<DSGlyph>()
         private val registered = ConcurrentHashMap<String, DSIconSpec>()
+        private val turned = ConcurrentHashMap<String, Pair<DSGlyph, Boolean>>()
+
+        /** The drawings of [turned], which need the icons of a loaded style. */
+        private val drawn = ConcurrentHashMap<String, DSIconSpec>()
 
         private fun of(id: String): DSGlyph = DSGlyph(id).also { inOrder += it }
 
@@ -167,6 +171,38 @@ class DSGlyph private constructor(
         val cursor: DSGlyph = of("cursor")
         val swap: DSGlyph = of("swap")
         val seal: DSGlyph = of("seal")
+        val arrowUpRight: DSGlyph = of("arrowUpRight")
+        val cornerDownRight: DSGlyph = of("cornerDownRight")
+        val redoArrow: DSGlyph = of("redoArrow")
+        val restart: DSGlyph = of("restart")
+        val expand: DSGlyph = of("expand")
+        val collapse: DSGlyph = of("collapse")
+        val foldVertical: DSGlyph = of("foldVertical")
+        val link: DSGlyph = of("link")
+        val at: DSGlyph = of("at")
+        val code: DSGlyph = of("code")
+        val slash: DSGlyph = of("slash")
+        val terminal: DSGlyph = of("terminal")
+        val keyboard: DSGlyph = of("keyboard")
+        val textSelect: DSGlyph = of("textSelect")
+        val paste: DSGlyph = of("paste")
+        val folderPlus: DSGlyph = of("folderPlus")
+        val folderCheck: DSGlyph = of("folderCheck")
+        val archive: DSGlyph = of("archive")
+        val unarchive: DSGlyph = of("unarchive")
+        val branch: DSGlyph = of("branch")
+        val fork: DSGlyph = of("fork")
+        val message: DSGlyph = of("message")
+        val review: DSGlyph = of("review")
+        val brain: DSGlyph = of("brain")
+        val component: DSGlyph = of("component")
+        val cloud: DSGlyph = of("cloud")
+        val plug: DSGlyph = of("plug")
+        val wrench: DSGlyph = of("wrench")
+        val qrCode: DSGlyph = of("qrCode")
+        val stopCircle: DSGlyph = of("stopCircle")
+        val circleDot: DSGlyph = of("circleDot")
+        val circleOutline: DSGlyph = of("circleOutline")
 
         /** The library's glyphs, in the order of `icons.json`. */
         val entries: List<DSGlyph> = inOrder.toList()
@@ -193,7 +229,7 @@ class DSGlyph private constructor(
             filled: List<Int>? = null,
             shape: Boolean = false,
         ) {
-            require(name.startsWith(OWN) && name.length > OWN.length) { "The name of an app's own glyph starts with \"$OWN\": $name" }
+            requireOwn(name)
             val places = filled ?: paths.indices.toList()
             require(places.all { it in paths.indices }) { "$name has ${paths.size} paths. It cannot fill $places" }
             val spec = DSIconSpec(name, mirror, solid || shape, if (solid || shape) places else emptyList(), paths, shape)
@@ -202,7 +238,32 @@ class DSGlyph private constructor(
             registered[name] = spec
         }
 
-        internal fun registered(name: String): DSIconSpec? = registered[name]
+        /**
+         * Adds the library's own drawing of [like] under a name of the app's, for one that turns another way from right to left in the
+         * app: with [mirror] it does.
+         */
+        fun register(
+            name: String,
+            like: DSGlyph,
+            mirror: Boolean,
+        ) {
+            requireOwn(name)
+            require(like in entries) { "$like is not one of the library's glyphs" }
+            turned[name] = like to mirror
+            drawn.remove(name)
+        }
+
+        private fun requireOwn(name: String) =
+            require(name.startsWith(OWN) && name.length > OWN.length) { "The name of an app's own glyph starts with \"$OWN\": $name" }
+
+        /** What the app has registered as [name], where [icons] are the library's. */
+        internal fun registered(
+            name: String,
+            icons: Map<String, DSIconSpec>,
+        ): DSIconSpec? =
+            registered[name] ?: turned[name]?.let { (like, mirror) ->
+                drawn.getOrPut(name) { icons.getValue(like.name).let { DSIconSpec(name, mirror, it.solid, it.filled, it.paths) } }
+            }
     }
 }
 

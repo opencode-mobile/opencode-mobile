@@ -176,6 +176,8 @@ struct OpenCodeListItem<Trailing: View>: View {
     let title: OpenCodeText
     /// Part of the title to highlight, such as a search match. Indexes the resolved title.
     let titleHighlight: Range<String.Index>?
+    /// Standard rows: colours the title of an action that sits next to choices, such as Add project….
+    let titleTone: OpenCodeListItemStatusTone?
     /// Compact rows: semibold title, such as an unread finish. Standard titles are always semibold.
     let emphasized: Bool
     let subtitle: OpenCodeText?
@@ -197,14 +199,17 @@ struct OpenCodeListItem<Trailing: View>: View {
     let style: OpenCodeListItemStyle
     /// Standard rows only; compact rows keep their two fixed lines.
     let textFlow: OpenCodeListItemTextFlow
+    /// Where a one-line standard subtitle is cut. `.middle` keeps both ends of a server address.
+    let subtitleTruncation: Text.TruncationMode
     let startDecorator: StartDecorator
     let startDecoratorAction: OpenCodeListItemDecoratorAction?
     let accessory: OpenCodeListItemAccessory?
     let action: (() -> Void)?
     let onLongPress: (() -> Void)?
     @ViewBuilder let trailing: () -> Trailing
-    /// Content under the row inside the same card, below a divider. It takes its own taps;
-    /// the row action stays on the row above it.
+    /// Content under the row inside the same card, below a divider. A selected plain row has no
+    /// divider: one highlight covers the row and its footer. It takes its own taps; the row
+    /// action stays on the row above it.
     let footer: AnyView?
 
     @State private var isPressing = false
@@ -216,6 +221,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         variant: OpenCodeListItemVariant = .standard,
         title: OpenCodeText,
         titleHighlight: Range<String.Index>? = nil,
+        titleTone: OpenCodeListItemStatusTone? = nil,
         emphasized: Bool = false,
         subtitle: OpenCodeText? = nil,
         subtitleSegments: [OpenCodeListItemSubtitleSegment]? = nil,
@@ -230,6 +236,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         enabled: Bool = true,
         style: OpenCodeListItemStyle = .plain,
         textFlow: OpenCodeListItemTextFlow = .singleLine,
+        subtitleTruncation: Text.TruncationMode = .tail,
         startDecorator: StartDecorator = .none,
         startDecoratorAction: OpenCodeListItemDecoratorAction? = nil,
         accessory: OpenCodeListItemAccessory? = nil,
@@ -242,6 +249,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         self.variant = variant
         self.title = title
         self.titleHighlight = titleHighlight
+        self.titleTone = titleTone
         self.emphasized = emphasized
         self.subtitle = subtitle
         self.subtitleSegments = subtitleSegments
@@ -256,6 +264,7 @@ struct OpenCodeListItem<Trailing: View>: View {
         self.enabled = enabled
         self.style = style
         self.textFlow = textFlow
+        self.subtitleTruncation = subtitleTruncation
         self.startDecorator = startDecorator
         self.startDecoratorAction = startDecoratorAction
         self.accessory = accessory
@@ -269,10 +278,12 @@ struct OpenCodeListItem<Trailing: View>: View {
         if let footer {
             VStack(spacing: 0) {
                 row
-                Rectangle()
-                    .fill(OpenCodeColors.borderWeakerBase)
-                    .frame(height: 1)
-                    .padding(.horizontal, style == .card ? 0 : 16)
+                if !highlightsFooter {
+                    Rectangle()
+                        .fill(OpenCodeColors.borderWeakerBase)
+                        .frame(height: 1)
+                        .padding(.horizontal, style == .card ? 0 : 16)
+                }
                 footer
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
@@ -282,6 +293,9 @@ struct OpenCodeListItem<Trailing: View>: View {
                 if style == .card {
                     RoundedRectangle(cornerRadius: listItemCornerRadius)
                         .fill(OpenCodeColors.surfaceBase)
+                } else if highlightsFooter {
+                    listItemHighlightShape(style: style)
+                        .fill(OpenCodeColors.surfaceRaisedBase)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: listItemCornerRadius))
@@ -294,6 +308,11 @@ struct OpenCodeListItem<Trailing: View>: View {
         } else {
             row
         }
+    }
+
+    /// A selected plain row and its footer read as one block, so the highlight goes behind both.
+    private var highlightsFooter: Bool {
+        style == .plain && selected && footer != nil
     }
 
     @ViewBuilder
@@ -363,12 +382,9 @@ struct OpenCodeListItem<Trailing: View>: View {
                     .overlay {
                         Color.clear
                             .contentShape(Rectangle())
-                            .onTapGesture {
-                                guard enabled else { return }
-                                action?()
-                            }
+                            // Before the tap: after it, the hold waits until the tap gives up (0.75 s).
                             .onLongPressGesture(
-                                minimumDuration: 0.42,
+                                minimumDuration: 0.5,
                                 maximumDistance: 18,
                                 pressing: { pressing in
                                     guard enabled else { return }
@@ -385,6 +401,10 @@ struct OpenCodeListItem<Trailing: View>: View {
                                     onLongPress()
                                 }
                             )
+                            .onTapGesture {
+                                guard enabled else { return }
+                                action?()
+                            }
                     }
                     .allowsHitTesting(enabled)
                     .accessibilityAddTraits(.isButton)
@@ -557,7 +577,7 @@ struct OpenCodeListItem<Trailing: View>: View {
                 HStack(spacing: 6) {
                     titleText
                         .font(OpenCodeTypography.Style.body.font(scale: textScale).weight(.semibold))
-                        .foregroundStyle(enabled ? OpenCodeColors.textStrong : OpenCodeColors.textWeaker)
+                        .foregroundStyle(titleTone.map(statusForeground) ?? (enabled ? OpenCodeColors.textStrong : OpenCodeColors.textWeaker))
                         .lineLimit(textLineLimit)
                         .fixedSize(horizontal: false, vertical: textLineLimit == nil)
                     if let titleTag {
@@ -577,6 +597,7 @@ struct OpenCodeListItem<Trailing: View>: View {
                         .font(OpenCodeTypography.Style.caption.font(scale: textScale))
                         .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
                         .lineLimit(textLineLimit)
+                        .truncationMode(subtitleTruncation)
                         .fixedSize(horizontal: false, vertical: textLineLimit == nil)
                 }
 
@@ -586,6 +607,7 @@ struct OpenCodeListItem<Trailing: View>: View {
                         .lineLimit(1)
                 }
             }
+            .modifier(OpenCodeListItemChosenText(isActive: selected && action == nil && onLongPress == nil))
 
             Spacer(minLength: 8)
 
@@ -732,6 +754,8 @@ struct OpenCodeListItem<Trailing: View>: View {
         switch (style, selected) {
         case (.plain, false):
             Color.clear
+        case (.plain, true) where highlightsFooter:
+            Color.clear
         case (.plain, true), (.card, true):
             listItemHighlightShape(style: style)
                 .fill(OpenCodeColors.surfaceRaisedBase)
@@ -827,6 +851,22 @@ struct OpenCodeListItem<Trailing: View>: View {
                 .background(tone.map(statusBackground) ?? OpenCodeColors.textStrong.opacity(0.10), in: Circle())
                 .accessibilityHidden(accessibilityLabel == nil)
                 .accessibilityLabel(openCode: accessibilityLabel ?? .empty)
+        }
+    }
+}
+
+/// A selected row without an action has no button to merge its text: VoiceOver reads the title and
+/// subtitle as one selected element, next to the row's own trailing controls.
+private struct OpenCodeListItemChosenText: ViewModifier {
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        if isActive {
+            content
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isSelected)
+        } else {
+            content
         }
     }
 }

@@ -108,6 +108,7 @@ import dev.opencode.designsystem.components.navigation.selectedColors
 import dev.opencode.designsystem.components.navigation.selectedGlyphInk
 import dev.opencode.designsystem.components.navigation.tabHeight
 import dev.opencode.designsystem.components.navigation.tabWidths
+import dev.opencode.designsystem.components.overlays.asksForStops
 import dev.opencode.designsystem.components.overlays.barSettings
 import dev.opencode.designsystem.components.overlays.footLift
 import dev.opencode.designsystem.components.overlays.hasHead
@@ -137,6 +138,7 @@ import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLook
 import dev.opencode.designsystem.spec.DSSolidBorder
+import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
@@ -162,11 +164,10 @@ class SettingLooksTest {
 
     @Test
     fun `red words have a role of their own and what is painted keeps danger`() {
-        val opencode = bundledLibrary().style("opencode")
-        val red = opencode.themes.first { it.id == "phosphor" }.dark
+        val red = style.themes.last().dark
         assertNotEquals(red.danger, red.dangerText)
 
-        fun fill(word: String) = red.fill(word, DSTone.danger, 1.dp, opencode.stroke, DSSolidBorder.fill)
+        fun fill(word: String) = red.fill(word, DSTone.danger, 1.dp, strokes, DSSolidBorder.fill)
         assertEquals(listOf(red.danger, red.onDanger), fill("solid").run { listOf(background, content) })
         assertEquals(listOf(red.dangerSoft, red.dangerText), fill("tonal").run { listOf(background, content) })
         assertEquals(listOf(red.danger, red.dangerText), fill("outline").run { listOf(border, content) })
@@ -315,12 +316,12 @@ class SettingLooksTest {
         assertEquals(listOf(colors.accentSoft, colors.onAccentSoft), fill("secondaryFill" to "soft"))
         assertEquals(listOf(colors.surfaceInverse, colors.textInverse), fill("secondaryFill" to "inverse", accent))
         val half = arrayOf("secondaryFill" to "tonal", "secondaryStrength" to "half")
-        assertEquals(colors.surfaceSunken.copy(alpha = 0.5f), fill(*half).first())
+        assertEquals(colors.surfaceSunken.run { copy(alpha = alpha * 0.5f) }, fill(*half).first())
         var floating: DSFill? = null
         look("iconButton", *half) {
             CompositionLocalProvider(LocalDSOverPage provides true) { floating = it.iconButtonFill(DSIconButtonEmphasis.secondary) }
         }
-        assertEquals(1f, floating?.background?.alpha)
+        assertEquals(colors.surfaceSunken, floating?.background)
         val quiet =
             listOf("textFaint", "link").map { word ->
                 look("iconButton", "tertiaryColor" to word) { it.iconButtonFill(DSIconButtonEmphasis.tertiary) }.content
@@ -350,13 +351,13 @@ class SettingLooksTest {
 
     @Test
     fun `a field has the ground and the line in use that its style says`() {
-        fun ground(vararg settings: Pair<String, String>) = look("textInput", *settings) { it.inputLook(fills = true) }.background(colors)
+        fun ground(vararg settings: Pair<String, String>) = look("textInput", *settings) { it.inputLook() }.background(colors)
         val filled = "field" to "filled"
         val grounds = listOf("auto", "surface", "bg", "deep").map { ground(filled, "fieldFill" to it) }
         assertEquals(listOf(colors.surfaceSunken, colors.surface, colors.bg, colors.bgDeep), grounds)
         assertEquals(Color.Transparent, ground("field" to "underlined", "fieldFill" to "deep"))
-        // Text Area and Select keep their own.
-        assertEquals(colors.surfaceSunken, look("select", filled, "fieldFill" to "deep") { it.inputLook() }.background(colors))
+        // Text Area and Select take theirs from Text Input too.
+        assertEquals(colors.bgDeep, look("select", filled, "fieldFill" to "deep") { it.inputLook() }.background(colors))
         val lines = listOf("focus", "accent").map { word -> look("select", "focusColor" to word) { it.inputLook() }.lineInUse(colors) }
         assertEquals(listOf(colors.focus, colors.accent), lines)
         val dots = listOf("text", "success").map { word -> look("codeInput", "dotColor" to word) { it.dotColor(wrong = false) } }
@@ -429,7 +430,7 @@ class SettingLooksTest {
         fun fill(word: String) = spotify.fill(word, DSTone.selection, 0.dp, strokes, DSSolidBorder.fill)
         assertEquals(listOf(spotify.selection, spotify.onSelection), fill("solid").run { listOf(background, content) })
         assertEquals(spotify.accentText, fill("outline").content)
-        assertEquals(colors.accent, look("chips", "selectedFill" to "solid") { it.chipFill(true) }.background)
+        assertEquals(colors.selection, look("chips", "selectedFill" to "solid") { it.chipFill(true) }.background)
         val faint =
             bundledLibrary()
                 .style("linear")
@@ -533,16 +534,32 @@ class SettingLooksTest {
 
     @Test
     fun `a small slider thumb is 14 across and a bar keeps its width`() {
-        val large = style.size.iconLg
-        assertEquals(DpSize(large, large), look("slider", "thumbSize" to "regular", "thumb" to "round") { it.sliderThumbSize() })
-        assertEquals(DpSize(14.dp, 14.dp), look("slider", "thumbSize" to "small", "thumb" to "square") { it.sliderThumbSize() })
-        val bar = look("slider", "thumbSize" to "small", "thumb" to "bar", "stroke" to "none") { it.sliderThumbSize() }
+        val linear = bundledLibrary().style("linear")
+        val large = linear.size.iconLg
+        assertEquals(
+            DpSize(large, large),
+            look("slider", "thumbSize" to "regular", "thumb" to "round", of = linear) { it.sliderThumbSize() },
+        )
+        assertEquals(
+            DpSize(14.dp, 14.dp),
+            look("slider", "thumbSize" to "small", "thumb" to "square", of = linear) { it.sliderThumbSize() },
+        )
+        val bar = look("slider", "thumbSize" to "small", "thumb" to "bar", "stroke" to "none", of = linear) { it.sliderThumbSize() }
         assertEquals(DpSize(4.dp, 14.dp), bar)
+        // A size between two steps comes before all of these.
+        val own = openCodeOver("""{ "between": { "slider": { "thumb": 22 } } }""")
+        assertEquals(DpSize(22.dp, 22.dp), look("slider", "thumbSize" to "small", of = own) { it.sliderThumbSize() })
     }
 
     @Test
     fun `the unfilled slider track takes the setting's colour`() {
-        val expected = mapOf("strong" to colors.borderStrong, "border" to colors.border, "sunken" to colors.surfaceSunken)
+        val expected =
+            mapOf(
+                "strong" to colors.borderStrong,
+                "border" to colors.border,
+                "borderSoft" to colors.borderSoft,
+                "sunken" to colors.surfaceSunken,
+            )
         assertEquals(expected, expected.mapValues { (word, _) -> look("slider", "trackColor" to word) { it.sliderTrackColor() } })
     }
 
@@ -634,9 +651,14 @@ class SettingLooksTest {
         val inks =
             mapOf(DSTagTone.neutral to colors.text, DSTagTone.accent to colors.accentText, DSTagTone.danger to colors.dangerText)
         inks.forEach { (tone, ink) ->
-            val neutral = look("tag", "fill" to "neutral", "stroke" to "thin") { it.tagFill(tone) }
+            val neutral = look("tag", "fill" to "neutral", "stroke" to "thin", "neutralColor" to "text") { it.tagFill(tone) }
             assertEquals(DSFill(colors.surfaceSunken, ink, colors.border, 1.dp), neutral)
-            assertEquals(DSFill(Color.Transparent, ink), look("tag", "fill" to "ghost", "stroke" to "thin") { it.tagFill(tone) })
+            assertEquals(
+                DSFill(Color.Transparent, ink),
+                look("tag", "fill" to "ghost", "stroke" to "thin", "neutralColor" to "text") {
+                    it.tagFill(tone)
+                },
+            )
         }
     }
 
@@ -701,10 +723,10 @@ class SettingLooksTest {
             listOf(colors.textInverse, colors.surfaceInverse),
             button(DSButtonEmphasis.primary, true).run { listOf(background, content) },
         )
-        assertEquals(listOf(colors.primary, colors.onPrimary), button(DSButtonEmphasis.primary).run { listOf(background, content) })
+        assertEquals(listOf(colors.selection, colors.onSelection), button(DSButtonEmphasis.primary).run { listOf(background, content) })
         // On any other field it stays as it is.
         val quiet = look("button", "primaryFill" to "solid") { it.buttonFill(DSButtonEmphasis.primary).inField(true) }
-        assertEquals(listOf(colors.primary, colors.onPrimary), listOf(quiet.background, quiet.content))
+        assertEquals(listOf(colors.selection, colors.onSelection), listOf(quiet.background, quiet.content))
     }
 
     @Test
@@ -1022,6 +1044,14 @@ class SettingLooksTest {
     }
 
     @Test
+    fun `a style asks for the panel with stops for every sheet, and no shipped one does`() {
+        val asks = bundledLibrary().styles.filter { look("bottomSheet", of = it) { sheet -> sheet.asksForStops() } }
+        assertEquals(emptyList<String>(), asks.map { it.id })
+        val words = listOf("letGo" to "near", "travel" to "slideFade", "foot" to "window", "footRadius" to "display", "wide" to "card")
+        words.forEach { assertEquals(it.first, true, look("bottomSheet", it) { sheet -> sheet.asksForStops() }) }
+    }
+
+    @Test
     fun `a floating sheet ends where a bar would begin when told`() {
         val lifts = listOf("edge", "clear").map { foot -> look("bottomSheet", "foot" to foot, "inset" to "sm") { it.footLift() } }
         assertEquals(listOf(0.dp, style.size.controlLg + style.space.sm), lifts)
@@ -1114,11 +1144,12 @@ class SettingLooksTest {
     private fun <T> look(
         component: String,
         vararg settings: Pair<String, String>,
+        of: DSStyle = style,
         read: @Composable (DSComponentStyle) -> T,
     ): T {
         val results = mutableListOf<T>()
         compose {
-            DSTheme(style.withSettings(mapOf(component to settings.toMap())), dark = false) {
+            DSTheme(of.withSettings(mapOf(component to settings.toMap())), dark = false) {
                 results +=
                     read(DSTheme.component(component))
             }

@@ -42,6 +42,7 @@ internal val SessionChatTimelineStyle.illustrationTopic: OpenCodeSkeletonIllustr
             SessionChatTimelineStyle.Standard -> OpenCodeSkeletonIllustrationTopic.TimelineStandard
             SessionChatTimelineStyle.StepRail -> OpenCodeSkeletonIllustrationTopic.TimelineStepRail
             SessionChatTimelineStyle.ActivityCard -> OpenCodeSkeletonIllustrationTopic.TimelineActivityCard
+            SessionChatTimelineStyle.Minimal -> OpenCodeSkeletonIllustrationTopic.TimelineMinimal
         }
 
 /** Picker name of each Timeline Style. */
@@ -52,6 +53,7 @@ internal val SessionChatTimelineStyle.pickerTitle: Int
             SessionChatTimelineStyle.Standard -> R.string.session_chat_sheet_timeline_style_picker_standard_title
             SessionChatTimelineStyle.StepRail -> R.string.session_chat_sheet_timeline_style_picker_step_rail_title
             SessionChatTimelineStyle.ActivityCard -> R.string.session_chat_sheet_timeline_style_picker_activity_card_title
+            SessionChatTimelineStyle.Minimal -> R.string.session_chat_sheet_timeline_style_picker_minimal_title
         }
 
 /** Picker description of each Timeline Style. */
@@ -62,6 +64,7 @@ internal val SessionChatTimelineStyle.pickerSubtitle: Int
             SessionChatTimelineStyle.Standard -> R.string.session_chat_sheet_timeline_style_picker_standard_subtitle
             SessionChatTimelineStyle.StepRail -> R.string.session_chat_sheet_timeline_style_picker_step_rail_subtitle
             SessionChatTimelineStyle.ActivityCard -> R.string.session_chat_sheet_timeline_style_picker_activity_card_subtitle
+            SessionChatTimelineStyle.Minimal -> R.string.session_chat_sheet_timeline_style_picker_minimal_subtitle
         }
 
 /** Tag text for the option's [SessionChatTimelineStyleOption.tag] marker; null when untagged. */

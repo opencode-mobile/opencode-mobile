@@ -18,8 +18,8 @@
   };
   const TRACKS = { slim: 4, regular: 8, chunky: 14 };
   /** Sizes that are the library's own, the same in every style. README, "Words that mean the same everywhere". `--ds-units-<n>` in CSS. */
-  const UNITS = [10, 12, 16, 64, 80, 88];
-  const SMALL_THUMB = 14, HALO = 8;
+  const UNITS = [6, 10, 12, 14, 16, 20, 24, 32, 64, 80, 88];
+  const SMALL_THUMB = 14, HALO = 8, RING_TURN = 1100, DISPLAY_CORNER = 55; // The last one is for a display whose corners nothing tells.
   /** README, "Words on a picture". */
   const SHADE = 0.8;
   const FLAT_SINK_OVERLAY = 0.12;
@@ -36,7 +36,7 @@
   const solidPath = (glyph) => glyph.filled.map((i) => glyph.paths[i]).map((d) => (d.startsWith("m") ? `M0 0${d}` : d)).join("");
   const color = (role) => `var(--ds-color-${role})`;
   /** The roles that colour words and glyphs and give way to `text` on glass. A component names them as --ds-ink-*, and what it paints as --ds-color-*. */
-  const INKS = ["textSoft", "textMuted", "textSubtle", "textFaint", "link", "accentText", "dangerText", "success", "warning", "info", "primary"];
+  const INKS = ["textSoft", "textMuted", "textSubtle", "textFaint", "glyphMuted", "glyphFaint", "link", "accentText", "dangerText", "success", "warning", "info", "primary"];
   const ink = (role) => `var(--ds-ink-${role})`;
   /** README, "What is drawn on glass": the role that a "word", a "glyph" or a "glyphWithWord", one of an action beside its word, has there for `role`. */
   const onGlass = (role, kind) => (kind === "glyphWithWord" && role === "dangerText" ? "dangerText" : "text");
@@ -142,21 +142,39 @@
   /* ---------- CSS variables ---------- */
   /** README, "Sizes between two steps": the variables of one component's sizes. Words take their line and tracking from between the same two roles. A look's sizes stand under its name and are skipped here. */
   function betweenVars(style, id, sizes = {}) {
-    const v = {}, at = (n) => `calc(${n / 16}rem * var(--ds-text-scale, 1))`;
+    const v = sizes.pressSpring ? { [`--ds-move-${id}-press`]: moveCSS({ spring: sizes.pressSpring, damping: sizes.pressDamping }) } : {}, at = (n) => `calc(${n / 16}rem * var(--ds-text-scale, 1))`;
     for (const [key, units] of Object.entries(sizes)) {
       if (typeof units === "object") continue;
       const [from, to] = byId.get(id).between[key].map((end) => style.typography[end]);
-      if (!from) { v[`--ds-${id}-${key}`] = `${units}px`; if (id === "slider" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
+      if (!from) { v[`--ds-${id}-${key}`] = ["slide", "fill", "hold", "time"].includes(key) ? `${units}ms` : ["wash", "accentOff", "pressFade", "disabled", "fade", "dimmed", "pressScale", "shadowStrength", "selectedWash", "selectedLine", "quietWash", "staleWash", "highlight", "highlightDisabled", "popStrength", "resist", "flingAt", "dragSlope", "glassGroundDisabled", "scrim", "pressSpring", "pressDamping", "pressStrength", "pop", "edge", "ground", "glassGround", "actionGlassGround", "actionDisabled", "tallestShare"].includes(key) ? units : `${units}px`; if (id === "slider" && key === "thumb" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
       const part = (units - from.size) / (to.size - from.size), mix = (name) => +(from[name] + (to[name] - from[name]) * part).toFixed(4);
       Object.assign(v, { [`--ds-${id}-${key}`]: `${from.weight} ${at(units)}/${at(mix("lineHeight"))} ${FAMILIES[from.family]}`, [`--ds-${id}-${key}-tracking`]: `${mix("tracking")}em`, [`--ds-${id}-${key}-glyph`]: `${Math.round(12 * units / from.size)}px` });
     }
     return v;
   }
+  const CURVES = { out: "cubic-bezier(0, 0, 0.58, 1)", inOut: "cubic-bezier(0.42, 0, 0.58, 1)", standard: "cubic-bezier(0.4, 0, 0.2, 1)", accelerate: "cubic-bezier(0.4, 0, 1, 1)" };
+  /** One of a style's `moves` as a time and a curve in CSS. A spring is followed until it stays within a thousandth of its end. */
+  function moveCSS({ ms, curve, spring, damping, after = 0 }) {
+    const wait = after ? ` ${after}ms` : "";
+    if (!spring) return ms ? `${ms}ms ${CURVES[curve]}${wait}` : "0s";
+    const key = `${spring} ${damping}`;
+    if (!springs.has(key)) springs.set(key, springCSS(spring, damping));
+    return springs.get(key) + wait;
+  }
+  const springs = new Map();
+  function springCSS(spring, damping) {
+    const { PI, sqrt, exp, cos, sin, abs, round } = Math;
+    const turn = (2 * PI) / spring, swing = turn * sqrt(1 - damping ** 2);
+    const at = (t) => 1 - exp(-damping * turn * t) * (swing ? cos(swing * t) + ((damping * turn) / swing) * sin(swing * t) : 1 + turn * t);
+    let end = spring * 6;
+    while (end > 10 && abs(1 - at(end - 10)) < 0.001) end -= 10;
+    return `${round(end)}ms linear(${Array.from({ length: 33 }, (_, i) => (i === 32 ? 1 : +at((end * i) / 32).toFixed(4))).join(", ")})`;
+  }
   function styleVars(style, colors) {
-    const v = {};
-    for (const [role, value] of Object.entries(colors)) v[`--ds-color-${role}`] = value;
+    const v = { "--ds-font-mono": FAMILIES.mono };
+    for (const [role, value] of Object.entries(colors)) v[`--ds-color-${role}`] = style.alpha?.[role] ? `rgb(${[1, 3, 5].map((at) => parseInt(value.slice(at, at + 2), 16)).join(" ")} / ${style.alpha[role]})` : value;
     // What a glass surface with this fill is filled with. A fill that is see-through itself is laid over the page first.
-    for (const role of ["bg", "bgSubtle", "surface", "surfaceRaised", "surfaceSunken"]) {
+    for (const role of ["bg", "bgSubtle", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken"]) {
       v[`--ds-glass-${role}`] = fade(over(colors[role], colors.bg), GLASS_FILL);
       v[`--ds-solid-${role}`] = colors[role]; // The colour roles turn into washes on glass, and what opens over it needs its own again.
       v[`--ds-opaque-${role}`] = over(colors[role], colors.bg); // A ground lets nothing through, nor does a field on glass.
@@ -170,12 +188,18 @@
     for (const [type, scale] of Object.entries(SCALES)) for (const step of catalog.settingTypes[type]) v[`--ds-${type}-${step}`] = `${style[scale][step]}px`;
     for (const [step, units] of Object.entries(TRACKS)) v[`--ds-track-${step}`] = `${units}px`;
     for (const units of UNITS) v[`--ds-units-${units}`] = `${units}px`;
+    v["--ds-even-round"] = "1400ms"; // README, Progress Bar: `travel: even`.
     // A count on a corner grows with the text only so far: base.css, "A badge on a corner".
     for (const part of ["badge", "tag"]) { const t = style.typography[resolveSettings(style, part).text.value]; Object.assign(v, { [`--ds-${part}-line`]: `${t.lineHeight}px`, [`--ds-${part}-line-now`]: `calc(${t.lineHeight / 16}rem * var(--ds-text-scale, 1))`, [`--ds-${part}-em`]: t.size / t.lineHeight }); }
+    v["--ds-thumb-light"] = "#FFFFFF"; // README, Switch: the one colour that is no role.
     v["--ds-thumb-small"] = `${SMALL_THUMB}px`;
     v["--ds-halo"] = `${HALO}px`;
+    v["--ds-display-corner"] = `${DISPLAY_CORNER}px`;
+    v["--ds-ring-turn"] = `${RING_TURN}ms`;
     for (const [level, e] of Object.entries(style.elevation)) {
       v[`--ds-elevation-${level}`] = e.opacity ? `${e.x}px ${e.y}px ${e.blur}px ${fade(colors.shadow, e.opacity)}` : "none";
+      v[`--ds-elevation-${level}-blur`] = `${e.blur}px`;
+      v[`--ds-elevation-${level}-color`] = fade(colors.shadow, e.opacity);
       v[`--ds-elevation-${level}-x`] = `${e.x}px`;
       v[`--ds-elevation-${level}-y`] = `${e.y}px`;
     }
@@ -198,6 +222,7 @@
     v["--ds-disabled-opacity"] = style.state.disabledOpacity;
     v["--ds-focus-width"] = `${style.state.focusWidth}px`;
     v["--ds-focus-offset"] = `${style.state.focusOffset}px`;
+    if (resolveSettings(style, "focusRing").place.value === "inside") { v["--ds-focus-offset"] = `${-style.state.focusWidth}px`; v["--ds-focus-inside"] = 1; }
     v["--ds-icon-stroke"] = style.icon.strokeWidth;
     // Settings that name a token step. Word settings become data-set-* attributes instead; typography uses `text` in look().
     for (const { id } of catalog.components) for (const [key, { value, spec }] of Object.entries(resolveSettings(style, id))) {
@@ -205,17 +230,20 @@
       else if (key === "track" && TRACKS[value]) v[`--ds-${id}-track`] = `var(--ds-track-${value})`;
     }
     for (const id of Object.keys(style.between ?? {})) Object.assign(v, betweenVars(style, id, style.between[id]));
+    for (const [id, moves] of Object.entries(style.moves ?? {})) for (const [move, how] of Object.entries(moves)) v[`--ds-move-${id}-${move}`] = moveCSS(how);
     return v;
   }
 
   /* ---------- Fills ---------- */
   const STATUS = ["success", "warning", "danger", "info"];
+  /** README, "A tint of the tone". contrast.mjs has the same number. */
+  const TINT = 0.12;
   /** The colour role of the fills that become a wash on glass, and that glass can be made of. */
-  const GROUNDS = { bg: "bg", subtle: "bgSubtle", surface: "surface", raised: "surfaceRaised", sunken: "surfaceSunken" };
+  const GROUNDS = { bg: "bg", subtle: "bgSubtle", surface: "surface", quiet: "surfaceQuiet", raised: "surfaceRaised", floating: "surfaceFloating", sunken: "surfaceSunken" };
   /** The components that other components or words of any role stand on. Their fill is opaque, however deep they stand. A part that is a ground says so in look(). */
   const GROUND_COMPONENTS = new Set(["surface", "card", "selectableCard", "statTile", "accordion", "inlineNotice", "banner", "snackbar", "codeSnippet", "miniPlayer", "toolbar", "floatingDock", "tabBar"]);
   /** README, "Words that mean the same everywhere". Returns { bg, fg, line, stroke, underline } as CSS values and a stroke step. */
-  function resolveFill(style, fill, tone = "neutral", stroke = "none") {
+  function resolveFill(style, fill, tone = "neutral", stroke = "none", tinted) {
     const none = "transparent", on = (t) => color("on" + t[0].toUpperCase() + t.slice(1));
     // `accent` is a fill colour; accentText is the one that stays readable on a background.
     // Words in the danger tone have a red of their own; its line is painted.
@@ -227,6 +255,10 @@
       case "tonal":
         if (tone === "accent") return box(color("accentSoft"), color("onAccentSoft"));
         return STATUS.includes(tone) ? box(color(tone + "Soft"), own) : box(color("surfaceSunken"), color("text"));
+      case "tint":
+        if (tone === "neutral") return box(color("surfaceRaised"), color("text"));
+        return box(`color-mix(in srgb, ${color(tone)} ${+((style.tint?.[tinted]?.[tone] ?? TINT) * 100).toFixed(2)}%, transparent)`, tone === "accent" ? color("onAccentSoft") : own);
+      case "wash": return { ...box(`color-mix(in srgb, ${color("text")} ${+((style.between?.button?.wash ?? 0.08) * 100).toFixed(2)}%, transparent)`, color("text")), stroke: "none" };
       case "neutral": return box(color("surfaceSunken"), own ?? color("text"));
       case "soft": return box(color("accentSoft"), color("onAccentSoft"));
       case "muted": return box(color("borderStrong"), color("text"));
@@ -235,6 +267,8 @@
       case "bg": return box(color("bg"), color("text"));
       case "subtle": return box(color("bgSubtle"), color("text"));
       case "surface": return box(color("surface"), color("text"));
+      case "quiet": return box(color("surfaceQuiet"), color("text"));
+      case "floating": return box(color("surfaceFloating"), color("text"));
       case "raised": return box(color("surfaceRaised"), color("text"));
       case "sunken": return box(color("surfaceSunken"), color("text"));
       case "inverse": return box(color("surfaceInverse"), color("textInverse"));
@@ -250,6 +284,8 @@
   function createContext({ style: styleId, theme: themeId, mode = "light", overrides = {}, inside = false, worn } = {}) {
     const base = styles.find((s) => s.id === styleId) ?? styles.find((s) => s.id === manifest.default) ?? styles[0];
     const style = { ...base, components: { ...base.components, ...Object.fromEntries(Object.entries(overrides).map(([id, values]) => [id, { ...base.components[id], ...values }])) } };
+    // A step that is asked for here takes the place of a size between two.
+    if (base.between) style.between = Object.fromEntries(Object.entries(base.between).map(([id, sizes]) => [id, Object.fromEntries(Object.entries(sizes).filter(([key]) => !(key in (overrides[id] ?? {}))))]));
     const theme = style.themes.find((t) => t.id === themeId) ?? style.themes[0];
     const colors = theme[mode], cache = new Map(), same = { style: style.id, theme: theme.id, mode, overrides, inside, worn };
     const resolved = (id) => resolveSettings(style, id, worn?.id === id ? worn.name : undefined);
@@ -264,6 +300,8 @@
 
     /** What a component is asked to be made of. A value whose `needs` are not met counts as the default. */
     const materialOf = (id, key = "material") => { const { value, spec } = resolved(id)[key] ?? {}; return spec && (works(spec, settings(id)) ? value : spec.default); };
+    /** The corners of a component for look(): its step, or the variable of a size between two. README, "Sizes between two steps". */
+    const corner = (id) => ((worn?.id === id ? style.between?.[id]?.[worn.name]?.radius : undefined) === undefined && style.between?.[id]?.radius === undefined ? settings(id).radius : `var(--ds-${id}-radius)`);
     /** Whether that is drawn as glass, here and now. `fits: false` is for a placement that is always solid. */
     const refusesGlass = (id) => Boolean(refused[style.id]?.[theme.id]?.[mode]?.[id]?.includes("web"));
     const glass = (id, { key, fits = true } = {}) => drawsGlass({ material: materialOf(id, key), fits, inside, refused: refusesGlass(id), less: Boolean(lessGlass?.matches), able: canBlur() });
@@ -271,10 +309,10 @@
     const on = (glass) => (glass ? createContext({ ...same, inside: true }) : ctx);
 
     /** class, data and style attributes for one element. All values are catalogue words, never CSS. */
-    function look({ class: name = "", fill, tone, stroke = "none", radius = "none", elevation = "none", text, press = false, glass = false, ground = false, line, vars: own } = {}) {
+    function look({ class: name = "", fill, tone, stroke = "none", radius = "none", elevation = "none", text, press = false, glass = false, ground = false, line, tinted, vars: own } = {}) {
       const classes = [name], vars = { ...own }, data = {};
       if (fill) {
-        const f = resolveFill(style, fill, tone, stroke), role = GROUNDS[fill] ?? (fill === "tonal" && (tone ?? "neutral") === "neutral" ? "surfaceSunken" : undefined);
+        const f = resolveFill(style, fill, tone, stroke, tinted), role = GROUNDS[fill] ?? ((tone ?? "neutral") === "neutral" ? { tonal: "surfaceSunken", tint: "surfaceRaised" }[fill] : undefined);
         if (line) f.line = color(line);
         if (ground && role) f.bg = `var(--ds-ground-${role})`;
         classes.push("ds-box");
@@ -285,7 +323,7 @@
         if (glass) { classes.push("ds-glass"); vars["--ds-box-glass"] = `var(--ds-glass-${GROUNDS[fill]})`; }
         Object.assign(vars, {
           "--ds-box-bg": f.bg, "--ds-box-fg": f.fg, "--ds-box-line": f.line, "--ds-box-stroke": `var(--ds-stroke-${f.stroke})`,
-          "--ds-box-radius": `var(--ds-radius-${radius})`, "--ds-box-shadow": `var(--ds-elevation-${elevation})`,
+          "--ds-box-radius": radius.startsWith("var(") ? radius : `var(--ds-radius-${radius})`, "--ds-box-shadow": `var(--ds-elevation-${elevation})`,
           "--ds-box-x": `var(--ds-elevation-${elevation}-x)`, "--ds-box-y": `var(--ds-elevation-${elevation}-y)`,
         });
       }
@@ -293,6 +331,9 @@
       if (text) data["data-ds-text"] = text;
       return [`class="${classes.filter(Boolean).join(" ")}"`, ...Object.entries(data).map(([k, v]) => `${k}="${v}"`), Object.keys(vars).length ? `style="${css(vars)}"` : ""].filter(Boolean).join(" ");
     }
+
+    /** The sizes between two steps that the look worn gives `id`, for an element beside the component's own. attrs() has them already. */
+    const sizes = (id) => (worn?.id === id ? betweenVars(style, id, style.between?.[id]?.[worn.name]) : {});
 
     /** look() for a component's outer element, plus its id, variants, state and word settings as data attributes. */
     function attrs(id, props, options = {}) {
@@ -309,10 +350,10 @@
         else if (spec.type === "material") data[`data-set-${kebab(key)}`] = materialOf(id, key); // Says what is asked for. Whether it is drawn is on the surface itself, as ds-glass.
       }
       if (props.state === "disabled") data["aria-disabled"] = "true";
-      return `${look({ ground: GROUND_COMPONENTS.has(id), ...options, vars, class: `ds-${id} ${options.class ?? ""}`.trim() })} ${Object.entries(data).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}`;
+      return `${look({ ground: GROUND_COMPONENTS.has(id), tinted: id, ...options, vars, class: `ds-${id} ${options.class ?? ""}`.trim() })} ${Object.entries(data).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}`;
     }
 
-    const EVERY_GROUND = ["bg", "bgSubtle", "bgDeep", "surface", "surfaceRaised", "surfaceSunken"];
+    const EVERY_GROUND = ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken"];
     /**
      * The attribute that turns `primary` as ink into accentText where it cannot be read at `least`: README, "Contrast". `fills` are the colour roles it
      * stands on, every ground unless given, laid over `bg`, with `neutral` also a neutral fill on each. Nothing when a setting asks for another colour.
@@ -320,8 +361,12 @@
     const primaryInk = (asked, least, fills = EVERY_GROUND, { neutral = false, name = "ink" } = {}) => {
       if (asked !== "primary") return "";
       const grounds = fills.map((role) => over(colors[role], colors.bg)), all = neutral ? [...grounds, ...grounds.map((ground) => over(colors.surfaceSunken, ground))] : grounds;
-      return all.every((ground) => window.DSLibrary.contrast(over(colors.primary, ground), ground) >= least) ? "" : ` data-primary-${name}="accent"`;
+      return reads("primary", least, all) ? "" : ` data-primary-${name}="accent"`;
     };
+    /** Whether the colour `role` reaches `least` on every one of `grounds`, which are opaque. */
+    const reads = (role, least, grounds) => grounds.every((ground) => window.DSLibrary.contrast(over(colors[role], ground), ground) >= least);
+    /** The colour `role` at `share`, and the track a part may have under it, over each ground a control stands on. A sunken surface is none of them. */
+    const raisedOn = (role, share, track) => ["bg", "bgSubtle", "bgDeep", "surface", "surfaceRaised"].map((name) => over(colors[name], colors.bg)).map((ground) => (track ? over(colors[track], ground) : ground)).map((ground) => window.DSLibrary.mix(colors[role], ground, share));
 
     /** A bare glyph in the current text colour. `size` is mini, small, medium or large. `fill: "solid"` fills a glyph that can be solid, and `"onGlass"` one that is so only where glass takes the ink from a selected item. */
     function icon(id, size = "medium", fill = "outline") {
@@ -377,7 +422,7 @@
     const plain = () => (worn ? (bare ??= createContext({ ...same, worn: undefined })) : ctx);
 
     let vars;
-    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, look, attrs, icon, draw, render, tinted, dot, stack, scope, withSettings, inMode, primaryInk };
+    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, corner, look, attrs, sizes, icon, draw, render, tinted, dot, stack, scope, withSettings, inMode, primaryInk, reads, raisedOn };
     return ctx;
   }
 
@@ -404,6 +449,8 @@
     fadeOut,
     /** How much larger than usual text is drawn in `el`. */
     textScale: (el) => (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16) * (parseFloat(getComputedStyle(el).getPropertyValue("--ds-text-scale")) || 1),
+    /** README, "Text size": what `--ds-text-scale` has to be on a host for `textSize: given(scale)`, whatever text size the person has set. */
+    givenTextScale: (scale) => { if (!(scale > 0)) throw new Error(`A text scale is a number above 0, not ${scale}`); return scale / (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16); },
     CUT_UP_TO: 1.3, // Above this text size the words of a Media Tile and a List Item are shown in full.
     catalog, icons, manifest, styles, components, screens, renderers,
     define, defineGlyph, defineRenderer, defineScreen, createContext, looksOf, commonLooks, resolveSettings, settingRows, tokenValue, accepts, INKS, onGlass, drawsGlass, lessGlass, resolveFill, rendererKey, solidPath, esc, SCALES, sampleDocument, withSample,

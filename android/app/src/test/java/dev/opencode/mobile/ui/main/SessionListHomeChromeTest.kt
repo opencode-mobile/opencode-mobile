@@ -1,6 +1,5 @@
 package dev.opencode.mobile.ui.main
 
-import dev.opencode.mobile.domain.home.HomeProjectPickerState
 import dev.opencode.mobile.domain.home.HomeScope
 import dev.opencode.mobile.domain.home.HomeWorktree
 import dev.opencode.mobile.domain.session.NewSessionDraftStart
@@ -15,7 +14,6 @@ import dev.opencode.mobile.ui.components.SessionListStatus
 import dev.opencode.mobile.ui.components.reorderedProjectPickerProjectIds
 import dev.opencode.mobile.ui.text.EnglishStrings
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -284,91 +282,52 @@ class SessionListHomeChromeTest {
     }
 
     @Test
-    fun pickerRows_collapsedByDefaultWithAPillOnTheMultiWorktreeProject() {
-        val rows = SessionListHomeChrome.pickerRows(listOf(worktreed, playground), state = HomeProjectPickerState(), text = EnglishStrings)
+    fun pickerRows_markTheSelectedScopeOnly() {
+        assertEquals(listOf("all", "proj", "/play"), pickerRows("proj").map { it.key })
+        assertEquals(listOf("proj"), selectedKeys(pickerRows("proj")))
+        assertEquals(listOf("all"), selectedKeys(pickerRows(SessionListFilterTab.ALL_ID)))
+        assertTrue(pickerRows("proj").none { it is SessionListProjectPickerRow.Scope && it.worktreeFilter != null })
+    }
+
+    @Test
+    fun pickerRows_aWorktreeFilterMarksItsProjectAndNamesTheWorktree() {
+        val scopeId = HomeScope.worktreeId("proj", "/repo-723")
+        val rows = pickerRows(scopeId)
 
         assertEquals(listOf("all", "proj", "/play"), rows.map { it.key })
-        val project = rows[1] as SessionListProjectPickerRow.Scope
-        assertTrue(project.showsWorktreesPill)
-        assertEquals(2, project.worktreeCount)
-        assertFalse(project.expanded)
-        assertFalse((rows[2] as SessionListProjectPickerRow.Scope).showsWorktreesPill)
+        assertEquals(listOf("proj"), selectedKeys(rows))
+        val worktree = SessionListHomeChrome.worktreeTabs(worktreed, text = EnglishStrings).single { it.id == scopeId }
+        assertEquals(worktree.dockSubtitle, (rows[1] as SessionListProjectPickerRow.Scope).worktreeFilter)
+        assertEquals(null, (rows[2] as SessionListProjectPickerRow.Scope).worktreeFilter)
     }
 
     @Test
-    fun pickerRows_expandedProjectListsItsWorktreesUnderIt() {
-        val rows =
-            SessionListHomeChrome.pickerRows(
-                listOf(worktreed, playground),
-                state = HomeProjectPickerState().toggleExpanded("proj"),
-                text = EnglishStrings,
-            )
-
-        assertEquals(
-            listOf("all", "proj", HomeScope.worktreeId("proj", "/repo"), HomeScope.worktreeId("proj", "/repo-723"), "/play"),
-            rows.map { it.key },
-        )
-        assertTrue((rows[1] as SessionListProjectPickerRow.Scope).expanded)
-        assertTrue(rows[2] is SessionListProjectPickerRow.Worktree)
-    }
-
-    @Test
-    fun pickerRows_manyWorktreesShowFiveThenShowAllThenShowFewer() {
-        val many = manyWorktrees(count = 7)
-        val collapsed =
-            SessionListHomeChrome.pickerRows(
-                listOf(many, playground),
-                HomeProjectPickerState().toggleExpanded("big"),
-                text = EnglishStrings,
-            )
-        assertEquals(5, collapsed.count { it is SessionListProjectPickerRow.Worktree })
-        assertEquals(
-            "Show all 7",
-            (collapsed.single { it is SessionListProjectPickerRow.ShowAll } as SessionListProjectPickerRow.ShowAll).title,
-        )
-
-        val all =
-            SessionListHomeChrome.pickerRows(
-                listOf(many, playground),
-                HomeProjectPickerState().toggleExpanded("big").toggleShowAll("big"),
-                text = EnglishStrings,
-            )
-        assertEquals(7, all.count { it is SessionListProjectPickerRow.Worktree })
-        assertEquals("Show fewer", (all.single { it is SessionListProjectPickerRow.ShowAll } as SessionListProjectPickerRow.ShowAll).title)
-        // The Show all row sits right after the last worktree, before the next project.
-        assertEquals("/play", all.last().key)
-    }
-
-    @Test
-    fun pickerRows_editingCollapsesAddsTheNoteAndKeepsDisabledPills() {
-        val state = HomeProjectPickerState().toggleExpanded("proj").setEditing(true)
-        val rows = SessionListHomeChrome.pickerRows(listOf(worktreed, playground), state, text = EnglishStrings)
+    fun pickerRows_editingAddsTheNoteAndMarksNothing() {
+        val rows = pickerRows(HomeScope.worktreeId("proj", "/repo-723"), isEditing = true)
 
         assertEquals(listOf("note", "all", "proj", "/play"), rows.map { it.key })
         assertEquals(
             "Tap a project to change its icon. Drag to reorder. Worktrees stay with their project.",
             (rows[0] as SessionListProjectPickerRow.Note).text,
         )
-        val project = rows[2] as SessionListProjectPickerRow.Scope
-        assertTrue(project.showsWorktreesPill)
-        assertFalse(project.expanded)
+        assertEquals(emptyList<String>(), selectedKeys(rows))
+        assertEquals(null, (rows[2] as SessionListProjectPickerRow.Scope).worktreeFilter)
         // Reorder output names projects only.
         assertEquals(listOf("/play", "proj"), reorderedProjectPickerProjectIds(rows, from = 3, to = 2))
     }
 
-    @Test
-    fun pickerRows_worktreesOffListsProjectsOnly() {
-        val rows =
-            SessionListHomeChrome.pickerRows(
-                listOf(worktreed, playground),
-                HomeProjectPickerState().toggleExpanded("proj"),
-                worktreesEnabled = false,
-                text = EnglishStrings,
-            )
+    private fun pickerRows(
+        selectedFilterId: String,
+        isEditing: Boolean = false,
+    ) = SessionListHomeChrome.pickerRows(
+        projects = listOf(worktreed, playground),
+        selectedFilterId = selectedFilterId,
+        isEditing = isEditing,
+        text = EnglishStrings,
+    )
 
-        assertEquals(listOf("all", "proj", "/play"), rows.map { it.key })
-        assertFalse((rows[1] as SessionListProjectPickerRow.Scope).showsWorktreesPill)
-    }
+    private fun selectedKeys(rows: List<SessionListProjectPickerRow>) =
+        rows.filter { it is SessionListProjectPickerRow.Scope && it.selected }.map { it.key }
 
     @Test
     fun dockSwipe_walksAllAndProjectsAndAWorktreeSitsInsideItsProject() {
@@ -392,47 +351,19 @@ class SessionListHomeChromeTest {
     }
 
     @Test
-    fun shownBranchDirectories_coverTheExpandedProjectsListedWorktreesAndTheSelectedScope() {
-        val big = manyWorktrees(8)
-        val projects = listOf(worktreed, big)
-        val collapsed = HomeProjectPickerState()
-        val expanded = collapsed.toggleExpanded("big")
+    fun shownBranchDirectories_coverTheSelectedWorktreeScopeOnly() {
         val selected = HomeScope.worktreeId("proj", "/repo-723")
 
         fun shown(
-            state: HomeProjectPickerState,
-            pickerShown: Boolean,
-            selectedFilterId: String = "proj",
+            selectedFilterId: String,
             worktreesEnabled: Boolean = true,
-        ) = SessionListHomeChrome.shownBranchDirectories(projects, state, pickerShown, selectedFilterId, worktreesEnabled)
+        ) = SessionListHomeChrome.shownBranchDirectories(listOf(worktreed, playground), selectedFilterId, worktreesEnabled)
 
-        // Closed picker, project scope: nothing beyond the main checkouts Home always asks for.
-        assertEquals(emptyList<String>(), shown(expanded, pickerShown = false))
-        // The dock pill shows the selected worktree's branch.
-        assertEquals(listOf("/repo-723"), shown(collapsed, pickerShown = false, selectedFilterId = selected))
-        // An expanded project lists its first five; Show all lists the rest.
-        assertEquals(listOf("/big", "/big-1", "/big-2", "/big-3", "/big-4"), shown(expanded, pickerShown = true))
-        assertEquals(8, shown(expanded.toggleShowAll("big"), pickerShown = true).size)
-        // Editing collapses every project; worktrees off shows no branch at all.
-        assertEquals(emptyList<String>(), shown(expanded.setEditing(true), pickerShown = true))
-        assertEquals(emptyList<String>(), shown(expanded, pickerShown = true, selectedFilterId = selected, worktreesEnabled = false))
+        // A project scope asks for nothing beyond the main checkouts Home always asks for.
+        assertEquals(emptyList<String>(), shown("proj"))
+        assertEquals(listOf("/repo-723"), shown(selected))
+        assertEquals(emptyList<String>(), shown(selected, worktreesEnabled = false))
     }
-
-    private fun manyWorktrees(count: Int) =
-        SessionListHomeChrome.Project(
-            worktree = "/big",
-            title = "big",
-            hasSessions = false,
-            id = "big",
-            worktrees =
-                (0 until count).map { index ->
-                    val directory = if (index == 0) "/big" else "/big-$index"
-                    SessionListHomeChrome.Worktree(
-                        HomeWorktree(directory, branch = "b$index", isMain = index == 0),
-                        scopeId = HomeScope.worktreeId("big", directory),
-                    )
-                },
-        )
 
     private fun draft(
         key: String,

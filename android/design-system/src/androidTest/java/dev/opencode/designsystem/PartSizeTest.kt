@@ -19,8 +19,11 @@ import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
+import dev.opencode.designsystem.components.actions.DSSplitButton
+import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
 import dev.opencode.designsystem.components.data.DSCharts
 import dev.opencode.designsystem.components.data.DSChartsKind
+import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
@@ -36,6 +39,9 @@ class PartSizeTest {
 
     private val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
 
+    /** The library's own ring, whose turn is as long as the style says. The platform's has a cycle of its own. */
+    private val ringed = style.withSettings(mapOf("spinner" to mapOf("kind" to "ring")))
+
     private fun height(tag: String) = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot().height
 
     @Test
@@ -50,6 +56,25 @@ class PartSizeTest {
         }
         assertEquals(120f, height("bar").value, 1f)
         assertTrue("${height("proportion")}", height("proportion") < 60.dp)
+    }
+
+    /** The strength of the wash is a size of Button alone, and asking another component for it is an error in a debug build. */
+    @Test
+    fun aQuietSplitButtonIsDrawnWithTheWashOfButton() {
+        rule.setContent {
+            DSTheme(style) {
+                DSSplitButton(
+                    label = "Send",
+                    onClick = {},
+                    menuLabel = "More",
+                    onMenuClick = {},
+                    modifier = Modifier.testTag("split"),
+                    emphasis = DSSplitButtonEmphasis.secondary,
+                    look = DSButtonLook.own("quiet"),
+                )
+            }
+        }
+        assertTrue(height("split") > 0.dp)
     }
 
     @Test
@@ -70,7 +95,7 @@ class PartSizeTest {
     /** The widest that the spinner of a [button] without a fill gets, over a whole turn. */
     private fun spinnerWidth(button: @Composable (Modifier) -> Unit): Float {
         rule.mainClock.autoAdvance = false
-        rule.setContent { DSTheme(style) { button(Modifier.testTag("button")) } }
+        rule.setContent { DSTheme(ringed) { button(Modifier.testTag("button")) } }
         val widest =
             (0 until 12).maxOf {
                 rule.mainClock.advanceTimeBy(80)

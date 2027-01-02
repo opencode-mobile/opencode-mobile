@@ -1,6 +1,5 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,28 +11,35 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.opencode.mobile.theme.OpenCodeMediumShape
+import dev.opencode.designsystem.components.data.DSCard
+import dev.opencode.designsystem.components.data.DSMeter
+import dev.opencode.designsystem.components.data.DSMeterLayout
+import dev.opencode.designsystem.components.data.DSMeterTone
+import dev.opencode.designsystem.components.data.DSStatTile
+import dev.opencode.designsystem.spec.DSCardLook
+import dev.opencode.mobile.theme.OpenCodeRaisedSurface
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.layout.endTextAlign
 import dev.opencode.mobile.ui.components.layout.startTextAlign
@@ -69,23 +75,22 @@ private fun OpenCodeChartLegendSwatch.color(): Color =
         OpenCodeChartLegendSwatch.Unobserved -> openCodeColor("border-weaker-base")
     }
 
-/** The card surface shared by charts and stat tiles. */
+private val ChartLook = DSCardLook.own("opencode.chart")
+
+/** The card surface shared by charts and lists of facts, as wide as its place. The Design System library draws it. */
 @Composable
 internal fun OpenCodeChartSurface(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = OpenCodeMediumShape,
-        color = openCodeColor("surface-base"),
-        border = BorderStroke(1.dp, openCodeColor("border-weak-base")),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            content = content,
-        )
+    val textColor = openCodeColor("text-strong")
+    // A screen reader goes through one card before the next.
+    OpenCodeRaisedSurface {
+        DSCard(modifier = modifier.semantics { isTraversalGroup = true }, look = ChartLook) {
+            CompositionLocalProvider(LocalContentColor provides textColor) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+            }
+        }
     }
 }
 
@@ -196,41 +201,23 @@ fun OpenCodeChartCard(
     }
 }
 
-/** One headline number on the chart card surface. */
+/** One headline number on a surface like the chart card's, as wide as its place. The Design System library draws it. */
 @Composable
 fun OpenCodeStatTile(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
     detail: String? = null,
-) {
-    OpenCodeChartSurface(modifier = modifier.semantics(mergeDescendants = true) {}) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = openCodeColor("text-weak"),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge,
-                color = openCodeColor("text-strong"),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!detail.isNullOrEmpty()) {
-                Text(
-                    text = detail,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = openCodeColor("text-base"),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+) = OpenCodeRaisedSurface {
+    DSStatTile(
+        value = value,
+        label = label,
+        modifier = modifier.semantics { isTraversalGroup = true },
+        detail = detail,
+        labelMaxLines = 1,
+        valueMaxLines = 1,
+        detailMaxLines = 2,
+    )
 }
 
 enum class OpenCodeProportionTone {
@@ -239,7 +226,7 @@ enum class OpenCodeProportionTone {
     Info,
 }
 
-/** Label, a track filled to [fraction], and a count: one share of a whole. */
+/** Label, a track filled to [fraction], and a count: one share of a whole. The Design System library draws it. */
 @Composable
 fun OpenCodeProportionRow(
     label: String,
@@ -247,51 +234,18 @@ fun OpenCodeProportionRow(
     fraction: Double,
     modifier: Modifier = Modifier,
     tone: OpenCodeProportionTone = OpenCodeProportionTone.Warning,
-) {
-    val fill =
+) = DSMeter(
+    value = fraction.toFloat(),
+    label = label,
+    // Heard as its two texts, one after the other.
+    modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+    layout = DSMeterLayout.row,
+    tone =
         when (tone) {
-            OpenCodeProportionTone.Warning -> openCodeColor("warning")
-            OpenCodeProportionTone.Error -> openCodeColor("error")
-            OpenCodeProportionTone.Info -> openCodeColor("info")
-        }
-    val track = openCodeColor("border-weaker-base")
-    Row(
-        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = openCodeColor("text-strong"),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(0.42f),
-        )
-        Box(
-            modifier =
-                Modifier
-                    .weight(0.46f)
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(track),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth(fraction.toFloat().coerceIn(0f, 1f))
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(fill),
-            )
-        }
-        Text(
-            text = count,
-            style = MaterialTheme.typography.bodySmall,
-            color = openCodeColor("text-base"),
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            modifier = Modifier.weight(0.12f),
-        )
-    }
-}
+            OpenCodeProportionTone.Warning -> DSMeterTone.warning
+            OpenCodeProportionTone.Error -> DSMeterTone.danger
+            OpenCodeProportionTone.Info -> DSMeterTone.info
+        },
+    valueText = count,
+    describes = false,
+)

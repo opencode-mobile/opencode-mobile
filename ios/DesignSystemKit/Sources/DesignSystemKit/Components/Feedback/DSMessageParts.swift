@@ -89,12 +89,26 @@ extension DSFillStyle {
 
 extension View {
     /// Reads an urgent message out when it appears.
-    func dsAnnounces(_ message: String, when isUrgent: Bool) -> some View {
-        onAppear {
+    func dsAnnounces(_ message: String, when isUrgent: Bool) -> some View { modifier(DSAnnounces(message: message, isUrgent: isUrgent)) }
+}
+
+extension EnvironmentValues {
+    /// For tests: hears what is announced.
+    @Entry var dsAnnouncementHeard: (@MainActor (String) -> Void)?
+}
+
+private struct DSAnnounces: ViewModifier {
+    let message: String
+    let isUrgent: Bool
+    @Environment(\.dsAnnouncementHeard) private var heard
+
+    func body(content: Content) -> some View {
+        content.onAppear {
             guard isUrgent else { return }
             var text = AttributedString(message)
             text.accessibilitySpeechAnnouncementPriority = .high
             AccessibilityNotification.Announcement(text).post()
+            heard?(message)
         }
     }
 }

@@ -1,13 +1,5 @@
+import DesignSystemKit
 import SwiftUI
-
-private let menuChipMinHeight: CGFloat = 32
-private let menuChipHorizontalPadding: CGFloat = 12
-private let menuChipSpacing: CGFloat = 6
-private let menuChipIconSize: CGFloat = 14
-private let menuChipLetterSize: CGFloat = 18
-private let menuChipLetterGlyphSize: CGFloat = 10
-private let menuChipChevronSize: CGFloat = 14
-private let menuChipFont = Font.system(size: 13, weight: .semibold)
 
 /// What leads a menu chip's title.
 enum OpenCodeMenuChipLeading {
@@ -58,71 +50,39 @@ struct OpenCodeMenuChip: View {
         self.action = action
     }
 
+    @Environment(\.openCodePressedPreview) private var pressedPreview
+
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: menuChipSpacing) {
-                leadingContent
-                Text(openCode: title)
-                    .font(menuChipFont)
-                    .lineLimit(1)
-                if variant == .menu {
-                    OpenCodeIconImage(icon: .keyboardArrowDown, size: menuChipChevronSize)
-                        .accessibilityHidden(true)
-                }
-            }
-            .foregroundStyle(foreground)
-            .padding(.horizontal, menuChipHorizontalPadding)
-            .frame(minHeight: menuChipMinHeight)
-            .background(background, in: Capsule())
-            .overlay(Capsule().strokeBorder(border, lineWidth: 1))
-            .contentShape(Capsule())
-        }
-        .buttonStyle(OpenCodeSubtleControlPressStyle(shape: Capsule()))
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.5)
-        .accessibilityLabel(openCode: accessibilityLabel ?? title)
-        .accessibilityAddTraits(accessibilityTraits)
-        .openCodeKeyboardFocusable(.capsule, enabled: enabled, activate: action)
+        chip
+            .dsKeepsIconSize()
+            .openCodeLibraryFixedText()
+            .dsPreviewState(pressedPreview.matches() ? .pressed : nil)
+            .environment(\.dsFocusHook, .openCode)
+            .disabled(!enabled)
     }
 
     @ViewBuilder
-    private var leadingContent: some View {
-        switch leading {
-        case .none:
-            EmptyView()
-        case let .icon(icon):
-            OpenCodeIconImage(icon: icon, size: menuChipIconSize)
-                .accessibilityHidden(true)
-        case let .letter(glyph, accent):
-            BadgeGlyphText(glyph: glyph, tint: accent.badgeTint, letterSize: menuChipLetterGlyphSize)
-                .frame(width: menuChipLetterSize, height: menuChipLetterSize)
-                .background(accent.badgeFill, in: Circle())
-                .accessibilityHidden(true)
-        }
-    }
-
-    /// A toggle reads as an on/off button; `selected` is on. A choice reads as a button that is
-    /// selected when chosen.
-    private var accessibilityTraits: AccessibilityTraits {
-        let state: AccessibilityTraits = selected ? .isSelected : []
+    private var chip: some View {
         switch variant {
-        case .menu: return state
-        case .toggle: return state.union([.isButton, .isToggle])
-        case .choice: return state.union(.isButton)
+        case .menu, .toggle:
+            DSChips([option], layout: .wrap, look: .own("opencode.menu"), accessibilityLabel: "", selected: selected ? [true] : [], action: { _ in action() })
+        case .choice:
+            DSChips(
+                [option], selection: Binding { selected ? true : nil } set: { _ in action() }, layout: .wrap, look: .own("opencode.menu"), accessibilityLabel: ""
+            )
         }
     }
 
-    private var foreground: Color {
-        guard enabled else { return OpenCodeColors.textWeaker }
-        return selected ? OpenCodeColors.interactive : OpenCodeColors.textBase
-    }
-
-    private var background: Color {
-        selected ? OpenCodeColors.interactive.opacity(0.14) : OpenCodeColors.textStrong.opacity(0.08)
-    }
-
-    private var border: Color {
-        selected ? OpenCodeColors.interactive.opacity(0.3) : .clear
+    private var option: DSInputOption<Bool> {
+        let (icon, letter): (DSGlyph?, DSLeadingLetter?) = switch leading {
+        case .none: (nil, nil)
+        case let .icon(icon): (icon.libraryGlyph, nil)
+        case let .letter(glyph, accent): (nil, DSLeadingLetter(glyph.text, color: accent.badgeTint, ground: accent.badgeFill, isEmoji: glyph.isEmoji))
+        }
+        return DSInputOption(
+            true, label: title.resolved, icon: icon, accessibilityLabel: (accessibilityLabel ?? title).resolved, letter: letter, opensMenu: variant == .menu,
+            isSwitch: variant == .toggle
+        )
     }
 }
 

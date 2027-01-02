@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 enum OpenCodeCodeSnippetSurface {
@@ -12,61 +13,33 @@ enum OpenCodeCodeSnippetSurface {
 
 /// Monospace command or code block. Syntax colors stay in an attributed string.
 struct OpenCodeCodeSnippet: View {
-    private let text: Text
-    private let appliesForeground: Bool
+    private let runs: [DSCodeSnippet.Run]
     var surface: OpenCodeCodeSnippetSurface
 
     init(_ code: String, surface: OpenCodeCodeSnippetSurface = .raised) {
         precondition(!code.isEmpty)
-        self.text = Text(code)
-        self.appliesForeground = true
+        runs = [DSCodeSnippet.Run(code)]
         self.surface = surface
     }
 
     init(_ code: AttributedString, surface: OpenCodeCodeSnippetSurface = .base) {
         precondition(!String(code.characters).isEmpty)
-        self.text = Text(code)
-        self.appliesForeground = false
+        runs = code.runs.map { DSCodeSnippet.Run(String(code[$0.range].characters), color: $0.foregroundColor) }
         self.surface = surface
     }
 
     var body: some View {
-        text
-            .font(OpenCodeTypography.code)
-            .modifier(CodeSnippetForeground(applies: appliesForeground))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // Code reads left to right regardless of the app's layout direction, as in Code File.
-            .environment(\.layoutDirection, .leftToRight)
-            .padding(.horizontal, Self.paddingHorizontal)
-            .padding(.vertical, Self.paddingVertical)
-            .background(fill, in: RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
+        DSCodeSnippet(runs: runs, codeColors: ownGround.map { DSCodeSnippet.CodeColors(ground: $0) }, copy: .none, lines: .wrap, look: look)
+            .openCodeLibraryFixedText()
     }
 
-    private var fill: Color {
-        switch surface {
-        case .raised:
-            OpenCodeColors.surfaceRaisedBase
-        case .base:
-            OpenCodeColors.surfaceBase
-        case .syntaxPreset(let tokens):
-            OpenCodeCodeColors.backgroundHex(in: tokens).map(Color.init(hex:)) ?? OpenCodeColors.surfaceBase
-        }
+    private var look: DSCodeSnippetLook? {
+        if case .raised = surface { nil } else { .own("opencode.quiet") }
     }
 
-    private static let paddingHorizontal: CGFloat = 12
-    private static let paddingVertical: CGFloat = 10
-    private static let cornerRadius: CGFloat = 10
-}
-
-private struct CodeSnippetForeground: ViewModifier {
-    let applies: Bool
-
-    func body(content: Content) -> some View {
-        if applies {
-            content.foregroundStyle(OpenCodeColors.textStrong)
-        } else {
-            content
-        }
+    private var ownGround: Color? {
+        guard case let .syntaxPreset(tokens) = surface else { return nil }
+        return OpenCodeCodeColors.backgroundHex(in: tokens).map(Color.init(hex:))
     }
 }
 

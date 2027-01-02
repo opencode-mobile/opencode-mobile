@@ -8,7 +8,7 @@ struct DSGlyphDrawing: Sendable {
     /// What a solid icon fills besides its strokes. Nil for a glyph that only reads as an outline.
     let solidPath: Path?
     /// Points the other way in right-to-left layouts.
-    let mirrors: Bool
+    private(set) var mirrors: Bool
     /// Made of filled areas: `solidPath` is all of it, and it has no lines.
     let isShape: Bool
 
@@ -23,6 +23,12 @@ struct DSGlyphDrawing: Sendable {
         solidPath = try filled.map { places in try joined(places.filter(paths.indices.contains).map { paths[$0] }) }
         self.mirrors = mirrors
         self.isShape = isShape
+    }
+
+    func mirroring(_ mirrors: Bool) -> DSGlyphDrawing {
+        var copy = self
+        copy.mirrors = mirrors
+        return copy
     }
 
     /// The glyph with `side` as its height and lines `width` thick on its grid, in the current foreground style.
@@ -50,9 +56,12 @@ struct DSGlyphView: View {
     /// Only glyphs the spec marks as solid can be; the others stay an outline.
     var isSolid = false
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsGlyphHook) private var hook
 
     var body: some View {
-        if let drawing = theme.library.drawing(of: glyph) {
+        if !isSolid, let picture = hook?.picture(glyph, size) {
+            picture.accessibilityHidden(true)
+        } else if let drawing = theme.library.drawing(of: glyph) {
             drawing.view(side: size, line: theme.iconStrokeWidth, isSolid: isSolid)
         } else {
             Color.clear.frame(width: size, height: size).accessibilityHidden(true)

@@ -34,7 +34,7 @@ public struct DSNavigationRail<ID: Hashable, Header: View, Footer: View>: View {
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     /// The widths grow with the text, up to a point.
-    @ScaledMetric private var textScale: CGFloat = 1
+    @DSScaledMetric private var textScale: CGFloat = 1
 
     /// - Parameters:
     ///   - width: What the person chose. A window under 840 wide draws `compact` whatever this says, without a toggle.
@@ -114,7 +114,7 @@ public struct DSNavigationRail<ID: Hashable, Header: View, Footer: View>: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         // The words of a compact item share its width, so they stop growing before nothing of them is left.
-        .dynamicTypeSize(...(isCompact ? DynamicTypeSize.accessibility2 : .accessibility5))
+        .dsTextSize(atMost: isCompact ? .accessibility2 : .accessibility5)
     }
 
     private func end(isCompact: Bool, @ViewBuilder _ content: () -> some View) -> some View {

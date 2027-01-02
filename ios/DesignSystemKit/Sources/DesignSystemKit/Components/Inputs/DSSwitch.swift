@@ -21,7 +21,7 @@ public struct DSSwitch: View {
                     .dsAnimates(.standard, value: isOn)
             })
             .accessibilityRepresentation { Toggle(isOn: Binding { isOn } set: { change(to: $0) }) { Text(label) } }
-            .dsHaptic(.changed, changes)
+            .dsTicks("switch", changes)
     }
 
     private func change(to new: Bool) {
@@ -30,7 +30,7 @@ public struct DSSwitch: View {
         changes += 1
     }
 
-    private enum ThumbColor: String, CaseIterable { case content, inverse }
+    private enum ThumbColor: String, CaseIterable { case content, inverse, light }
 
     private func configuration(_ style: DSComponentStyle, _ phase: DSControlPhase) -> DSSwitchConfiguration {
         let stroke = style.stroke("stroke")
@@ -38,6 +38,7 @@ public struct DSSwitch: View {
         let thumbColor = switch style.option("thumbColor", as: ThumbColor.self) {
         case .content: isOn ? onFill.content : theme.colors.bg
         case .inverse: theme.colors.surfaceInverse
+        case .light: Color.white
         }
         return DSSwitchConfiguration(
             isOn: isOn,

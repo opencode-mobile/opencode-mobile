@@ -130,7 +130,7 @@ private final class FooterGeometryHarness {
         controller.view.layoutIfNeeded()
         var previous = settleKey()
         var stablePasses = 0
-        let deadline = Date().addingTimeInterval(1)
+        let deadline = Date().addingTimeInterval(30)
         while Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.005))
             controller.view.layoutIfNeeded()

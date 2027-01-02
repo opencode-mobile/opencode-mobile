@@ -13,6 +13,7 @@ import dev.opencode.designsystem.spec.DSColors
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSSolidBorder
 import dev.opencode.designsystem.spec.DSStrokes
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 
 /** What a filled part is about; picks the colour family a fill word uses. */
@@ -85,7 +86,7 @@ internal data class DSFill(
 }
 
 /**
- * The spec's fill words (`solid`, `tonal`, `soft`, `muted`, `link`, `outline`, `surface`, `subtle`, `bg`, `raised`, `ghost`, `underline`, `sunken`, `neutral`,
+ * The spec's fill words (`solid`, `tonal`, `soft`, `muted`, `link`, `outline`, `surface`, `quiet`, `subtle`, `bg`, `raised`, `ghost`, `underline`, `sunken`, `neutral`,
  * `inverse`) for [tone].
  * [stroke] is the component's `stroke` setting. On glass the surface colours are a wash.
  */
@@ -100,6 +101,25 @@ internal fun dsFill(
     return if (LocalDSGlassPlace.current == DSGlassPlace.onGlass && isSurface(word, tone)) fill.wash(colors, washHere()) else fill
 }
 
+/** The fill [word] of a component that takes `tint`: the tone's own colour, see-through, or a raised ground in the neutral tone. */
+@Composable
+internal fun DSComponentStyle.toneFill(
+    word: String,
+    tone: DSTone,
+    stroke: Dp,
+): DSFill =
+    when {
+        word != "tint" -> dsFill(word, tone, stroke)
+        tone == DSTone.neutral -> dsFill("raised", tone, stroke)
+        else -> DSTheme.colors.tint(tone, tint(tone.name), stroke)
+    }
+
+internal fun DSColors.tint(
+    tone: DSTone,
+    strength: Float,
+    stroke: Dp,
+): DSFill = tone(tone).let { DSFill(it.solid.copy(alpha = strength), it.onSoft, border, stroke) }
+
 /** This fill for a danger glyph that stands alone. It is not [DSFill.destructive]: no word beside it says the same, so on glass it is `text`. */
 @Composable
 internal fun DSFill.forDanger(): DSFill = copy(content = DSTheme.colors.dangerText)
@@ -110,7 +130,7 @@ private fun isSurface(
     tone: DSTone,
 ): Boolean =
     when (word) {
-        "surface", "raised", "sunken", "neutral", "subtle", "bg" -> true
+        "surface", "quiet", "raised", "sunken", "neutral", "subtle", "bg" -> true
         "tonal" -> tone == DSTone.neutral || tone == DSTone.primary
         else -> false
     }
@@ -141,6 +161,7 @@ internal fun DSColors.fill(
                 borderWidth = max(stroke, strokes.thin),
             )
         "surface" -> DSFill(surface, text, border, stroke)
+        "quiet" -> DSFill(surfaceQuiet, text, border, stroke)
         "subtle" -> DSFill(bgSubtle, text, border, stroke)
         "raised" -> DSFill(surfaceRaised, text, border, stroke)
         "ghost" -> DSFill(Color.Transparent, colors.ink)

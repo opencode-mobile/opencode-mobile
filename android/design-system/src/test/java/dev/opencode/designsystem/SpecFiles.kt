@@ -23,9 +23,9 @@ internal fun libraryWith(
             "catalog.json" ->
                 catalog.replaceFirst(
                     "{",
-                    """{ "colorFallback": { "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text",
-                       "textStrong": "text", "textFaint": "textMuted", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
-                       "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall" },""",
+                    """{ "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text",
+                       "textStrong": "text", "textFaint": "textMuted", "glyphMuted": "textMuted", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
+                       "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall", "supporting": "caption" },""",
                 )
             "styles/manifest.json" -> """{ "default": "opencode", "styles": ["opencode"], "unknown": 1 }"""
             "styles/opencode.json" ->
@@ -34,6 +34,26 @@ internal fun libraryWith(
             else -> text
         }
     }
+
+/** OpenCode as it is shipped, with each first text of [changes] in its file replaced by the second: for an option that no shipped style sets. */
+internal fun openCodeWith(vararg changes: Pair<String, String>): DSStyle =
+    DSLibrary
+        .parse { path ->
+            val text = File("src/main/assets/design-system/$path").readText()
+            if (path != "styles/opencode.json") return@parse text
+            changes.fold(text) { file, (old, new) ->
+                check(file.split(old).size == 2) { old }
+                file.replace(old, new)
+            }
+        }.style("opencode")
+
+/** OpenCode with [changes], a piece of a style file, laid over it: for what no shipped style says. */
+internal fun openCodeOver(changes: String): DSStyle =
+    DSLibrary
+        .parse { path ->
+            val text = File("src/main/assets/design-system/$path").readText()
+            if (path == "styles/opencode.json") Json.parseToJsonElement(text).with(changes).toString() else text
+        }.style("opencode")
 
 /** A style for tests of the token values, so they do not depend on a shipped style's look. It has two themes. */
 internal fun sampleStyle(): DSStyle =
@@ -51,7 +71,10 @@ private fun sampleStyleFile(): String {
     val base = Json.parseToJsonElement(File("src/main/assets/design-system/styles/opencode.json").readText()).jsonObject
     val theme = base.getValue("themes").jsonArray.first()
     val first = theme.with("""{ "id": "first", "name": "First" }""")
-    val second = theme.with("""{ "id": "second", "name": "Second", "light": { "accent": "#FFE600" } }""")
+    val second =
+        theme.with(
+            """{ "id": "second", "name": "Second", "light": { "accent": "#FFE600" }, "dark": { "dangerText": "#FF9A8A" } }""",
+        )
     return base
         .with(
             """

@@ -109,6 +109,20 @@ enum OpenCodeColors {
         )
     }
 
+    /// Labels and buttons around code: on a preset's own background its text color, softened, as
+    /// the theme's gray may not read there; else the theme's weak text.
+    static var codeChrome: Color {
+        Color(
+            UIColor { traits in
+                let tokens = tokens(for: traits)
+                guard OpenCodeCodeColors.backgroundHex(in: tokens) != nil, let text = OpenCodeCodeColors.textHex(in: tokens) else {
+                    return UIColor(textWeak).resolvedColor(with: traits)
+                }
+                return UIColor(hex: text).withAlphaComponent(0.7)
+            }
+        )
+    }
+
     // MARK: - Markdown
 
     static var markdownH1: Color { resolve("markdown-h1") }
@@ -118,6 +132,7 @@ enum OpenCodeColors {
     static var markdownLinkUnderline: Color { resolve("markdown-link-underline") }
     static var markdownCodeText: Color { resolve("markdown-code-text") }
     static var markdownCodeBackground: Color { resolve("markdown-code-bg") }
+    static var markdownCodeBorder: Color { resolve("markdown-code-border") }
     static var markdownQuoteText: Color { resolve("markdown-quote-text") }
     static var markdownQuoteBar: Color { resolve("markdown-quote-bar") }
     static var markdownListMarker: Color { resolve("markdown-list-marker") }
@@ -194,6 +209,7 @@ struct OpenCodeThemeModifier: ViewModifier {
             .tint(OpenCodeColors.textInteractiveBase)
             .foregroundStyle(OpenCodeColors.textStrong)
             .background(OpenCodeColors.backgroundBase)
+            .openCodeLibraryTheme()
     }
 }
 

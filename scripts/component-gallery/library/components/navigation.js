@@ -9,9 +9,9 @@
 
   /** An action with a look that the style has is drawn as that look and its own emphasis say, and not as the bar's actions are. */
   const ownLook = (ctx, a) => !!a.look && ctx.hasLook("iconButton", a.look);
-  const iconButton = (ctx, a, emphasis = "tertiary", more = {}) => ctx.render("iconButton", { ...more, emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, look: a.look, badge: a.badge === true ? { kind: "dot" } : a.badge, badgePlace: a.badgePlace ?? "top", state: a.state ?? (a.disabled ? "disabled" : "enabled") });
+  const iconButton = (ctx, a, emphasis = "tertiary", more = {}) => ctx.render("iconButton", { ...more, emphasis: a.emphasis ?? emphasis, size: ctx.settings("topBar").actionFill === "own" && more.bar ? "regular" : "compact", glyph: a.glyph, accessibilityLabel: a.label, look: a.look, badge: a.badge === true ? { kind: "dot" } : a.badge, badgePlace: a.badgePlace ?? "top", state: a.state ?? (a.disabled ? "disabled" : "enabled") });
   /** A bar action: a button, with `badge` as Badge props or `true` for a dot, or ready HTML. */
-  const barAction = (ctx, a) => (typeof a === "string" ? a : iconButton(ctx, a));
+  const barAction = (ctx, a) => (typeof a === "string" ? a : iconButton(ctx, a, ctx.settings("topBar").actionFill === "own" ? "secondary" : "tertiary", { bar: true }));
   /** The actions of a bar. Joined, every icon button that is not `primary` shares one capsule, where the first of them stood; a single one stays a circle. */
   const barActions = (ctx, actions, joined) => {
     const shares = (a) => (typeof a === "string" ? a.includes("ds-iconButton") && !a.includes('data-emphasis="primary"') && !a.includes(" data-look=") : a.emphasis !== "primary" && !ownLook(ctx, a));
@@ -59,7 +59,7 @@
   const fitButtons = (bar) => {
     const row = bar.querySelector(".ds-topBar-row"), sides = [...row.querySelectorAll(":scope > .ds-topBar-side")], buttons = [...row.querySelectorAll(".ds-button")];
     const width = (side) => { const { marginInlineStart, marginInlineEnd } = getComputedStyle(side); return side.childElementCount ? side.offsetWidth + (Math.max(0, parseFloat(marginInlineStart) || 0) + Math.max(0, parseFloat(marginInlineEnd) || 0)) : 0; };
-    const step = parseFloat(getComputedStyle(bar).getPropertyValue("--ds-space-sm")), box = row.querySelector(".ds-topBar-title"), title = bar.dataset.size === "regular" && box.querySelector("[role=heading]"), search = box.matches(".ds-topBar-search");
+    const step = parseFloat(getComputedStyle(bar).getPropertyValue("--ds-space-sm")), box = row.querySelector(".ds-topBar-title"), title = bar.dataset.size === "regular" && box.querySelector(":scope > [role=heading]"), search = box.matches(".ds-topBar-search");
     const dot = title && title.querySelector(".ds-topBar-status > i") ? step * 2 : 0, { paddingInlineStart, paddingInlineEnd } = getComputedStyle(box);
     const room = title || search ? Math.ceil((search ? SEARCHABLE : readableWidth(title) + dot) + parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd)) : 0;
     const fits = () => { const [a, b] = sides.map(width); return a + (room || (a && b ? step : 0)) + b <= row.clientWidth; };
@@ -82,6 +82,17 @@
         { label: "large", make: (ctx) => ({ size: "large", below: ctx.render("text", { role: "caption", tone: "muted", text: "Saved on this phone" }) }) },
       ] },
       { title: "subtitle", items: [{ label: "with a back button", props: { subtitle: "Three stops", leading: "back" } }, { label: "a long title", props: { title: "A very long title that cannot fit on one line of a phone", leading: "close" } }] },
+      { title: "titleAction, and slots in the subtitle's line", items: [
+        { label: "titleAction", props: { leading: "back", titleAction: true, subtitle: "Three stops" } },
+        ...["shown", "hidden"].map((divider) => ({ label: `divider: ${divider}`, props: { leading: "back", state: "scrolled", divider } })),
+        ...[["both slots", "Three stops"], ["a long subtitle", "Three stops along the northern coast and one more on the way home"], ["no subtitle", ""]].map(([label, subtitle]) => ({ label, make: (ctx) => ({ leading: "back", subtitle, accessibilityLabel: "Weekend trip, Three stops, Ready", subtitleLeading: ctx.icon("pin", "small"), subtitleTrailing: ctx.render("statusLabel", { tone: "success", label: "Ready" }) }) })),
+        { label: "no button before the title", props: { titleAction: true } },
+        ...[false, true].map((titleOpen) => ({ label: `titleOpen: ${titleOpen}`, props: { titleAction: true, titleOpen } })),
+      ] },
+      { title: "titleContent", items: [
+        { label: "a picture beside a name", make: (ctx) => ({ leading: "back", titleContent: ctx.stack([ctx.render("avatar", { initials: "WT", size: "small" }), ctx.render("text", { role: "label", text: "Weekend trip" })], { axis: "row", gap: "sm" }) }) },
+        { label: "no button before it", make: (ctx) => ({ titleContent: ctx.render("text", { role: "label", text: "Weekend trip" }) }) },
+      ] },
       { title: "the subtitle above, small and centred", items: [{ label: "", props: { title: "Rainy Kitchen", subtitle: "Side two", leading: "back" }, settings: { subtitlePlace: "above", titleAlign: "center", titleText: "label", subtitleText: "labelSmall" } }] },
       { title: "one action with a look", items: [{ label: "onPicture, where the style has it", props: { leading: "back", actions: [{ glyph: "search", label: "Search" }, { glyph: "share", label: "Share" }, { glyph: "more", label: "More", emphasis: "secondary", look: "onPicture" }] }, settings: { actionFill: "tonal" } }] },
       { title: "status", items: ["neutral", "success", "warning", "danger", "working"].map((status) => ({ label: status, props: { status, title: { neutral: "Paused", success: "Ready", warning: "Needs input", danger: "Failed", working: "Working" }[status] } })) },
@@ -99,7 +110,7 @@
       { title: "scroll it", items: [{ label: "regular", props: { live: true, leading: "back" } }, { label: "large", props: { live: true, size: "large", subtitle: "Three stops" } }] },
     ],
     compare: [{ leading: "back", state: "scrolled" }, { size: "large", leading: "menu", subtitle: "Three stops" }],
-    settings: [
+    settings: [{ key: "ruleReach", alike: "iOS only" }, { key: "windowControls", alike: "iPadOS only" }, { key: "ruleColor", props: { state: "scrolled" }, with: { rule: "hairline" } }, 
       { key: "actionFill", props: { leading: "back", actions: [{ glyph: "bell", label: "Alerts", badge: true }, { glyph: "plus", label: "Add", emphasis: "primary" }] } },
       ...["separate", "joined"].map((actionGroup) => ({ key: "actionStroke", note: actionGroup === "joined" ? "joined" : "", values: ["none", "hairline", "thick"], props: { leading: "back" }, with: { actionFill: "tonal", actionGroup } })),
       { key: "actionSize", values: ["controlSm", "controlMd", "touch"], props: { leading: "back" }, with: { actionFill: "tonal", actionGroup: "separate" } },
@@ -122,11 +133,20 @@
       { key: "leadingGap", props: { leading: "back" } },
       { key: "topGap", values: ["none", "sm", "lg"], props: { leading: "back" } },
       { key: "belowFoot", values: ["none", "sm", "lg"], make: (ctx) => ({ leading: "back", below: ctx.render("tabs", { items: [{ label: "Today" }, { label: "Later" }] }) }) },
+      { key: "actionPress", props: { leading: "back" }, with: { actionFill: "own", actionMaterial: "glass" } },
+      { key: "titleTarget", props: { leading: "back", titleAction: true } },
+      { key: "titlePress", props: { leading: "back", titleAction: true } },
+      { key: "subtitleKeeps", make: (ctx) => ({ leading: "back", subtitle: "Three stops along the northern coast", subtitleTrailing: ctx.render("statusLabel", { tone: "warning", label: "Waiting for a reply" }) }) },
+      { key: "rowHeight", props: { leading: "back", subtitle: "Three stops" } },
+      { key: "overflow", make: (ctx) => ({ title: "Walks along the northern coast", leading: "back", actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "New walk" }), ctx.render("button", { size: "compact", emphasis: "secondary", label: "Share" })] }) },
       { key: "ruleAbove", props: { leading: "back" }, with: { rule: "hairline", ruleAlways: "true" } },
     ],
     // actions: [{ glyph, label, badge, emphasis, look, state }] or HTML. `leadingAction` changes the button of the `leading` variant, with the same fields.
     // `leadingContent` is an HTML slot that replaces the button of the `leading` variant.
     // `search` is the props of a Search Field that stands in the title's place. `below` is HTML of one part under the row, such as Chips.
+    // `titleAction` makes the title a button with a mark after it. `subtitleLeading` and `subtitleTrailing` are HTML slots in the subtitle's line. `divider` is `style`, `shown` or `hidden`.
+    // `titleOpen` says that what `titleAction` opens is open: the mark turns. `titleContent` is an HTML slot in the place of the title and all that goes with it, at the regular size.
+    // `accessibilityLabel` is what is heard in place of the title and its line.
     // `status` is a tone of Status Label, shown as its dot before the title and in the title's colour.
     render(p, ctx) {
       const s = ctx.settings("topBar"), large = p.size === "large", lead = LEADING[p.leading];
@@ -134,17 +154,21 @@
       // Without a title the bar holds only its buttons; the page has a heading of its own.
       const dot = p.status && ctx.settings("statusLabel").marker !== "none" ? "<i></i>" : "";
       const words = p.status ? `<span class="ds-topBar-status" data-tone="${esc(p.status)}">${dot}<span>${esc(p.title)}</span></span>` : esc(p.title);
-      const title = (role, name) => (!p.title ? `<div class="ds-topBar-title ${name}"></div>` : `<div class="ds-topBar-title ${name}"><span ${ctx.look({ text: role })} role="heading" aria-level="1">${words}</span>${p.subtitle ? `<span ${ctx.look({ class: "ds-topBar-subtitle", text: s.subtitleText })}>${esc(p.subtitle)}</span>` : ""}</div>`);
-      const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${p.search ? `<div class="ds-topBar-title ds-topBar-search">${ctx.render("searchField", p.search)}</div>` : title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${barActions(ctx, p.actions ?? [], s.actionFill === "tonal" && s.actionGroup === "joined")}</div></div>`;
+      const said = p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : "", quiet = said ? ' aria-hidden="true"' : "";
+      const pressed = p.titleAction ? `<button type="button" ${ctx.look({ class: "ds-topBar-titleAction", press: true })}${said}${p.titleOpen === undefined ? "" : ` aria-expanded="${Boolean(p.titleOpen)}"`}><span>${words}</span>${ctx.icon("chevronDown", "small")}</button>` : words;
+      const slots = p.subtitleLeading || p.subtitleTrailing, sub = p.subtitle ? `<span ${ctx.look({ class: "ds-topBar-subtitle", text: s.subtitleText })}${quiet}>${esc(p.subtitle)}</span>` : "";
+      const line = slots ? `<div class="ds-topBar-line"${quiet}>${p.subtitle && p.subtitleLeading ? `<span class="ds-topBar-slot">${p.subtitleLeading}</span>` : ""}${sub}${p.subtitleTrailing ? `<span class="ds-topBar-slot" data-end>${p.subtitleTrailing}</span>` : ""}</div>` : sub;
+      const title = (role, name) => (!p.title ? `<div class="ds-topBar-title ${name}"></div>` : `<div class="ds-topBar-title ${name}"><span ${ctx.look({ text: role })} role="heading" aria-level="1"${p.titleAction ? "" : said}>${pressed}</span>${line}</div>`);
+      const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${p.search ? `<div class="ds-topBar-title ds-topBar-search">${ctx.render("searchField", p.search)}</div>` : p.titleContent && !large ? `<div class="ds-topBar-title ds-topBar-small ds-topBar-content">${p.titleContent}</div>` : title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${barActions(ctx, p.actions ?? [], s.actionFill === "tonal" && s.actionGroup === "joined")}</div></div>`;
       const below = p.below ? `<div class="ds-topBar-below">${p.below}</div>` : "";
-      const bar = `<header ${ctx.attrs("topBar", p, { class: ctx.glass("topBar", { key: "actionMaterial" }) ? "ds-topBar-glass" : "" })}${p.search ? " data-search" : ""}>${row}${large && !p.search ? title(s.largeTitleText, "ds-topBar-large") : ""}${below}</header>`;
+      const bar = `<header ${ctx.attrs("topBar", p, { class: ctx.glass("topBar", { key: "actionMaterial" }) ? "ds-topBar-glass" : "" })}${p.search ? " data-search" : ""}${p.divider && p.divider !== "style" ? ` data-divider="${esc(p.divider)}"` : ""}>${row}${large && !p.search ? title(s.largeTitleText, "ds-topBar-large") : ""}${below}</header>`;
       if (!p.live) return bar;
       const lines = ["Pack the small tent.", "Buy two train tickets.", "Ask about the ferry.", "Charge the lamp.", "Print the map.", "Find the good flask.", "Water the plants.", "Leave a spare key.", "Check the tide times.", "Book a table for four."];
       return `<div class="ds-frame" data-crop="top"><div class="ds-frame-screen ds-topBar-live">${bar}<div class="ds-topBar-scroller" tabindex="0" role="region" aria-label="Scrolling content"><div class="ds-frame-rows">${[...lines, ...lines].map((text) => ctx.render("text", { role: "body", text })).join("")}</div></div></div></div>`;
     },
     attach(el) {
       const labels = el.querySelectorAll(".ds-topBar-side > .ds-button > .ds-button-content > span");
-      if (labels.length) {
+      if (labels.length && el.dataset.setOverflow !== "cut") {
         fitButtons(el);
         const watch = new ResizeObserver(() => fitButtons(el));
         for (const x of [el, ...labels]) watch.observe(x);
@@ -343,11 +367,15 @@
   define({
     id: "splitPane",
     wide: true,
-    settings: [{ key: "handle" }, { key: "activeColor", props: { state: "dragging" } }],
-    // `primary` and `secondary` are HTML. `label` names the divider and `showing` is the pane a narrow window shows.
+    extra: [{ title: "a divider in a fold", items: [{ label: "dividerRoom, locked", props: { dividerRoom: 32, locked: true } }] }],
+    settings: [{ key: "handle" }, { key: "handlePress", alike: "shows only while a finger rests on the handle" }, { key: "activeColor", props: { state: "dragging" } }, { key: "activeOn", props: { state: "dragging" } }, { key: "handleColor" }, { key: "closedHandle", props: { state: "collapsed" } }],
+    // `primary` and `secondary` are HTML. `label` names the divider, `hint` says more, and `showing` is the pane a narrow window shows.
+    // `width` and `collapsed` are how it starts; `ds-pane` says both when the person changes them. `stacked` true or false is the caller's own word on whether both fit.
     render(p, ctx) {
       const own = p.primary !== undefined, { primary, secondary } = own ? p : paneSample(ctx, p.state), id = uid();
-      const html = `<div ${ctx.attrs("splitPane", p)} data-showing="${p.showing ?? "primary"}" style="--at:${PANE.start}px"><div class="ds-splitPane-primary" id="${id}">${primary}</div><div class="ds-splitPane-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="${esc(p.label ?? "Width of the list")}" aria-controls="${id}"><i></i></div><div class="ds-splitPane-secondary">${secondary}</div></div>`;
+      const s = ctx.settings("splitPane");
+      const heard = s.heardAs === "button" ? 'role="button"' : 'role="separator"';
+      const html = `<div ${ctx.attrs("splitPane", p)}${p.overflow === "shown" ? " data-spills" : ""} data-showing="${p.showing ?? "primary"}"${p.collapsed ? " data-shut" : ""}${p.stacked === undefined ? "" : ` data-stack="${p.stacked ? "on" : "off"}"`}${s.tap === "toggles" ? " data-toggles" : ""}${p.locked ? " data-locked" : ""}${p.dividerRoom ? " data-room" : ""} style="--at:${p.width ?? PANE.start}px${p.dividerRoom ? `;--room:${p.dividerRoom}px` : ""}"><div class="ds-splitPane-primary" id="${id}">${primary}</div><div class="ds-splitPane-divider" ${heard} tabindex="${s.handleKeys === "off" || p.locked ? -1 : 0}" ${s.heardAs === "button" ? "" : 'aria-orientation="vertical" '}aria-label="${esc(p.label ?? "Width of the list")}"${p.hint ? ` aria-description="${esc(p.hint)}"` : ""} aria-controls="${id}"><i></i></div><div class="ds-splitPane-secondary">${secondary}</div></div>`;
       return own ? html : `<div class="ds-splitPane-sample" data-of="${p.state}"><div inert>${html}</div></div>`;
     },
     attach(el) {
@@ -358,26 +386,32 @@
         shrink();
       }
       const [primary, divider, secondary] = el.children, rtl = () => (getComputedStyle(el).direction === "rtl" ? -1 : 1);
-      const pane = { width: PANE.start, closed: el.dataset.state === "collapsed", opener: undefined };
-      const most = () => el.clientWidth - PANE.secondary, held = () => Math.max(PANE.primary, Math.min(pane.width, most()));
+      const pane = { width: parseFloat(el.style.getPropertyValue("--at")), closed: el.dataset.state === "collapsed" || el.hasAttribute("data-shut"), opener: undefined };
+      const size = (key, usual) => { const v = parseFloat(getComputedStyle(el).getPropertyValue(`--ds-splitPane-${key}`)); return Number.isNaN(v) ? usual : v; };
+      const LEAST = size("least", PANE.primary), MOST = size("most", Infinity), SECOND = size("leastSecond", PANE.secondary), CLOSE = size("closeAt", LEAST / 2);
+      const set = (key) => el.getAttribute(`data-set-${key}`), late = set("closes") === "release", gone = set("closed-handle") === "none";
+      const most = () => Math.min(MOST, el.clientWidth - SECOND), held = () => Math.max(LEAST, Math.min(pane.width, most()));
+      const tell = () => el.dispatchEvent(new CustomEvent("ds-pane", { bubbles: true, detail: { width: pane.width, collapsed: pane.closed } }));
       /** Focus for when its pane or the divider went: the chosen row, or the first control of the pane that shows. */
       const goOn = () => { const shown = primary.checkVisibility() && !primary.inert ? primary : secondary; (shown.querySelector("[data-chosen]") ?? shown.querySelector("[aria-current], [aria-selected=true]") ?? controls(shown).find((x) => !x.matches('[role="region"]')) ?? controls(shown)[0])?.focus({ preventScroll: true }); };
       el.addEventListener("ds-gone", (e) => { if (e.target.closest(".ds-splitPane") !== el) return; e.preventDefault(); goOn(); });
       const draw = () => {
         if (!el.clientWidth) return;
-        const stacked = most() < PANE.primary, was = el.hasAttribute("data-stacked"), at = held(), had = el.contains(document.activeElement) && document.activeElement;
+        const stacked = el.dataset.stack ? el.dataset.stack === "on" : el.clientWidth - Math.max(SECOND, PANE.secondary) < LEAST, // `leastSecond` under 320 is for the drag alone.
+           was = el.hasAttribute("data-stacked"), at = held(), had = el.contains(document.activeElement) && document.activeElement;
         el.toggleAttribute("data-stacked", stacked);
         el.toggleAttribute("data-closed", pane.closed && !stacked);
         el.style.setProperty("--at", `${at}px`);
-        if (pane.closed && !stacked && had && primary.contains(had)) divider.focus(); // Its handle is what brings the pane back.
+        if (pane.closed && !stacked && had && primary.contains(had) && !gone) divider.focus(); // Its handle is what brings the pane back.
         primary.inert = pane.closed && !stacked;
+        if (pane.closed && !stacked && gone && had && (primary.contains(had) || had === divider)) goOn();
         if (had && stacked !== was && !had.checkVisibility()) goOn();
         const share = (x) => Math.round((x / el.clientWidth) * 100);
-        for (const [key, value] of Object.entries({ valuemin: 0, valuemax: share(most()), valuenow: pane.closed ? 0 : share(at), valuetext: pane.closed ? "Closed" : `${share(at)} percent` })) divider.setAttribute(`aria-${key}`, value);
+        if (divider.getAttribute("role") === "separator") for (const [key, value] of Object.entries({ valuemin: 0, valuemax: share(most()), valuenow: pane.closed ? 0 : share(at), valuetext: pane.closed ? "Closed" : `${share(at)} percent` })) divider.setAttribute(`aria-${key}`, value);
         if (stacked !== was) el.dispatchEvent(new CustomEvent("ds-stacked", { bubbles: true }));
       };
-      const move = (width) => { pane.closed = false; pane.width = Math.max(PANE.primary, Math.min(width, most())); draw(); };
-      const toggle = () => { pane.closed = !pane.closed; draw(); };
+      const move = (width) => { pane.closed = false; pane.width = Math.max(LEAST, Math.min(width, most())); draw(); };
+      const toggle = () => { el.setAttribute("data-moving", ""); pane.closed = !pane.closed; draw(); tell(); };
       el.pane = {
         pane, draw,
         /** Which pane a narrow window shows. Focus goes to the way back, and later returns to what opened it. */
@@ -391,7 +425,7 @@
           (which === "secondary" ? shown.querySelector(".ds-topBar button") : pane.opener?.isConnected && pane.opener)?.focus?.({ preventScroll: true });
         },
       };
-      new ResizeObserver(draw).observe(el);
+      new ResizeObserver(() => { el.removeAttribute("data-moving"); draw(); }).observe(el);
       draw();
       el.addEventListener("click", (e) => {
         const back = e.target.closest('.ds-splitPane-secondary .ds-topBar[data-leading="back"] .ds-topBar-side:not([data-end]) button');
@@ -401,15 +435,17 @@
       });
       divider.addEventListener("keydown", (e) => {
         const on = rtl(), step = { ArrowRight: PANE.step * on, ArrowLeft: -PANE.step * on, PageUp: PANE.page, PageDown: -PANE.page }[e.key];
-        if (step) move(pane.closed ? PANE.primary : held() + step);
-        else if (e.key === "Home") move(PANE.primary);
+        if (set("handle-keys") === "off" || el.hasAttribute("data-locked")) return;
+        if (step) move(pane.closed ? LEAST : held() + step);
+        else if (e.key === "Home") move(LEAST);
         else if (e.key === "End") move(most());
-        else if (e.key === "Enter" || e.key === " ") toggle();
+        else if (e.key === "Enter" || e.key === " ") { toggle(); e.preventDefault(); return; }
         else return;
+        tell();
         e.preventDefault();
       });
       let from;
-      divider.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; from = { x: e.clientX, width: pane.closed ? 0 : held(), moved: false }; divider.setPointerCapture(e.pointerId); });
+      divider.addEventListener("pointerdown", (e) => { if (e.button !== 0 || el.hasAttribute("data-locked")) return; el.removeAttribute("data-moving"); from = { x: e.clientX, width: pane.closed ? 0 : held(), moved: false }; divider.setPointerCapture(e.pointerId); });
       divider.addEventListener("pointermove", (e) => {
         if (!from) return;
         const by = ((e.clientX - from.x) * rtl()) / (el.getBoundingClientRect().width / el.offsetWidth || 1);
@@ -417,9 +453,20 @@
         from.moved = true;
         el.dataset.state = "dragging";
         const to = from.width + by;
-        if (to < PANE.primary / 2) { pane.closed = true; draw(); } else move(to);
+        if (late) { // The pane follows the finger past its least width, where its content is cut and not squeezed.
+          from.to = Math.max(0, Math.min(to, most()));
+          el.style.setProperty("--at", `${Math.max(LEAST, from.to)}px`);
+          el.style.setProperty("--cut", `${Math.max(0, LEAST - from.to)}px`);
+        } else if (to < CLOSE) { pane.closed = true; draw(); } else move(to);
       });
-      const end = (tap) => { if (!from) return; const { moved } = from; from = undefined; el.dataset.state = "resting"; if (tap && !moved && pane.closed) toggle(); };
+      const end = (tap) => { if (!from) return; const { moved, to } = from; from = undefined; el.dataset.state = "resting";
+        if (moved && late) { // A drag that was taken away changes nothing.
+          el.setAttribute("data-moving", "");
+          el.style.removeProperty("--cut");
+          if (tap && to < CLOSE) pane.closed = true; else if (tap) pane.width = Math.max(LEAST, to);
+          draw();
+        }
+        if (moved) tell(); else if (tap && (pane.closed || el.hasAttribute("data-toggles"))) toggle(); };
       divider.addEventListener("pointerup", () => end(true));
       divider.addEventListener("pointercancel", () => end(false));
     },
@@ -575,7 +622,7 @@
     settings: [{ key: "material", with: { fill: "surface" } }, { key: "labels" }, { key: "width" }],
     render(p, ctx) {
       const s = ctx.settings("floatingDock"), glass = ctx.glass("floatingDock"), on = ctx.on(glass), below = s.labels === "below", own = below ? on.withSettings("iconButton", { labelText: "labelSmall" }) : on, fill = s.fill === "primary" ? { fill: "solid", tone: "primary" } : { fill: s.fill };
-      const dock = `<div ${ctx.attrs("floatingDock", p, { ...fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass })} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.actions.map((a) => (below ? iconButton(own, { ...a, emphasis: "tertiary" }, undefined, { label: "below" }) : iconButton(own, a))).join("")}</div>`;
+      const dock = `<div ${ctx.attrs("floatingDock", p, { ...fill, stroke: s.stroke, radius: ctx.corner("floatingDock"), elevation: s.elevation, glass })} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.actions.map((a) => (below ? iconButton(own, { ...a, emphasis: "tertiary" }, undefined, { label: "below" }) : iconButton(own, a))).join("")}</div>`;
       return p.framed ? frame(ctx, `<div class="ds-floatingDock-place">${dock}</div>`, { crop: "bottom" }) : dock;
     },
     attach(el) {

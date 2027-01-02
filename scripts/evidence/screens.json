@@ -18,6 +18,16 @@
     ],
     "ready": "Session todos"
   },
+  "chat-snackbar": {
+    "about": "Snackbar over the pills above the composer in Session Chat",
+    "steps": [
+      { "tap": "Code samples request" },
+      { "wait": "Session todos" },
+      { "tap": "Branch " },
+      { "tap": "Copy branch name" }
+    ],
+    "ready": "Branch name copied"
+  },
   "models": {
     "about": "Manage models, from the model picker in Session Chat",
     "steps": [
@@ -27,10 +37,74 @@
     ],
     "ready": "Hidden models leave the picker"
   },
+  "servers-sheet": {
+    "about": "Servers sheet from the Home title",
+    "steps": [{ "wait": "Git status check" }, { "tap": "Studio Mac" }],
+    "ready": "Manage in Settings"
+  },
+  "home-offline": {
+    "about": "Home after switching to a server that cannot be reached",
+    "steps": [
+      { "wait": "Git status check" },
+      { "tap": "Studio Mac" },
+      { "tap": "Home server" }
+    ],
+    "ready": { "ios": "Home server, Live updates offline", "android": "Live updates offline" }
+  },
+  "project-filter": {
+    "about": "Filter by project from the Home dock",
+    "steps": [
+      { "wait": "Git status check" },
+      { "tap": "All projects" }
+    ],
+    "ready": "Filter by project"
+  },
+  "project-filter-worktree": {
+    "about": "Filter by project while Home shows one worktree",
+    "steps": [
+      { "wait": "Git status check" },
+      { "tap": "More options" },
+      { "tap": "Worktrees" },
+      { "tap": "More actions for web-app-fix-login" },
+      { "tap": "Show sessions on Home" },
+      { "tap": "web-app, fix-login" }
+    ],
+    "ready": "Filter by project"
+  },
+  "all-sessions": {
+    "about": "All sessions, opened from Search sessions",
+    "steps": [
+      { "wait": "Git status check" },
+      { "tap": "More options" },
+      { "tap": "Search sessions" }
+    ],
+    "ready": "Back"
+  },
+  "all-sessions-scrolled": {
+    "about": "All sessions with rows scrolled under the project chips",
+    "steps": [
+      { "wait": "Git status check" },
+      { "tap": "More options" },
+      { "tap": "Search sessions" },
+      { "scroll": "Check open PRs" }
+    ],
+    "ready": "Check open PRs"
+  },
   "settings": {
     "about": "Settings",
     "steps": [{ "tap": "More options" }, { "tap": "Settings" }],
     "ready": "Appearance"
+  },
+  "servers": {
+    "about": "Servers in Settings, with the active server's health",
+    "steps": [
+      { "wait": "Code samples request" },
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "tap": "Servers" },
+      { "wait": "Edit Studio Mac" }
+    ],
+    "ready": "Add server"
   },
   "edit-server": {
     "about": "Edit server for the connected server",
@@ -55,5 +129,338 @@
       { "tap": "Button" }
     ],
     "ready": "High contrast"
+  },
+  "dictation": {
+    "about": "A long dictation being recorded, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Tree Row" },
+      { "scroll": "Message List" },
+      { "scroll": "Dictation Card" },
+      { "tap": "Dictation Card" },
+      { "tap": "Recording, long" },
+      { "scroll": "Send" }
+    ],
+    "ready": "Start with the failing checkout test"
+  },
+  "dictation-pending": {
+    "about": "Waiting for final transcription after Send, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Tree Row" },
+      { "scroll": "Message List" },
+      { "scroll": "Dictation Card" },
+      { "tap": "Dictation Card" },
+      { "tap": "Transcribing" },
+      { "scroll": "Review instead" }
+    ],
+    "ready": "Will send when ready"
+  },
+  "dictation-review": {
+    "about": "Reviewing several recordings before sending, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Tree Row" },
+      { "scroll": "Message List" },
+      { "scroll": "Dictation Card" },
+      { "tap": "Dictation Card" },
+      { "tap": "Review, 4" },
+      { "scroll": "Send all" }
+    ],
+    "ready": "Insert"
+  },
+  "failure-repeats": {
+    "about": "A usage limit that ended five runs, in the Session Chat Playground",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Scenarios" },
+      { "tap": "M3 Failure repeats" }
+    ],
+    "ready": "Usage limit reached"
+  },
+  "failure-repeats-detail": {
+    "about": "The repeated failure's sheet, in the Session Chat Playground",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Scenarios" },
+      { "tap": "M3 Failure repeats" },
+      { "wait": "Usage limit reached" },
+      { "tap": "Usage limit reached for Acme Coder 1" }
+    ],
+    "ready": "Pick a model"
+  },
+  "choice-badge": {
+    "about": "Choice Badge in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Choice Badge" },
+      { "tap": "Choice Badge" }
+    ],
+    "ready": "Glass unavailable"
+  },
+  "composer-attachments-few": {
+    "about": "The composer with three attachments, one uploading, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Session Composer" },
+      { "tap": "Session Composer" },
+      { "tap": "Attachments" }
+    ],
+    "ready": "Remove requirements.pdf"
+  },
+  "composer-attachments": {
+    "about": "The composer with 14 attachments, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Session Composer" },
+      { "tap": "Session Composer" },
+      { "tap": "Many files" }
+    ],
+    "ready": "Show all, 14 attachments"
+  },
+  "composer-attachments-all": {
+    "about": "The sheet with all 14 attachments, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Session Composer" },
+      { "tap": "Session Composer" },
+      { "tap": "Many files" },
+      { "tap": "Show all, 14 attachments" }
+    ],
+    "ready": "Remove all"
+  },
+  "search-input": {
+    "about": "Text Input as a search field with text, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Icon Editor" },
+      { "scroll": "Server Address Input" },
+      { "scroll": "Text Input" },
+      { "tap": "Text Input" },
+      { "tap": "Search" },
+      { "tap": "Empty" }
+    ],
+    "ready": "Clear search"
+  },
+  "new-session-project": {
+    "about": "The Project sheet of a New session draft",
+    "steps": [{ "tap": "New session" }, { "tap": "Project" }],
+    "ready": "Choose project"
+  },
+  "markdown": {
+    "about": "A reply with a heading, a list and code, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Status Stack" },
+      { "scroll": "List Group" },
+      { "scroll": "Section Header" },
+      { "scroll": "Tree Row" },
+      { "scroll": "Message List" },
+      { "scroll": "Rendered Markdown" },
+      { "tap": "Rendered Markdown" }
+    ],
+    "ready": "Release checklist"
+  },
+  "markdown-lists": {
+    "about": "Nested lists, tasks, quotes and a table in a reply, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Status Stack" },
+      { "scroll": "List Group" },
+      { "scroll": "Section Header" },
+      { "scroll": "Tree Row" },
+      { "scroll": "Message List" },
+      { "scroll": "Rendered Markdown" },
+      { "tap": "Rendered Markdown" },
+      { "tap": "Lists" }
+    ],
+    "ready": "Parser tests"
+  },
+  "link-cards": {
+    "about": "Link Cards in messages, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Status Stack" },
+      { "scroll": "List Group" },
+      { "scroll": "Section Header" },
+      { "scroll": "Tree Row" },
+      { "scroll": "Message List" },
+      { "scroll": "Link Cards" },
+      { "tap": "Link Cards" }
+    ],
+    "ready": "In an outgoing message"
+  },
+  "timeline-style": {
+    "about": "The Timeline Style sheet, in the Session Chat Playground",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Timeline Style" }
+    ],
+    "ready": "Step Rail"
+  },
+  "timeline-minimal": {
+    "about": "The Minimal timeline with a step running, in the Session Chat Playground",
+    "steps": [
+      { "wait": "Code samples request" },
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Timeline Style" },
+      { "tap": "Minimal" },
+      { "tap": "More options" },
+      { "tap": "Scenarios" },
+      { "scroll": "P3 Running + queued" },
+      { "tap": "P3 Running + queued" }
+    ],
+    "ready": "Running npm run test -- coupon"
+  },
+  "timeline-minimal-agents": {
+    "about": "The Minimal timeline with subagents running, in the Session Chat Playground",
+    "steps": [
+      { "wait": "Code samples request" },
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Timeline Style" },
+      { "tap": "Minimal" },
+      { "tap": "More options" },
+      { "tap": "Scenarios" },
+      { "scroll": "P4 Background work" },
+      { "tap": "P4 Background work" }
+    ],
+    "ready": "Explore: Running npm run test -- checkout"
+  },
+  "timeline-minimal-finished": {
+    "about": "Finished runs in the Minimal timeline, one with a failed step, in the Session Chat Playground",
+    "steps": [
+      { "wait": "Code samples request" },
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Timeline Style" },
+      { "tap": "Minimal" },
+      {
+        "scrollUp": {
+          "ios": "Edited 1 file · Ran 2 commands",
+          "android": "Check the totals, then plan the remaining work."
+        }
+      }
+    ],
+    "ready": "Edited 1 file · Ran 2 commands"
+  },
+  "timeline-minimal-sheet": {
+    "about": "The activity sheet a Minimal line opens, in the Session Chat Playground",
+    "steps": [
+      { "wait": "Code samples request" },
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Session Chat Playground" },
+      { "tap": "Minimise playground controls" },
+      { "tap": "More options" },
+      { "tap": "Timeline Style" },
+      { "tap": "Minimal" },
+      {
+        "scrollUp": {
+          "ios": "Edited 1 file · Ran 2 commands",
+          "android": "Check the totals, then plan the remaining work."
+        }
+      },
+      { "tap": "Edited 1 file · Ran 2 commands" }
+    ],
+    "ready": "Ran npm run lint"
   }
 }

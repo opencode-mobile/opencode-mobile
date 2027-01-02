@@ -32,6 +32,7 @@ import dev.opencode.mobile.ui.sessionchat.LatestAgentHint
 import dev.opencode.mobile.ui.sessionchat.LatestModelHint
 import dev.opencode.mobile.ui.sessionchat.OptimisticInputs
 import dev.opencode.mobile.ui.sessionchat.SessionChatActivityCard
+import dev.opencode.mobile.ui.sessionchat.SessionChatActivityCardStyle
 import dev.opencode.mobile.ui.sessionchat.SessionChatActivityFooter
 import dev.opencode.mobile.ui.sessionchat.SessionChatActivityFooterHold
 import dev.opencode.mobile.ui.sessionchat.SessionChatChildActivity
@@ -140,6 +141,10 @@ class SessionChatTimeline(
     @Volatile
     var activityCardTimeline: Boolean = false
 
+    /** How those runs are drawn: Activity Card, or Minimal's one line (#1403). */
+    @Volatile
+    var activityCardStyle: SessionChatActivityCardStyle = SessionChatActivityCardStyle.Card
+
     fun updateServerCommands(commands: List<ServerCommand>) {
         if (commands == commandCatalog.commands) return
         val wasEmpty = commandCatalog.commands.isEmpty()
@@ -230,10 +235,12 @@ class SessionChatTimeline(
     fun updateStepTimelines(
         stepRail: Boolean,
         activityCard: Boolean,
+        cardStyle: SessionChatActivityCardStyle = SessionChatActivityCardStyle.Card,
     ) {
-        if (stepRail == stepRailTimeline && activityCard == activityCardTimeline) return
+        if (stepRail == stepRailTimeline && activityCard == activityCardTimeline && cardStyle == activityCardStyle) return
         stepRailTimeline = stepRail
         activityCardTimeline = activityCard
+        activityCardStyle = cardStyle
         val sessionId = boundSessionId ?: return
         val worktree = boundWorktree ?: return
         if (lastLoadedDisplayMessages.isNotEmpty()) {
@@ -881,6 +888,7 @@ class SessionChatTimeline(
                         collapseConsecutiveToolCalls,
                         stepRailTimeline,
                         activityCardTimeline,
+                        activityCardStyle,
                     )
                 TimelineProjector.project(
                     frame =
@@ -1209,6 +1217,7 @@ class SessionChatTimeline(
                         collapseConsecutiveToolCalls = collapseConsecutiveToolCalls,
                         stepRail = stepRailTimeline,
                         activityCard = activityCardTimeline,
+                        activityCardStyle = activityCardStyle,
                     ),
             )
         if (resolvedBlocks.isEmpty() && message.failure == null) return null

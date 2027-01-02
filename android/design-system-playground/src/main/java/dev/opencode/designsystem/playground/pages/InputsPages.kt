@@ -12,6 +12,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.opencode.designsystem.components.inputs.DSCheckbox
 import dev.opencode.designsystem.components.inputs.DSChip
+import dev.opencode.designsystem.components.inputs.DSChipLetter
+import dev.opencode.designsystem.components.inputs.DSChipRole
+import dev.opencode.designsystem.components.inputs.DSChipTrailing
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSChipsLayout
 import dev.opencode.designsystem.components.inputs.DSChipsSelection
@@ -29,6 +32,7 @@ import dev.opencode.designsystem.components.inputs.DSSegmentedControlContent
 import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
 import dev.opencode.designsystem.components.inputs.DSSelect
 import dev.opencode.designsystem.components.inputs.DSSelectShape
+import dev.opencode.designsystem.components.inputs.DSSingleChip
 import dev.opencode.designsystem.components.inputs.DSSlider
 import dev.opencode.designsystem.components.inputs.DSSliderKind
 import dev.opencode.designsystem.components.inputs.DSStepper
@@ -101,11 +105,14 @@ val InputsPages: PageMap =
         "radioGroup" to
             ComponentSample { SampleRadios(if (it.state == "unselected") null else 0, it.variant("axis"), it.enabled) },
         "segmentedControl" to
-            ComponentSample({ it["width"] == "fill" }) {
+            ComponentSample({ it["width"] == "fill" }, extra = { CountedSegments() }, settings = { SegmentSettings() }) {
                 SampleSegments(if (it.state == "selected") 1 else 0, it.variant("width"), it.variant("content"), it.enabled)
             },
         "slider" to
-            ComponentSample(wide, extra = { SmallThumbs() }, settings = { SliderSettings() }) {
+            ComponentSample(wide, extra = {
+                SmallThumbs()
+                Block("stepLabels and defaultStep") { SizeSlider() }
+            }, settings = { SliderSettings() }) {
                 val slider = @Composable { SampleSlider(it.variant("kind"), it.enabled) }
                 if (it.state == "dragging") DSForcedState(DSInteractionState.pressed, slider) else slider()
             },
@@ -135,6 +142,7 @@ val InputsPages: PageMap =
                 LedChips()
                 DottedChips()
                 MiniChips()
+                MenuChips()
             }, settings = { ChipsSettings() }) {
                 val selection = it.variant<DSChipsSelection>("selection")
                 val others = if (selection == DSChipsSelection.multiple) setOf(1, 2) else setOf(1)
@@ -154,6 +162,9 @@ private fun inputValue(kind: DSTextInputKind): String =
         DSTextInputKind.secure -> "paper-lantern"
         DSTextInputKind.number -> "24"
         DSTextInputKind.email -> "hello@example.com"
+        DSTextInputKind.url -> "https://example.com/plan"
+        DSTextInputKind.username -> "opencode"
+        DSTextInputKind.filter -> "trip"
     }
 
 private const val NOTE = "Pack the small tent, two lamps and the blue rope."
@@ -289,6 +300,39 @@ private fun SmallThumbs() =
 private fun SliderSettings() {
     SettingSection("slider", "thumbSize") { SampleSlider(DSSliderKind.continuous) }
     SettingSection("slider", "trackColor") { SampleSlider(DSSliderKind.continuous) }
+    SettingSection("slider", "color", values = listOf("accent", "primary", "text")) { SampleSlider(DSSliderKind.continuous) }
+    SettingSection("slider", "trackEnds", values = listOf("edge", "thumb")) { SizeSlider() }
+    SettingSection("slider", "thumbFill", values = listOf("color", "bg", "surface")) { SizeSlider() }
+    SettingSection("slider", "tick", values = listOf("line", "dot")) { SizeSlider() }
+    SettingSection("slider", "tickPassed", values = listOf("plain", "color"), with = mapOf("tick" to "dot")) { SizeSlider() }
+    SettingSection("slider", "defaultMark", values = listOf("large", "faint"), with = mapOf("tick" to "dot")) { SizeSlider() }
+    val faint = mapOf("tick" to "dot", "defaultMark" to "faint")
+    SettingSection("slider", "defaultMarkColor", values = listOf("glyphFaint", "textFaint"), with = faint) { SizeSlider() }
+    SettingSection("slider", "thumbShadow", values = listOf("auto", "system"), with = mapOf("thumbFill" to "surface")) { SizeSlider() }
+    SettingSection("slider", "disabledLook", values = listOf("fade", "plain")) { SampleSlider(DSSliderKind.continuous, enabled = false) }
+}
+
+@Composable
+private fun CountedSegments() =
+    Block("count and unseen") {
+        SampleSegments(
+            listOf(DSSegment("All"), DSSegment("Open", count = 12), DSSegment("New", count = 3, unseen = true, unseenLabel = "unseen")),
+        )
+    }
+
+@Composable
+private fun SegmentSettings() {
+    SettingSection("segmentedControl", "overflow") {
+        SampleSegments(listOf(DSSegment("Everything"), DSSegment("Permissions"), DSSegment("Notifications"), DSSegment("Off")))
+    }
+    SettingSection("segmentedControl", "thumbMotion") { SampleSegments(listOf(DSSegment("Day"), DSSegment("Week"), DSSegment("Month"))) }
+    SettingSection("segmentedControl", "countColor") { SampleSegments(listOf(DSSegment("All", count = 12), DSSegment("Open", count = 3))) }
+}
+
+@Composable
+private fun SampleSegments(segments: List<DSSegment>) {
+    var chosen by remember { mutableIntStateOf(0) }
+    DSSegmentedControl(segments, chosen, { chosen = it }, width = DSSegmentedControlWidth.fill)
 }
 
 @Composable
@@ -298,8 +342,37 @@ private fun ChipsSettings() {
     SettingSection("chips", "selectedStroke", with = mapOf("selectedFill" to "outline")) { SampleChips() }
     SettingSection("chips", "glyphSize") { SampleChips() }
     SettingSection("chips", "glyphGap", values = listOf("xs", "sm", "md")) { SampleChips() }
+    SettingSection("chips", "padY", values = listOf("xxs", "xs", "sm")) { SampleChips() }
+    SettingSection("chips", "lineColor", with = mapOf("fill" to "surface")) { SampleChips() }
+    SettingSection("chips", "disabledLook") { DSChips(listOf(DSChip("Food"), DSChip("Trains")), enabled = false) }
+    SettingSection("chips", "overflow") {
+        DSChips(listOf(DSChip("A label that is much too long for the one line that it is given on a phone")), layout = DSChipsLayout.wrap)
+    }
     SettingSection("chips", "leadingGap", values = listOf("xs", "md", "xl")) { SampleChips(leading = { SamplePerson() }) }
 }
+
+@Composable
+private fun MenuChips() =
+    Block("trailing: menu, leadingLetter, role: switch") {
+        var open by rememberSaveable { mutableStateOf(false) }
+        var archived by rememberSaveable { mutableStateOf(true) }
+        val letter = DSChipLetter("H", fill = DSTheme.colors.accentSoft, color = DSTheme.colors.onAccentSoft)
+        val places =
+            DSChip(
+                label = "Harbour",
+                leadingLetter = letter,
+                trailing = DSChipTrailing.menu,
+                menuOpen = open,
+                accessibilityLabel = "Place, Harbour",
+            )
+        DSSingleChip(places, { open = !open }, selected = true, selection = DSChipsSelection.none)
+        DSSingleChip(
+            item = DSChip("Include the archive", leadingIcon = DSGlyph.archive, role = DSChipRole.switch),
+            onPress = { archived = !archived },
+            selected = archived,
+            selection = DSChipsSelection.multiple,
+        )
+    }
 
 @Composable
 private fun DottedChips() =
@@ -334,6 +407,9 @@ private fun SampleInput(
             DSTextInputKind.secure -> "Password"
             DSTextInputKind.number -> "Amount"
             DSTextInputKind.email -> "Email address"
+            DSTextInputKind.url -> "Address"
+            DSTextInputKind.username -> "Username"
+            DSTextInputKind.filter -> "Filter"
         }
     DSTextInput(
         value = value,
@@ -436,6 +512,23 @@ private fun SampleSlider(
 ) {
     var value by rememberSaveable { mutableFloatStateOf(if (kind == DSSliderKind.stepped) 50f else 60f) }
     DSSlider(value, { value = it }, "Volume", range = 0f..100f, kind = kind, enabled = enabled)
+}
+
+/** Its steps have names, which only a screen reader says, and the middle one is marked. */
+@Composable
+private fun SizeSlider() {
+    val sizes = listOf("Very small", "Small", "Usual", "Large", "Very large")
+    var step by rememberSaveable { mutableFloatStateOf(3f) }
+    DSSlider(
+        value = step,
+        onValueChange = { step = it },
+        accessibilityLabel = "Text size",
+        range = 0f..4f,
+        kind = DSSliderKind.stepped,
+        steps = sizes.size,
+        stepLabels = sizes,
+        defaultStep = 2,
+    )
 }
 
 @Composable

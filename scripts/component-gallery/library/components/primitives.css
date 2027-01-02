@@ -24,6 +24,16 @@
 /* Out over the text edge, so that its words stay near it. */
 .ds-surface { margin-inline: calc(var(--ds-surface-outset) * -1); }
 .ds-surface[data-empty] { padding: 0; }
+/* What a look gives the raised level: README, "Sizes between two steps". On glass the fill and the shadow are the glass's, and the line is still the look's own. */
+.ds-root .ds-surface[style*="--ds-surface-ground:"]:not(.ds-glass) { background-color: color-mix(in srgb, var(--ds-box-bg) calc(var(--ds-surface-ground) * 100%), transparent); }
+.ds-root .ds-surface[style*="--ds-surface-shadow:"][data-level="raised"]:not(.ds-glass) { box-shadow: 0 var(--ds-surface-shadowY, var(--ds-box-y)) var(--ds-surface-shadow) color-mix(in srgb, var(--ds-color-shadow) calc(var(--ds-surface-shadowStrength, 0) * 100%), transparent); }
+.ds-surface[style*="--ds-surface-edge:"] { --ds-box-line: color-mix(in srgb, var(--ds-solid-surfaceRaised), var(--ds-color-text) calc(var(--ds-surface-edge) * 100%)); --ds-glass-rim: var(--ds-box-line); }
+.ds-root .ds-surface.ds-glass[style*="--ds-surface-glassGround:"] { background-color: color-mix(in srgb, var(--ds-opaque-surfaceRaised) calc(var(--ds-surface-glassGround) * 100%), transparent); }
+/* A line over the content's edge, or on it, takes no room from the content. */
+.ds-root .ds-surface:is([data-set-stroke-place="over"], [data-set-stroke-place="edge"]) { position: relative; border-width: 0; }
+.ds-surface:is([data-set-stroke-place="over"], [data-set-stroke-place="edge"])::after { content: ""; position: absolute; inset: 0; border: var(--ds-box-stroke) solid var(--ds-box-line); border-radius: inherit; pointer-events: none; }
+.ds-surface[data-set-stroke-place="edge"]::after { inset: calc(var(--ds-box-stroke) / -2); border-radius: calc(var(--ds-box-radius) + var(--ds-box-stroke) / 2); }
+.ds-surface.ds-glass:is([data-set-stroke-place="over"], [data-set-stroke-place="edge"])::after { border-color: var(--ds-glass-rim); }
 
 /* Divider */
 .ds-divider { --line: var(--ds-divider-stroke) solid var(--ds-divider-color); }
@@ -106,3 +116,4 @@
 
 /* Focus Ring. Room for the ring, so it never touches its neighbours. */
 .ds-focusRing { display: inline-block; padding: calc(var(--ds-focus-width) + var(--ds-focus-offset)); }
+.ds-root .ds-surface[data-set-shadow-form="system"][data-level="raised"]:not(.ds-glass) { --high: calc(var(--ds-surface-shadow, var(--ds-elevation-mid-blur)) / 2); box-shadow: 0 var(--high) var(--high) var(--ds-elevation-low-color); }

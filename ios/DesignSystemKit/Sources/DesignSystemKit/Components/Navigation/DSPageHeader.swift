@@ -69,7 +69,7 @@ public struct DSPageHeader<Content: View>: View {
 
     /// It does not grow with the text.
     private func mark(_ glyph: DSGlyph, _ style: DSComponentStyle) -> some View {
-        DSIcon(glyph, size: iconSize(style), tone: glyphTone).dynamicTypeSize(.large)
+        DSIcon(glyph, size: iconSize(style), tone: glyphTone).dsUsualTextSize()
     }
 
     private func iconSize(_ style: DSComponentStyle) -> DSIcon.Size { style.option("iconSize") == "iconMd" ? .medium : .large }

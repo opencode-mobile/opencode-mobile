@@ -59,15 +59,18 @@ extension DSTextStyle {
 struct DSWords: View {
     let words: String
     let style: DSTextStyle
+    /// Nil is `words`.
+    let spoken: String?
 
-    init(_ words: String, _ style: DSTextStyle) {
+    init(_ words: String, _ style: DSTextStyle, spoken: String? = nil) {
         self.words = words
         self.style = style
+        self.spoken = spoken
     }
 
     var body: some View {
         // Read as it was written.
-        DSNumberFit([words], style) { keep in Text(verbatim: keep(words)).dsTextStyle(style).accessibilityLabel(Text(verbatim: words)) }
+        DSNumberFit([words], style) { keep in Text(verbatim: keep(words)).dsTextStyle(style).accessibilityLabel(Text(verbatim: spoken ?? words)) }
     }
 }
 
@@ -81,7 +84,7 @@ struct DSNumberFit<Content: View>: View {
     private let runs: [Run]
     private let style: DSTextStyle
     private let content: (_ keep: @escaping (String, DSTextStyle) -> String) -> Content
-    @ScaledMetric private var scaled: CGFloat
+    @DSScaledMetric private var scaled: CGFloat
     @Environment(\.dsTextFit) private var fit
     @Environment(\.dsLargestText) private var largest
     @Environment(\.lineLimit) private var lineLimit
@@ -97,7 +100,7 @@ struct DSNumberFit<Content: View>: View {
         self.runs = runs
         self.style = style
         self.content = content
-        _scaled = ScaledMetric(wrappedValue: style.size, relativeTo: style.reference)
+        _scaled = DSScaledMetric(wrappedValue: style.size, relativeTo: style.reference)
     }
 
     /// Narrower than any place for words, so nobody has to ask whether such a number fits at 100% text.

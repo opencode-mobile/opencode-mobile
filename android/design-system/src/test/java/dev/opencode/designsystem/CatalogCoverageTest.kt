@@ -1,6 +1,12 @@
 package dev.opencode.designsystem
 
+import dev.opencode.designsystem.spec.DSColors
 import dev.opencode.designsystem.spec.DSComponentSpec
+import dev.opencode.designsystem.spec.DSStyleFile
+import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -48,9 +54,57 @@ class CatalogCoverageTest {
                 component.style.keys
                     .filter { "\"$it\"" !in code }
                     .map { "${component.id}.$it" }
-                    .filter { it !in drawnBySystem }
+                    .filter { it !in drawnBySystem && it !in onlyOnIos }
             }
         assertOwed("no code reads it", missing, CatalogPending.settings)
+    }
+
+    /** Most words are read by an `else`, so the code does not show which of them are drawn. The list says it. */
+    @Test
+    fun `every word of a setting is drawn`() {
+        val words =
+            built.flatMap { component ->
+                component.style
+                    .filterKeys { "${component.id}.$it" !in CatalogPending.settings }
+                    .flatMap { (id, setting) -> setting.options.map { "${component.id}.$id: $it" } }
+            }
+        val drawn =
+            File("src/test/resources/drawn-words.txt").readLines().filterNot { it.startsWith("#") }.flatMap { line ->
+                val (setting, options) = line.split(": ")
+                options.split(" ").map { "$setting: $it" }
+            }
+        assertOwed("neither in drawn-words.txt nor in CatalogPending", words - drawn.toSet(), CatalogPending.settingValues)
+        assertNone("in drawn-words.txt and not in the catalogue", drawn - words.toSet())
+    }
+
+    @Test
+    fun `every colour role has a name`() {
+        val named = DSColors::class.java.methods.map { it.name.substringBefore('-') }
+        val roles = bundledLibrary().catalog.settingTypes.getValue("color")
+        assertOwed("no colour of DSColors", roles.filter { "get${it.capital()}" !in named }, CatalogPending.colorRoles)
+    }
+
+    /** The parser passes over what it does not know, so that a newer file still loads. This one does not. */
+    @Test
+    fun `every field of a style file is read`() {
+        val style = DSStyleFile.serializer().descriptor
+        val platform = style.getElementDescriptor(style.getElementIndex("platforms")).getElementDescriptor(1)
+        val state = style.getElementDescriptor(style.getElementIndex("state"))
+        val unread =
+            styleFiles.flatMap { file ->
+                val here = (file["platforms"] as? JsonObject)?.get("android") as? JsonObject
+                val states = file.getValue("state").jsonObject.keys - state.elementNames.toSet()
+                val platforms = here?.keys.orEmpty() - platform.elementNames.toSet()
+                (file.keys - style.elementNames.toSet()) + states.map { "state.$it" } + platforms.map { "platforms.$it" }
+            }
+        assertOwed("no code reads it", (unread - notForAndroid).distinct(), CatalogPending.styleFields)
+    }
+
+    @Test
+    fun `every component a style gives a look takes one`() {
+        val looked = styleFiles.flatMap { (it["looks"] as? JsonObject)?.keys.orEmpty() }.toSet()
+        val missing = built.filter { it.id in looked && it.looks.isEmpty() && "look" !in sources.parameters(it) }.map { it.id }
+        assertOwed("takes no look", missing, CatalogPending.looksOfAStyle)
     }
 
     @Test
@@ -61,6 +115,7 @@ class CatalogCoverageTest {
                 component.between.keys
                     .filter { "Between(\"$it\")" !in code }
                     .map { "${component.id}.$it" }
+                    .filter { it !in timedBySystem && it !in onlyOnIos }
             }
         assertOwed("no code asks for it", missing, CatalogPending.between)
     }
@@ -92,6 +147,16 @@ class CatalogCoverageTest {
     ) = assertEquals("$what:", "", names.joinToString("\n"))
 
     private companion object {
+        /** The style files as they are written. */
+        val styleFiles =
+            File("src/main/assets/design-system/styles")
+                .listFiles { file -> file.extension == "json" && file.name != "manifest.json" }
+                .orEmpty()
+                .map { Json.parseToJsonElement(it.readText()).jsonObject }
+
+        /** Compose holds a colour in the same 255 steps as the two digits, so an exact share changes nothing here. */
+        val notForAndroid = setOf("alpha")
+
         /** Variants whose enum is not named after the component and the variant. */
         val enumNames =
             mapOf(
@@ -138,11 +203,52 @@ class CatalogCoverageTest {
                 "progressBar" to listOf("DSTrack"),
                 "topBar" to listOf("BarParts"),
                 "bottomSheet" to listOf("SheetHead"),
+                "dialog" to listOf("DSOwnShadow"),
+                "snackbar" to listOf("DSOwnShadow"),
                 "charts" to listOf("DSTrack"),
+                "listGroup" to listOf("DSDivider"),
+                "buttonGroup" to listOf("ButtonPill"),
+                "picker" to listOf("DSDivider"),
             )
 
-        /** What the README of the spec says that Android's own pickers do not let a style choose. */
-        val drawnBySystem = setOf("dateTimePicker.radius", "dateTimePicker.selection", "dateTimePicker.today")
+        /** A long press takes as long as the person has set for all of Android. */
+        val timedBySystem = setOf("button.hold", "listItem.hold")
+
+        /** Settings and sizes that the README of the spec has "on iOS" alone. */
+        val onlyOnIos =
+            setOf(
+                "listItem.measures",
+                "listItem.popStrength",
+                "sectionHeader.trackingGrows",
+                "menu.noRoom",
+                "menu.trackingGrows",
+                "menu.itemInset",
+                "swipeActions.dragStart",
+                "swipeActions.dragSlope",
+                "topBar.ruleReach",
+                "topBar.windowControls",
+            )
+
+        /** What the README of the spec says that Android's own controls do not let a style choose. */
+        val drawnBySystem =
+            setOf(
+                "dateTimePicker.radius",
+                "dateTimePicker.selection",
+                "dateTimePicker.today",
+                // `auto` and `system` are the same here: "On Android the ripple is the system's already, so nothing changes."
+                "segmentedControl.press",
+                "chips.press",
+                // Android has no round face, and every corner of its is an arc of a circle.
+                "chips.letterFace",
+                "splitButton.corners",
+                "link.press",
+                "sectionHeader.actionPress",
+                "swipeActions.press",
+                "treeRow.press",
+                "selectableCard.press",
+                "topBar.actionPress",
+                "topBar.titlePress",
+            )
     }
 }
 

@@ -288,7 +288,7 @@ private struct DSMarkdownLine: View {
     let isHeading: Bool
     let imageLabel: String
     let onLink: (String) -> Void
-    @ScaledMetric private var size: CGFloat
+    @DSScaledMetric private var size: CGFloat
     @DSIconScale private var iconScale
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsCellPlace) private var cellPlace
@@ -303,7 +303,7 @@ private struct DSMarkdownLine: View {
         self.isHeading = isHeading
         self.imageLabel = imageLabel
         self.onLink = onLink
-        _size = ScaledMetric(wrappedValue: style.size, relativeTo: style.reference)
+        _size = DSScaledMetric(wrappedValue: style.size, relativeTo: style.reference)
     }
 
     var body: some View {

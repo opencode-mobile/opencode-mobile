@@ -86,9 +86,9 @@ struct OpenCodeReorderableListMathTests {
         let rows: [HomeProjectPickerRow] = [
             .note,
             .all(SessionListFilterTab(id: SessionListFilterTab.allId, title: "All")),
-            .project(SessionListFilterTab(id: "/a", title: "a"), pill: nil),
-            .project(SessionListFilterTab(id: "/b", title: "b"), pill: nil),
-            .project(SessionListFilterTab(id: "/c", title: "c"), pill: nil),
+            .project(SessionListFilterTab(id: "/a", title: "a")),
+            .project(SessionListFilterTab(id: "/b", title: "b")),
+            .project(SessionListFilterTab(id: "/c", title: "c")),
         ]
         #expect(HomeProjectPickerRow.reorderedProjectKeys(rows, from: 4, to: 2) == ["/c", "/a", "/b"])
     }

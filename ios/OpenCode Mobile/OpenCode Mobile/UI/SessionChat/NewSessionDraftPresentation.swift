@@ -11,6 +11,9 @@ nonisolated enum NewSessionDraftCopy {
         LocalizedStringResource("new_session.run_in_caption", defaultValue: "Run session in")
     }
     static var project: LocalizedStringResource { LocalizedStringResource("new_session.project", defaultValue: "Project") }
+    static var chooseProject: LocalizedStringResource {
+        LocalizedStringResource("new_session.choose_project", defaultValue: "Choose project")
+    }
     static var worktree: LocalizedStringResource { LocalizedStringResource("new_session.worktree", defaultValue: "Worktree") }
     static var startsFrom: LocalizedStringResource { LocalizedStringResource("new_session.starts_from", defaultValue: "Starts from") }
     static var local: LocalizedStringResource { LocalizedStringResource("new_session.local", defaultValue: "Local") }
@@ -36,6 +39,11 @@ nonisolated enum NewSessionDraftCopy {
         LocalizedStringResource("new_session.no_project_matches", defaultValue: "No matching projects")
     }
 
+    /// Project sheet row subtitle, in place of the path.
+    static var folderNotFound: LocalizedStringResource {
+        LocalizedStringResource("new_session.folder_not_found", defaultValue: "Folder not found")
+    }
+
     static func runIn(_ projectName: String) -> LocalizedStringResource {
         LocalizedStringResource("new_session.run_in_project", defaultValue: "Run in \(projectName)")
     }
@@ -53,6 +61,8 @@ struct NewSessionDraftContext: Equatable {
     var worktreesEnabled = true
     /// Running sessions by canonical checkout directory.
     var runningCounts: [String: Int] = [:]
+    /// Canonical directories the server reported missing.
+    var missingDirectories: Set<String> = []
 }
 
 /// The v2 branch list of the Starts from sheet.
@@ -85,6 +95,8 @@ struct NewSessionProjectOption: Equatable, Identifiable {
     /// Resolved while drawing, so a changed icon shows at once.
     let badge: BadgeSubject
     let selected: Bool
+    /// The server no longer has the project's folder. The row stays tappable: picking it asks again.
+    var isMissing = false
 
     var id: String { key }
 }
@@ -120,6 +132,9 @@ struct SessionChatDraftUiState: Equatable {
     let baseBranchRows: [WorktreeCreateBaseOption]
     let baseBranchesLoad: NewSessionBaseBranchesLoad
     let isCreating: Bool
+    /// The draft runs on (or branches from) the project's own folder, not another worktree, so
+    /// another project is the way out when that folder is missing.
+    let usesProjectFolder: Bool
 }
 
 enum NewSessionDraftPresentation {
@@ -171,7 +186,11 @@ enum NewSessionDraftPresentation {
         return SessionChatDraftUiState(
             rows: rows,
             checkoutPath: checkoutPath,
-            projectOptions: projectOptions(projects: context.projects, selectedKey: project?.key),
+            projectOptions: projectOptions(
+                projects: context.projects,
+                selectedKey: project?.key,
+                missingDirectories: context.missingDirectories
+            ),
             worktreeSheetTitle: OpenCodeText(NewSessionDraftCopy.runIn(projectName)),
             worktreeOptions: worktreeOptions(
                 draft: draft,
@@ -181,7 +200,8 @@ enum NewSessionDraftPresentation {
             ),
             baseBranchRows: baseBranchRows(draft: draft, mainBranch: mainBranch, baseBranches: baseBranches),
             baseBranchesLoad: baseBranches,
-            isCreating: isCreating
+            isCreating: isCreating,
+            usesProjectFolder: draft.directory == draft.projectDirectory
         )
     }
 
@@ -237,16 +257,34 @@ enum NewSessionDraftPresentation {
         }
     }
 
-    static func projectOptions(projects: [HomeProject], selectedKey: String?) -> [NewSessionProjectOption] {
+    static func projectOptions(
+        projects: [HomeProject],
+        selectedKey: String?,
+        missingDirectories: Set<String> = []
+    ) -> [NewSessionProjectOption] {
         projects.map { project in
             NewSessionProjectOption(
                 key: project.key,
                 name: project.displayName,
                 path: project.primaryPath,
                 badge: .project(path: project.primaryPath, name: project.displayName),
-                selected: project.key == selectedKey
+                selected: project.key == selectedKey,
+                isMissing: missingDirectories.contains(ServerPathPolicy.canonical(project.mainCheckoutDirectory))
             )
         }
+    }
+
+    /// Shorter lists show every project at once, so the Project sheet leaves search out.
+    static let projectSearchMinimum = 8
+
+    static func showsProjectSearch(projectCount: Int) -> Bool { projectCount >= projectSearchMinimum }
+
+    /// Where a project lives, for the line under its name: the parent folder when the last folder
+    /// only repeats the name, else the whole path.
+    static func projectLocation(name: String, path: String) -> String {
+        let suffix = "/" + name
+        guard path.hasSuffix(suffix), path.count > suffix.count else { return path }
+        return String(path.dropLast(suffix.count))
     }
 
     /// Project sheet search: name contains the query, ignoring case and accents.

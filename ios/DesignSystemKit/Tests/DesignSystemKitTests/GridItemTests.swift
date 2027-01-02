@@ -17,11 +17,14 @@ struct GridItemTests {
         return DSTheme(style: try testStyle(["typography": large]))
     }
 
+    /// Every component but the ones this package still owes.
+    nonisolated static let drawn = DSLibrary.shared.catalog.components.map(\.id).filter { !CatalogPending.components.contains($0) }
+
     @Test func everyComponentIsHere() {
-        #expect(Set(Self.items.keys) == Set(DSLibrary.shared.catalog.components.map(\.id)))
+        #expect(Set(Self.items.keys) == Set(Self.drawn))
     }
 
-    @Test(arguments: DSLibrary.shared.catalog.components.map(\.id)) func everyComponentCanBeAnItem(id: String) throws {
+    @Test(arguments: GridItemTests.drawn) func everyComponentCanBeAnItem(id: String) throws {
         let item = try #require(Self.items[id], "a component without an item here"), theme = try Self.theme()
         for columns in DSGridColumns.allCases {
             for width in [120, 288] as [CGFloat] {
@@ -45,7 +48,7 @@ struct GridItemTests {
     }
 
     /// A Grid has a column less where a word needs a wider one, which it only knows when the item says so.
-    @Test(arguments: DSLibrary.shared.catalog.components.map(\.id)) func noWordBreaksWhileAColumnCanGo(id: String) throws {
+    @Test(arguments: GridItemTests.drawn) func noWordBreaksWhileAColumnCanGo(id: String) throws {
         guard #available(macOS 15, *), !Self.overTheWindow.contains(id) else { return }
         let item = try #require(Self.items[id]), theme = try Self.theme(), gap = theme.component("grid").space("gap")
         /// The lines of the text that has the most.
@@ -145,6 +148,7 @@ struct GridItemTests {
         "focusRing": some { _ in DSFocusRing { DSText("Ring") } }, "button": some { it in DSButton(it.title, leadingIcon: .plus, trailingIcon: .chevronDown) {} },
         "iconButton": some { it in DSIconButton(.plus, accessibilityLabel: it.title, size: .large, label: .below) {} },
         "buttonGroup": some { it in DSButtonGroup(["Take", it.title].map { DSButtonGroupItem($0) {} }, distribution: .fill) },
+        "actionRow": some { it in DSActionRow { DSButton("Deny", emphasis: .secondary) {}; DSButton(it.title) {} } },
         "splitButton": some { _ in DSSplitButton("Share", menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {} },
         "fab": some { it in DSFloatingActionButton(.plus, labelContent: it.title, label: .extended) {} },
         "link": some { it in DSLink(it.title, trailingIcon: .chevronRight) {} },

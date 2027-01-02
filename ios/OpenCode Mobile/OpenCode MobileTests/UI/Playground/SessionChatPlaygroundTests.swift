@@ -25,9 +25,9 @@ struct SessionChatPlaygroundTests {
         }
     }
 
-    @Test func sheetListsNineteenScenariosInFourGroups() {
+    @Test func sheetListsTwentyScenariosInFourGroups() {
         let codes = PlaygroundScenarioID.allCases.map(\.code)
-        #expect(codes == ["M1", "M2"] + (1...5).map { "L\($0)" } + (1...11).map { "P\($0)" } + ["S1"])
+        #expect(codes == ["M1", "M2", "M3"] + (1...5).map { "L\($0)" } + (1...11).map { "P\($0)" } + ["S1"])
         var groups: [PlaygroundScenarioGroup] = []
         for id in PlaygroundScenarioID.allCases where groups.last != id.group { groups.append(id.group) }
         #expect(groups == PlaygroundScenarioGroup.allCases)
@@ -350,6 +350,11 @@ struct SessionChatPlaygroundTests {
 
         let failed = build(.requestFailed).initial
         #expect(failed.messages(failed.rootSessionID).last?.failure != nil)
+
+        let repeated = build(.repeatedFailure).initial
+        let limits = repeated.messages(repeated.rootSessionID).compactMap(\.failure).filter(\.isUsageLimit)
+        #expect(limits.count == 5)
+        #expect(Set(limits.map(\.message)).count == 1)
 
         let busy = build(.busyCorner)
         #expect(busy.collapsesPermission)

@@ -12,24 +12,37 @@ enum OpenCodeChatActivityState {
     case expanded
 }
 
-/// Six-point circle that pulses while a turn is in progress.
+/// Circle that pulses while something is in progress. `animated: false` is the still dot, for Reduce Motion.
 struct OpenCodePulsingDot: View {
+    var color: Color = OpenCodeColors.textWeak
+    var diameter: CGFloat = 6
+    var animated = true
+
     @State private var pulse = false
 
     var body: some View {
-        Circle()
-            .fill(OpenCodeColors.textWeak)
-            .frame(width: Self.diameter, height: Self.diameter)
-            .opacity(pulse ? 0.35 : 1)
-            .animation(
-                .easeInOut(duration: 0.9).repeatForever(autoreverses: true),
-                value: pulse
-            )
-            .onAppear { pulse = true }
-            .accessibilityHidden(true)
+        Group {
+            if animated {
+                circle
+                    .opacity(pulse ? 0.35 : 1)
+                    .animation(
+                        .easeInOut(duration: 0.9).repeatForever(autoreverses: true),
+                        value: pulse
+                    )
+                    .onAppear { pulse = true }
+                    .onDisappear { pulse = false }
+            } else {
+                circle
+            }
+        }
+        .accessibilityHidden(true)
     }
 
-    private static let diameter: CGFloat = 6
+    private var circle: some View {
+        Circle()
+            .fill(color)
+            .frame(width: diameter, height: diameter)
+    }
 }
 
 /// Working, retrying, or compacting status row. Idle swaps the dot for a check.

@@ -57,7 +57,7 @@ public struct DSModal<Content: View, Action: View>: View {
     public var body: some View {
         let style = theme.grounds.component("modal", look: look)
         let isCard = style.option("cover", as: Cover.self) == .card
-        let fill = style.color("fill")
+        let fill = style.option("fill") == "quiet" ? theme.grounds.colors[.surfaceQuiet] : style.color("fill")
         GeometryReader { area in
             // The card runs on below the edge, so only its top corners show.
             let overhang = area.safeAreaInsets.bottom + style.radius("radius").rounded(.up)

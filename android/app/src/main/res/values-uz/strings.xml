@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile qulflangan</string>
     <string name="privacy_cover_unlock">Qulfni ochish</string>
     <string name="servers_title">Serverlar</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d ta saqlangan ulanish</item>
-        <item quantity="other">%1$d ta saqlangan ulanish</item>
-    </plurals>
-    <string name="servers_saved">Saqlangan</string>
     <string name="server_health_title">Server holati</string>
     <string name="server_health_now">hozir</string>
     <string name="server_health_range_hour">1 soat</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Oflayn</string>
     <string name="server_health_status_auth_failed">Kirish xatosi</string>
     <string name="server_health_status_stopped">O‘lchanmayapti</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Ishlash vaqti %1$s · bugun %2$d ta qayta ulanish</item>
-        <item quantity="other">Ishlash vaqti %1$s · bugun %2$d ta qayta ulanish</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 soatda %1$d ta qayta ulanish</item>
+        <item quantity="other">24 soatda %1$d ta qayta ulanish</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">O‘lchanmoqda…</string>
-    <string name="server_health_details">Tafsilotlar</string>
     <string name="server_health_open_details">Server holatini ochish</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s oldin</string>
@@ -275,8 +268,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Tanlangan</string>
     <string name="home_sessions_title">Seanslar</string>
-    <string name="home_servers_sheet_using_now">Hozir ishlatilmoqda</string>
-    <string name="home_servers_sheet_switch_to">Boshqasiga o‘tish</string>
     <string name="home_servers_sheet_manage">Sozlamalarda boshqarish</string>
     <string name="home_servers_sheet_sign_in_failed">Kirish muvaffaqiyatsiz</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Server saqlangan kirish ma’lumotlarini rad etdi.</string>
@@ -304,10 +295,6 @@
         <item quantity="other">%1$d ta loyiha</item>
     </plurals>
     <string name="home_main_checkout">asosiy checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d ta worktree</item>
-        <item quantity="other">%1$d ta worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Barcha %1$d ta worktree</item>
         <item quantity="other">Barcha %1$d ta worktree</item>
@@ -316,13 +303,7 @@
         <item quantity="one">%1$d ta ishlayapti</item>
         <item quantity="other">%1$d ta ishlayapti</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Barchasini ko‘rsatish (%1$d)</item>
-        <item quantity="other">Barchasini ko‘rsatish (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Kamroq ko‘rsatish</string>
-    <string name="home_show_worktrees">%1$s worktree’larini ko‘rsatish</string>
-    <string name="home_hide_worktrees">%1$s worktree’larini yashirish</string>
     <string name="home_reorder_note">Belgisini o‘zgartirish uchun loyihani bosing. Tartibini o‘zgartirish uchun sudrang. Worktree’lar o‘z loyihasi bilan qoladi.</string>
     <string name="home_session_actions_title">Seans amallari</string>
     <string name="home_session_actions_rename">Seans nomini o‘zgartirish</string>
@@ -597,6 +578,7 @@
     <string name="session_chat_variant_default">Standart</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Model yuklanmoqda…</string>
+    <string name="session_chat_folder_missing">Papka serverda topilmadi. U ko‘chirilgan yoki o‘chirilgan bo‘lishi mumkin.</string>
     <string name="session_chat_model_notice_load_failed">Modellarni yuklab bo‘lmadi. Qayta urinish uchun Model’ni bosing.</string>
     <string name="session_chat_model_notice_none_usable">Foydalanish mumkin bo‘lgan modellar yo‘q. Qayta urinish uchun Model’ni bosing.</string>
     <string name="session_chat_model_notice_variant_unavailable">Eslab qolingan Variant mavjud emas. Standart ishlatilmoqda.</string>
@@ -637,6 +619,7 @@
     <string name="session_chat_activity_review_permission_request">Ruxsat so‘rovini ko‘rib chiqish</string>
     <string name="session_chat_activity_answer_question">Savolga javob berish</string>
     <string name="session_chat_activity_request_failed">So‘rov bajarilmadi</string>
+    <string name="session_chat_activity_usage_limit">Foydalanish limitiga yetildi</string>
     <string name="session_chat_activity_btw_failed">/btw bajarilmadi · Qayta urinish</string>
     <string name="session_chat_activity_btw_failed_count">/btw bajarilmadi ×%1$d · Qayta urinish</string>
     <string name="session_chat_activity_btw_ready">/btw javobi tayyor</string>
@@ -699,6 +682,7 @@
     <string name="new_session_discard_draft">Qoralamani bekor qilish</string>
     <string name="new_session_run_in_caption">Seansni ishga tushirish joyi</string>
     <string name="new_session_project">Loyiha</string>
+    <string name="new_session_choose_project">Loyihani tanlash</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Boshlanish joyi</string>
     <string name="new_session_local">Mahalliy</string>
@@ -707,6 +691,7 @@
     <string name="new_session_created_on_send">Yuborganingizda yaratiladi</string>
     <string name="new_session_search_projects">Loyihalarni qidirish</string>
     <string name="new_session_no_project_matches">Mos loyiha topilmadi</string>
+    <string name="new_session_folder_not_found">Papka topilmadi</string>
     <string name="new_session_add_project">Loyiha qo‘shish…</string>
     <string name="new_session_run_in_project">%1$s ichida ishga tushirish</string>
     <string name="new_session_current_checkout">%1$s · joriy checkout</string>
@@ -900,6 +885,44 @@
     <string name="timeline_step_skill_named">%1$s malakasi</string>
     <string name="timeline_step_thought_duration">Mulohaza · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s tahrirlandi</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d ta fayl tahrirlandi</item>
+        <item quantity="other">%1$d ta fayl tahrirlandi</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d ta buyruq bajarildi</item>
+        <item quantity="other">%1$d ta buyruq bajarildi</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s ishlatildi</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d ta agent ishlatildi</item>
+        <item quantity="other">%1$d ta agent ishlatildi</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s o‘qildi</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d ta fayl o‘qildi</item>
+        <item quantity="other">%1$d ta fayl o‘qildi</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s qidirildi</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d marta qidirildi</item>
+        <item quantity="other">%1$d marta qidirildi</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s yuklab olindi</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d ta sahifa yuklab olindi</item>
+        <item quantity="other">%1$d ta sahifa yuklab olindi</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d ta vosita ishlatildi</item>
+        <item quantity="other">%1$d ta vosita ishlatildi</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">%1$d marta o‘ylandi</item>
+        <item quantity="other">%1$d marta o‘ylandi</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">O‘rganildi — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Siz</string>
@@ -943,6 +966,11 @@
     <string name="timeline_failure_session_work_failed">Seans ishi bajarilmadi</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Model tanlash</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d marta</item>
+        <item quantity="other">%1$d marta</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Ixchamlash</string>
     <string name="session_chat_compact_status">Ixchamlanmoqda…</string>
     <string name="session_chat_turn_sending">Yuborilmoqda…</string>
@@ -1131,6 +1159,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Chiziqda har bir qadam uchun bitta qator, agent ishlayotganda jonli</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Faoliyat kartasi</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Ishlayotgan qadamlar bitta jonli kartada, so‘ng xulosaga aylanadi</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimal</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Har bir qadamlar ketma-ketligi uchun bitta sodda qator, tafsilotlar bir bosishda</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Agent rejimi</string>
     <string name="session_chat_sheet_picker_back_to_providers">Provayderlarga qaytish</string>
@@ -1295,6 +1325,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Chiziqda har bir qadam uchun bitta qator, agent ishlayotganda jonli</string>
     <string name="settings_timeline_style_activity_card_title">Faoliyat kartasi</string>
     <string name="settings_timeline_style_activity_card_subtitle">Ishlayotgan qadamlar bitta jonli kartada, so‘ng xulosaga aylanadi</string>
+    <string name="settings_timeline_style_minimal_title">Minimal</string>
+    <string name="settings_timeline_style_minimal_subtitle">Har bir qadamlar ketma-ketligi uchun bitta sodda qator, tafsilotlar bir bosishda</string>
     <string name="settings_follow_up_title">Ish paytida yuborish</string>
     <string name="settings_follow_up_steer">Yo‘naltirish</string>
     <string name="settings_follow_up_queue">Navbat</string>
@@ -1344,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">Sharh boshqalarga ilovani topishda yordam beradi</string>
     <string name="settings_star_on_github_title">GitHub’da yulduzcha qo‘yish</string>
     <string name="settings_follow_on_x_title">X’da kuzatish</string>
+    <string name="settings_support_us_title">Bizni qo‘llab-quvvatlang</string>
+    <string name="settings_support_us_subtitle">Baholash, yulduzcha qo‘yish yoki kuzatish</string>
+    <string name="support_us_body">OpenCode Mobile bepul va ochiq kodli. Yordam berishning bir nechta tezkor yo‘li bor.</string>
+    <string name="support_prompt_see_how">Qanday yordam berishni ko‘rish</string>
+    <string name="support_prompt_not_now">Balki keyingi safar</string>
     <string name="diagnostics_title">Diagnostika jurnallari</string>
     <string name="diagnostics_loading">Diagnostika jurnallari yuklanmoqda</string>
     <string name="diagnostics_entries_title">Yozuvlar</string>
@@ -1671,11 +1708,17 @@
     <string name="dictation_record_more">Yana yozish</string>
     <string name="dictation_rerecord">Qayta yozish</string>
     <string name="dictation_insert_all">Hammasini kiritish</string>
+    <string name="dictation_send_all">Hammasini yuborish</string>
+    <string name="dictation_review_instead">Avval ko‘rib chiqish</string>
+    <string name="dictation_will_send">Tayyor bo‘lganda yuboriladi</string>
+    <string name="dictation_changed">Matn o‘zgardi. Yuborishdan oldin ko‘rib chiqing.</string>
+    <string name="dictation_incomplete">Matnga aylantirish yakuniga yetmay to‘xtadi. Hech narsa yuborilmadi.</string>
     <string name="dictation_discard">Ovozli kiritishni o‘chirish</string>
     <string name="dictation_clear_selection">Tanlovni tozalash</string>
     <string name="dictation_delete_recording">Yozuvni o‘chirish</string>
     <string name="dictation_cancel_recording">Yozuvni bekor qilish</string>
     <string name="dictation_done">Tayyor</string>
+    <string name="dictation_review">Ko‘rib chiqish</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d ta yozuv</item>
         <item quantity="other">%d ta yozuv</item>
@@ -1709,6 +1752,10 @@
     <string name="component_composer_model_effort">Model %1$s, mulohaza darajasi %2$s</string>
     <string name="component_activity_card_working">Ishlamoqda</string>
     <string name="component_activity_card_opens_activity">%1$s, faoliyatni ochadi</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d tasi bajarilmadi</item>
+        <item quantity="other">%1$d tasi bajarilmadi</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, yuklanmoqda</string>
     <string name="session_list_dock_new_session">Yangi seans</string>
     <string name="component_composer_always_allows">Doim ruxsat beriladi: %1$s</string>
@@ -1870,6 +1917,15 @@
     <string name="component_truncation_row_full_message_title">To‘liq xabarni ko‘rsatish</string>
     <string name="component_truncation_row_full_message_caption">%2$s belgidan %1$s tasi ko‘rsatilgan</string>
     <string name="component_truncation_row_full_message_hint">Butun xabarni ochadi</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repozitoriy · %1$s</string>
+    <string name="component_link_card_file">Fayl · %1$s</string>
+    <string name="component_link_card_folder">Papka · %1$s</string>
+    <string name="component_link_card_release">Reliz · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Muhokama · %1$s</string>
+    <string name="component_link_card_local_server">Mahalliy server · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Yana %1$d ta havola</item>
         <item quantity="other">Yana %1$d ta havola</item>
@@ -1942,6 +1998,17 @@
     <string name="component_activity_sheet_working_count">Ishlamoqda %1$d</string>
     <string name="session_list_status_retrying">Qayta urinilmoqda</string>
     <string name="component_attachment_remove">Olib tashlash: %1$s</string>
+    <string name="component_composer_attachments_show_all">Hammasi</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Hammasini ko‘rsatish, %1$d ta biriktirma</item>
+        <item quantity="other">Hammasini ko‘rsatish, %1$d ta biriktirma</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d ta biriktirma</item>
+        <item quantity="other">%1$d ta biriktirma</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Hammasini olib tashlash</string>
+    <string name="component_composer_attachments_remove_all_title">Barcha biriktirmalar olib tashlansinmi?</string>
     <string name="component_composer_send_steer">Yo‘naltirish sifatida yuborish</string>
     <string name="component_composer_next_permission">Keyingi ruxsat so‘rovi</string>
     <string name="session_list_dock_project_filter">Loyiha filtri</string>

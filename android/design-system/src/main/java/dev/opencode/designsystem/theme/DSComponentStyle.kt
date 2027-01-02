@@ -1,6 +1,7 @@
 package dev.opencode.designsystem.theme
 
 import android.util.Log
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
@@ -15,6 +16,7 @@ import dev.opencode.designsystem.spec.DSLook
 import dev.opencode.designsystem.spec.DSScale
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.spec.DSTypeRole
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * One component's settings in the current style, from `DSTheme.component(id)`. Each getter takes the setting's key in
@@ -31,6 +33,16 @@ class DSComponentStyle internal constructor(
 ) {
     private val settings = style.settings(id, look?.name).associateBy { it.key }
 
+    /** Each size between two steps that the component may have, and what it is here, or null. */
+    private val sizes: Map<String, Float?> =
+        style.catalog
+            .component(id)
+            ?.between
+            .orEmpty()
+            .keys
+            .associateWith { style.between(id, it, look?.name) }
+    private val wordsBetween = ConcurrentHashMap<String, DSTypeRole>()
+
     /** Key of the custom drawing this style names, for `DSRendered`. */
     val renderer: String? = style.renderer(id)
 
@@ -39,6 +51,9 @@ class DSComponentStyle internal constructor(
     }
 
     fun radius(key: String): Dp = token(key, "radius", style.shape) ?: style.shape.none
+
+    /** How strong `fill: tint` is in [tone], from 0 to 1. */
+    internal fun tint(tone: String): Float = style.tint(id, tone)
 
     /** [radius] as a Shape. */
     fun shape(key: String): RoundedCornerShape = dsShape(radius(key))
@@ -56,11 +71,19 @@ class DSComponentStyle internal constructor(
     /** The size between two steps that the style gives the control [key], or null when it leaves it to its usual one. */
     fun sizeBetween(key: String): Dp? = between(key)?.dp
 
+    /** How [what] of the component moves: as the style says in `moves`, or [usually]. [visible] is the step a spring may leave out at its end. */
+    internal fun <T> move(
+        what: String,
+        usually: FiniteAnimationSpec<T>,
+        visible: T? = null,
+    ): FiniteAnimationSpec<T> = style.move(id, what)?.spec(visible) ?: usually
+
     /**
      * Words of a size between two roles, or null when the style leaves them to their usual one. Line height and tracking lie as far between
      * the two roles; family and weight are those of the smaller one.
      */
     fun textBetween(key: String): DSTypeRole? {
+        wordsBetween[key]?.let { return it }
         val size = between(key) ?: return null
         val (from, to) =
             style.catalog
@@ -80,18 +103,12 @@ class DSComponentStyle internal constructor(
                 ),
             family = from.family,
             uppercase = from.uppercase,
-        )
+        ).also { wordsBetween[key] = it }
     }
 
     private fun between(key: String): Float? {
-        if (style.catalog
-                .component(id)
-                ?.between
-                ?.containsKey(key) != true
-        ) {
-            return fail("$id has no size \"$key\" between two steps")
-        }
-        return style.between(id, key, look?.name)
+        if (key !in sizes) return fail("$id has no size \"$key\" between two steps")
+        return sizes[key]
     }
 
     /** A colour setting, or an option that is a colour role's name, such as the button's `primaryColor`. */

@@ -23,7 +23,12 @@ public struct DSComponentStyle: Sendable {
 
     var refusesGlass: Bool { theme.refusesGlass(id) }
 
-    public func radius(_ key: String) -> CGFloat { step(key, DSRadiusStep.self).map { theme.shape[$0] } ?? 0 }
+    /// The style's own size between two steps goes before the step.
+    public func radius(_ key: String) -> CGFloat {
+        if lineage.contains(where: { $0.between[key] != nil }), let units = between(key) { return units }
+        return step(key, DSRadiusStep.self).map { theme.shape[$0] } ?? 0
+    }
+
     public func stroke(_ key: String) -> CGFloat { step(key, DSStrokeStep.self).map { theme.stroke[$0] } ?? 0 }
     public func elevation(_ key: String) -> DSElevation { step(key, DSElevationLevel.self).map { theme.elevation[$0] } ?? .none }
     public func space(_ key: String) -> CGFloat { step(key, DSSpaceStep.self).map { theme.space[$0] } ?? 0 }
@@ -47,6 +52,13 @@ public struct DSComponentStyle: Sendable {
         return sizes?.sizes[key]
     }
 
+    /// How the style moves a part the catalogue names, or `usual` where it says nothing. Nil is at once, and so is every movement with reduced motion,
+    /// which is for the caller to ask.
+    func animation(_ part: String, or usual: Animation?) -> Animation? {
+        assert(lineage.contains { $0.moves.contains(part) }, "Design system: \(id) has no movement \"\(part)\"")
+        return theme.style.moves[id]?[part].map(\.animation) ?? usual
+    }
+
     /// Words of a size between two roles, and how much larger than the smaller role they are.
     func betweenText(_ key: String) -> (style: DSTextStyle, growth: CGFloat)? {
         let ends = lineage.lazy.compactMap { $0.between[key] }.first ?? []
@@ -66,10 +78,31 @@ public struct DSComponentStyle: Sendable {
         return theme.colors[isForContent && role == .accent ? .accentText : role]
     }
 
+    func role(_ role: DSColorRole) -> Color { theme.colors[role] }
+
     /// For options that name a fill.
     public func fill(_ key: String) -> DSFill { step(key, DSFill.self) ?? .surface }
     /// For options that name the colour of a fill, such as `primary` or `accent`.
     public func tone(_ key: String) -> DSTone { step(key, DSTone.self) ?? .neutral }
+    /// `fill: tint`: the tone's own colour, see-through, with the words `tonal` has there.
+    func tinted(_ tone: DSTone, stroke: CGFloat = 0) -> DSFillStyle {
+        guard tone != .neutral else { return theme.fill(.raised, stroke: stroke) }
+        var fill = theme.fill(.tonal, tone: tone, stroke: stroke)
+        fill.background = theme.solid(tone).opacity(theme.style.tint[id]?[tone.rawValue] ?? 0.12)
+        return fill
+    }
+
+    /// The words of a role in the weight the setting names, or in the role's own.
+    func text(_ key: String, weight: String) -> DSTextStyle {
+        let text = text(key)
+        return switch option(weight) {
+        case "medium": text.weighing(500)
+        case "semibold": text.weighing(600)
+        case "bold": text.weighing(700)
+        default: text
+        }
+    }
+
     /// `fill` with its line in the colour the setting `key` names, where the fill is an `outline`: `borderStrong` unless it says otherwise.
     func lined(_ fill: DSFillStyle, as word: DSFill, _ key: String) -> DSFillStyle {
         guard word == .outline, fill.border != nil else { return fill }
@@ -93,7 +126,17 @@ public struct DSComponentStyle: Sendable {
         return fill
     }
 
-    var trackColor: Color { option("trackColor") == "sunken" ? theme.colors.surfaceSunken : theme.colors.border }
+    /// The line between two rows. Nil is the Divider's own colour.
+    var separatorColor: DSColorRole? { DSColorRole(rawValue: option("separatorColor")) }
+
+    var trackColor: Color {
+        switch option("trackColor") {
+        case "sunken": theme.colors.surfaceSunken
+        case "borderSoft": theme.colors[.borderSoft]
+        case "surface": theme.colors.surface
+        default: theme.colors.border
+        }
+    }
 
     /// The word itself.
     public func option(_ key: String) -> String { resolve(key)?.value ?? "" }

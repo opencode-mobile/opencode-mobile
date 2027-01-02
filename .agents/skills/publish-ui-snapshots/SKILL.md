@@ -32,7 +32,7 @@ full size, and `comment.md` is the pull request comment.
 Add an entry to `scripts/evidence/screens.json` and commit it with the change.
 Nothing else is needed, and nothing goes into the apps.
 
-- `steps` start at Home. `tap`, `scroll` (down until it shows) and `wait` take a
+- `steps` start at Home. `tap`, `scroll` (down until it shows), `scrollUp` and `wait` take a
   visible text or an accessibility label, exact or as the start of one. Use
   `{"ios": "...", "android": "..."}` where the platforms differ.
 - `ready` is the last thing the target screen loads, not its title or input

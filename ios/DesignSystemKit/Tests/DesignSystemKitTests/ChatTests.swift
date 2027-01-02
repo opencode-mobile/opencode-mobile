@@ -5,7 +5,8 @@ import Testing
 /// The bubbles and replies of a Chat Message, and how a Chat Thread groups them and keeps its place.
 @MainActor
 struct ChatTests {
-    private let theme = DSTheme(style: DSLibrary.shared.defaultStyle)
+    /// Its sunken surface lets nothing through, so a bubble in red is red on the page.
+    private let theme = DSTheme(style: DSLibrary.shared.style("hex") ?? DSLibrary.shared.defaultStyle)
         .overriding("chatMessage", ["padX": "lg", "padY": "md", "radius": "lg", "sentFill": "sunken", "receivedFill": "surface", "stroke": "none", "tail": "none"])
     private static let words = DSMarkdownWords(list: { "List, \($0) items" }, quote: "Quote", table: "Table", copy: "Copy", copied: "Copied")
     private static let long = "The ferry leaves a little later on Sundays, so there is time for one more coffee at the harbour before we go on board together."

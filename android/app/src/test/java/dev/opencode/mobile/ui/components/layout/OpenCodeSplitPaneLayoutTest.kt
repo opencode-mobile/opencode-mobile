@@ -33,65 +33,10 @@ class OpenCodeSplitPaneLayoutTest {
     }
 
     @Test
-    fun clamp_keepsWidthInsideBounds() {
+    fun clamp_hasALeastWidthAndNoGreatest() {
         assertEquals(280.dp, OpenCodeSplitPaneLayout.clamp(100.dp))
         assertEquals(360.dp, OpenCodeSplitPaneLayout.clamp(360.dp))
-        assertEquals(480.dp, OpenCodeSplitPaneLayout.clamp(900.dp))
-    }
-
-    @Test
-    fun resolveDragEnd_openStartBelowCollapseThresholdSnapsClosedKeepingRememberedWidth() {
-        val state =
-            OpenCodeSplitPaneLayout.resolveDragEnd(
-                startedCollapsed = false,
-                rememberedWidth = 400.dp,
-                proposedWidth = 219.dp,
-            )
-        assertEquals(OpenCodeSplitPaneState(leadingWidth = 400.dp, isCollapsed = true), state)
-    }
-
-    @Test
-    fun resolveDragEnd_openStartBetweenThresholdAndMinimumClampsToMinimum() {
-        val state =
-            OpenCodeSplitPaneLayout.resolveDragEnd(
-                startedCollapsed = false,
-                rememberedWidth = 400.dp,
-                proposedWidth = 240.dp,
-            )
-        assertEquals(OpenCodeSplitPaneState(leadingWidth = 280.dp, isCollapsed = false), state)
-    }
-
-    @Test
-    fun resolveDragEnd_openStartAboveMaximumClampsToMaximum() {
-        val state =
-            OpenCodeSplitPaneLayout.resolveDragEnd(
-                startedCollapsed = false,
-                rememberedWidth = 360.dp,
-                proposedWidth = 700.dp,
-            )
-        assertEquals(OpenCodeSplitPaneState(leadingWidth = 480.dp, isCollapsed = false), state)
-    }
-
-    @Test
-    fun resolveDragEnd_collapsedStartPastReopenThresholdOpensAtRememberedWidth() {
-        val state =
-            OpenCodeSplitPaneLayout.resolveDragEnd(
-                startedCollapsed = true,
-                rememberedWidth = 420.dp,
-                proposedWidth = 121.dp,
-            )
-        assertEquals(OpenCodeSplitPaneState(leadingWidth = 420.dp, isCollapsed = false), state)
-    }
-
-    @Test
-    fun resolveDragEnd_collapsedStartBelowReopenThresholdStaysCollapsed() {
-        val state =
-            OpenCodeSplitPaneLayout.resolveDragEnd(
-                startedCollapsed = true,
-                rememberedWidth = 420.dp,
-                proposedWidth = 120.dp,
-            )
-        assertEquals(OpenCodeSplitPaneState(leadingWidth = 420.dp, isCollapsed = true), state)
+        assertEquals(900.dp, OpenCodeSplitPaneLayout.clamp(900.dp))
     }
 
     @Test
@@ -103,24 +48,12 @@ class OpenCodeSplitPaneLayoutTest {
     }
 
     @Test
-    fun everyScreen_usesTheHomeSidebarRange() {
-        val bounds = OpenCodeSplitPaneLayout.sidebarBounds
-        assertEquals(280.dp, bounds.minLeading)
-        assertEquals(480.dp, bounds.maxLeading)
-        assertEquals(220.dp, bounds.collapseThreshold)
+    fun onlyContentSplitsCollapseTheSidebarAround() {
         assertFalse(OpenCodeSplitPaneScreen.Home.collapsesAncestorSidebar)
         assertFalse(OpenCodeSplitPaneScreen.Settings.collapsesAncestorSidebar)
         assertTrue(OpenCodeSplitPaneScreen.Changes.collapsesAncestorSidebar)
         assertTrue(OpenCodeSplitPaneScreen.Terminals.collapsesAncestorSidebar)
         assertTrue(OpenCodeSplitPaneScreen.Files.collapsesAncestorSidebar)
-        val resized =
-            OpenCodeSplitPaneLayout.resolveDragEnd(
-                startedCollapsed = false,
-                rememberedWidth = 360.dp,
-                proposedWidth = 300.dp,
-                bounds = bounds,
-            )
-        assertEquals(OpenCodeSplitPaneState(leadingWidth = 300.dp, isCollapsed = false), resized)
     }
 
     @Test

@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.navigation.countPlace
+import dev.opencode.designsystem.draw.lineOf
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.roundToInt
@@ -99,7 +100,7 @@ internal fun CornerText(
         content()
         return
     }
-    val place = countPlace(density.fontScale, room) { with(Density(density.density, it)) { type.text.lineHeight.toDp() } + around }
+    val place = countPlace(density.fontScale, room) { with(Density(density.density, it)) { lineOf(type.text).toDp() } + around }
     if (place.scale == density.fontScale) {
         content()
     } else {

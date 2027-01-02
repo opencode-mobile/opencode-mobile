@@ -20,5 +20,10 @@ internal fun DSComponentStyle.trackThickness(): Dp =
 @Composable
 internal fun DSComponentStyle.trackFill(): DSFill {
     val sunken = dsFill("sunken", stroke = stroke("stroke"))
-    return if (option("trackColor") == "sunken") sunken else sunken.copy(background = DSTheme.colors.border)
+    return when (option("trackColor")) {
+        "sunken" -> sunken
+        "borderSoft" -> sunken.copy(background = DSTheme.colors.borderSoft)
+        "surface" -> sunken.copy(background = DSTheme.colors.surface)
+        else -> sunken.copy(background = DSTheme.colors.border)
+    }
 }

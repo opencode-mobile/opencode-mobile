@@ -287,6 +287,8 @@ dependencies {
 
     implementation(project(":markdown-core"))
     implementation(project(":opencode-kit"))
+    // The app's own components are to draw with it (#1426). Feature code keeps to the OpenCode… components.
+    implementation(project(":design-system"))
     // On-device speech models (#1347): used only behind OnDeviceSpeechGate (API 26 and arm64).
     implementation(project(":voice-engine"))
 

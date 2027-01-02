@@ -125,10 +125,12 @@ final class ComposerDictationDriver {
     private func listen(takeID: Int, region: ComposerDictation) {
         runningTakeID = takeID
         session.start(
-            onPartial: { [weak region] committed, volatile in
+            onPartial: { [weak self, weak region] committed, volatile in
+                guard self?.runningTakeID == takeID else { return }
                 region?.partial(committed: committed, volatile: volatile)
             },
-            onLevel: { [weak region] level in
+            onLevel: { [weak self, weak region] level in
+                guard self?.runningTakeID == takeID else { return }
                 region?.level(level)
             },
             onError: { [weak self, weak region] message in
@@ -156,7 +158,9 @@ final class ComposerDictationDriver {
             case let .failure(error):
                 // stop() ended it: whoever stopped it already moved the card on.
                 if error is CancellationError { return }
-                region?.takeFailed(takeID: takeID, message: error.localizedDescription, permissionDenied: self.permissionDenied())
+                // An unconfirmed final text has no message of its own: the card says "Dictation stopped".
+                let message = error is DictationIncompleteError ? nil : error.localizedDescription
+                region?.takeFailed(takeID: takeID, message: message, permissionDenied: self.permissionDenied())
             }
         }
     }

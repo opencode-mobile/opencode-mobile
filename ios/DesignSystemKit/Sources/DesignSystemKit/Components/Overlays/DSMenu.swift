@@ -133,6 +133,14 @@ struct DSMenuPresenter: ViewModifier {
     }
 }
 
+extension DSMenu {
+    /// Where an open menu goes: on one side of its button and never over it. A longer one scrolls. `window` is the height of all of it.
+    static func layout(_ theme: DSTheme, anchor: CGRect, window: CGFloat, matchesAnchorWidth: Bool = false, isRightToLeft: Bool = false) -> DSAnchoredRoomLayout {
+        let placement = DSAnchoredPlacement(edge: .bottom, alignment: .start, gap: theme.space.xs, margin: theme.space.xs, isRightToLeft: isRightToLeft)
+        return DSAnchoredRoomLayout(placement: placement, anchor: anchor, limit: DSMenuLimit(theme, window: window), matchesAnchorWidth: matchesAnchorWidth)
+    }
+}
+
 /// The window behind an open menu, with the menu next to its anchor.
 private struct DSMenuStage: View {
     let sections: [[DSMenu.Item]]
@@ -157,21 +165,11 @@ private struct DSMenuStage: View {
                 scrim: .clear, alignment: .topLeading, transition: .opacity,
                 onTapOutside: onDismiss, onEscape: onDismiss, dismissLabel: dismissLabel
             ) {
-                DSAnchoredLayout(
-                    placement: DSAnchoredPlacement(
-                        edge: .bottom,
-                        alignment: .start,
-                        gap: theme.space.xs,
-                        margin: theme.space.xs,
-                        isRightToLeft: layoutDirection == .rightToLeft
-                    ),
-                    anchor: anchor.offsetBy(dx: -origin.x, dy: -origin.y),
-                    // A longer menu scrolls, so the screen it belongs to stays in view.
-                    heightShare: 0.6,
-                    matchesAnchorWidth: matchesAnchorWidth
-                ) {
-                    menu
-                }
+                let layout = DSMenu.layout(
+                    theme, anchor: anchor.offsetBy(dx: -origin.x, dy: -origin.y), window: area.windowHeight,
+                    matchesAnchorWidth: matchesAnchorWidth, isRightToLeft: layoutDirection == .rightToLeft
+                )
+                layout { menu }
             }
         }
     }

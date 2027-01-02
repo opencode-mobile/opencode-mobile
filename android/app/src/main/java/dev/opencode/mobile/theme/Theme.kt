@@ -108,7 +108,9 @@ fun OpenCodeTheme(
         LocalOpenCodeDarkTheme provides darkTheme,
         LocalOpenCodeTextSizes provides textSizes,
     ) {
-        MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
+        MaterialTheme(colorScheme = colorScheme, typography = Typography) {
+            OpenCodeLibraryTheme(darkTheme = darkTheme, content = content)
+        }
     }
 }
 

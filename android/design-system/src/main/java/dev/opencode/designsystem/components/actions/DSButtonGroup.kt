@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -65,11 +66,17 @@ class DSButtonGroupItem(
     val words: DSButtonWords = DSButtonWords.shown,
     val leadingDot: Color? = null,
     val look: DSButtonLook? = null,
+    /** What it stands for is on now. */
+    val active: Boolean = false,
+    /** For the app's tests and its own focus. */
+    val modifier: Modifier = Modifier,
 )
 
 /**
- * Buttons that belong together. A style may join them into one shape, all of them or those with the [look] `joined`. A `row` with [layout] `scroll` keeps them on one line that
- * scrolls sideways, all drawn `compact`, and ignores [distribution] and [size]. In a `DSEdgeToEdge` it scrolls from edge to edge.
+ * Buttons that belong together. A style may join them into one shape, all of them or those with the [look] `joined`. In a single pill,
+ * which is a `row` as tall as a `medium` button, they have no shape and no [size] of their own. A `row` with [layout] `scroll` keeps them
+ * on one line that scrolls sideways, all drawn `compact`, and ignores [distribution] and [size]. In a `DSEdgeToEdge` it scrolls from edge
+ * to edge.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -84,6 +91,10 @@ fun DSButtonGroup(
     look: DSButtonGroupLook? = null,
 ) {
     val style = DSTheme.component("buttonGroup", look)
+    if (style.option("join") == "one" && axis == DSButtonGroupAxis.row && layout == DSButtonGroupLayout.wrap) {
+        ButtonPill(style, buttons, distribution == DSButtonGroupDistribution.fill, accessibilityLabel, modifier)
+        return
+    }
     val attached = style.option("join") == "attached"
     // Joined buttons share one border.
     val gap = if (attached) -DSTheme.component("button").stroke("stroke") else style.space("gap")
@@ -165,7 +176,7 @@ private fun GroupButton(
         label = item.label,
         onClick = item.onClick,
         shape = if (attached) round.joined(axis, first, last) else round,
-        modifier = Modifier,
+        modifier = if (item.active) item.modifier.semantics { selected = true } else item.modifier,
         emphasis = item.emphasis,
         size = size,
         width = if (axis == DSButtonGroupAxis.stack) DSButtonWidth.fill else DSButtonWidth.hug,
@@ -186,7 +197,7 @@ private fun GroupButton(
 @Composable
 private fun DSButtonGroupItem.sideToGive(size: DSButtonSize): Dp {
     if (size == DSButtonSize.mini) return 0.dp
-    return (DSTheme.component("button", look.here()).space("padX") - DSTheme.space.sm).coerceAtLeast(0.dp) * 2
+    return (DSTheme.component("button", look.here()).buttonSides() - DSTheme.space.sm).coerceAtLeast(0.dp) * 2
 }
 
 /** The corners of a button with a look of its own are the look's. */

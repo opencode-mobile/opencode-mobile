@@ -129,7 +129,7 @@ struct DSOnPicture: ViewModifier {
 
     func body(content: Content) -> some View {
         let isDark = isDark && isOn || around.isDark
-        let theme = !isOn ? around : isDark == around.isDark ? around.offGlass : DSTheme(style: around.style, themeID: around.colorTheme.id, dark: isDark, library: around.library)
+        let theme = !isOn ? around : isDark == around.isDark ? around.offGlass : DSTheme(style: around.style, themeID: around.colorTheme.id, dark: isDark, textSize: around.textSize, library: around.library)
         content
             .foregroundStyle(theme.colors.text)
             .tint(theme.colors.accent)

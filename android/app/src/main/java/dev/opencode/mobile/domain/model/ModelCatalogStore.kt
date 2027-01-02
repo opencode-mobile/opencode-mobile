@@ -3,8 +3,11 @@ package dev.opencode.mobile.domain.model
 import dev.opencode.mobile.domain.agent.AgentRepository
 import dev.opencode.mobile.domain.agent.SelectableAgent
 import dev.opencode.mobile.domain.connection.ConnectionProfile
+import dev.opencode.mobile.domain.filesystem.MissingFolderError
+import dev.opencode.mobile.domain.filesystem.MissingFolderStore
 import dev.opencode.mobile.domain.live.LiveStoreScope
 import dev.opencode.mobile.network.ActiveConnectionManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -46,6 +49,8 @@ class ModelCatalogStore(
     private val agentRepository: AgentRepository,
     private val currentProfile: () -> ConnectionProfile?,
     private val scope: CoroutineScope,
+    /** Folders the server reported missing, updated with every catalog answer. */
+    val missingFolders: MissingFolderStore = MissingFolderStore(),
     private val nowMs: () -> Long = { System.currentTimeMillis() },
 ) {
     @Inject
@@ -54,11 +59,13 @@ class ModelCatalogStore(
         agentRepository: AgentRepository,
         activeConnectionManager: ActiveConnectionManager,
         liveStoreScope: LiveStoreScope,
+        missingFolders: MissingFolderStore,
     ) : this(
         modelRepository = modelRepository,
         agentRepository = agentRepository,
         currentProfile = activeConnectionManager::currentProfile,
         scope = CoroutineScope(liveStoreScope.coroutineScope.coroutineContext + Dispatchers.IO),
+        missingFolders = missingFolders,
     )
 
     private data class SelectionKey(
@@ -82,6 +89,9 @@ class ModelCatalogStore(
     /** Highest fetch id stored per key, so an older answer never overwrites a newer one. */
     private val storedCatalogFetchIds = mutableMapOf<ModelCatalogKey, Long>()
     private val storedAgentFetchIds = mutableMapOf<ModelCatalogKey, Long>()
+
+    /** The newest fetch per key that said whether its folder exists. */
+    private val folderFetchIds = mutableMapOf<ModelCatalogKey, Long>()
 
     fun peek(worktree: String?): ModelCatalogEntry? {
         val key = keyFor(worktree) ?: return null
@@ -112,6 +122,7 @@ class ModelCatalogStore(
             key = key,
             force = force,
             fetch = { modelRepository.listModelOptions(worktree) },
+            onAnswer = { fetchId, result -> recordFolder(key, fetchId, result) },
             // An empty answer (a server still loading providers) keeps the last usable catalog.
             stores = { it.options.isNotEmpty() },
         ) { entry, catalog ->
@@ -181,8 +192,25 @@ class ModelCatalogStore(
             catalogFetches.clear()
             agentFetches.clear()
             storedCatalogFetchIds.clear()
+            folderFetchIds.clear()
             storedAgentFetchIds.clear()
+            missingFolders.clear()
         }
+    }
+
+    /** An older fetch that answers late says nothing about the folder now. Runs under [lock]. */
+    private fun recordFolder(
+        key: ModelCatalogKey,
+        fetchId: Long,
+        result: Result<ModelSelectionCatalog>,
+    ) {
+        val worktree = key.worktree ?: return
+        val error = result.exceptionOrNull()
+        val isMissing = error != null && MissingFolderError.matches(error)
+        if (error != null && !isMissing) return
+        if (fetchId <= (folderFetchIds[key] ?: 0L)) return
+        folderFetchIds[key] = fetchId
+        missingFolders.record(worktree, isMissing)
     }
 
     private suspend fun <T> shared(
@@ -192,6 +220,7 @@ class ModelCatalogStore(
         force: Boolean,
         fetch: suspend () -> T,
         stores: (T) -> Boolean,
+        onAnswer: (Long, Result<T>) -> Unit = { _, _ -> },
         merge: (ModelCatalogEntry, T) -> ModelCatalogEntry,
     ): T {
         val inFlight =
@@ -207,6 +236,7 @@ class ModelCatalogStore(
                         try {
                             fetch().also { result ->
                                 synchronized(lock) {
+                                    if (generation == fetchGeneration) onAnswer(fetchId, Result.success(result))
                                     // A profile change, or a newer fetch for this key, makes this answer stale.
                                     if (generation == fetchGeneration &&
                                         fetchId > (storedIds[key] ?: 0L) &&
@@ -219,6 +249,13 @@ class ModelCatalogStore(
                                     }
                                 }
                             }
+                        } catch (cancellation: CancellationException) {
+                            throw cancellation
+                        } catch (error: Exception) {
+                            synchronized(lock) {
+                                if (generation == fetchGeneration) onAnswer(fetchId, Result.failure(error))
+                            }
+                            throw error
                         } finally {
                             synchronized(lock) {
                                 if (fetches[key] === started) fetches.remove(key)

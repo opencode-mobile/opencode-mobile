@@ -6,6 +6,7 @@ import android.view.View
 import android.view.Window
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloat
@@ -75,16 +76,20 @@ import dev.opencode.designsystem.draw.passesFocusOn
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.spec.DSMotion
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.KeepTextSize
 import dev.opencode.designsystem.theme.LocalDSStrongTitles
 import kotlinx.coroutines.flow.first
 
 /**
- * A button in a Bottom Sheet or Dialog. [onClick] closes the overlay itself when it should close. Without an [emphasis] it is
- * `primary`, or `secondary` as the leading action.
+ * A button in a Bottom Sheet or Dialog. [onClick] closes the overlay itself when it should close; one that does not leaves it open, which
+ * is the catalogue's `closes: false`. Without an [emphasis] it is `primary`, or `secondary` as the leading action. What the one that
+ * [cancels] does, a screen reader's own way out of a Dialog does too.
  */
 class DSOverlayAction(
     val label: String,
     val emphasis: DSButtonEmphasis? = null,
+    val enabled: Boolean = true,
+    val cancels: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -96,7 +101,15 @@ internal fun OverlayActionButton(
     width: DSButtonWidth = DSButtonWidth.fill,
     usual: DSButtonEmphasis = DSButtonEmphasis.primary,
 ) {
-    DSButton(action.label, action.onClick, modifier, emphasis = action.emphasis ?: usual, size = size, width = width)
+    DSButton(
+        label = action.label,
+        onClick = action.onClick,
+        modifier = modifier,
+        emphasis = action.emphasis ?: usual,
+        size = size,
+        width = width,
+        enabled = action.enabled,
+    )
 }
 
 /** The [leading] action at the start of a row and the [actions] at its end, or on lines of their own below. */
@@ -169,9 +182,15 @@ internal class OverlayMotion(
     val dimmed: Float get() = (scrim?.value ?: 1f).coerceIn(0f, 1f)
 }
 
+/** How an overlay and its scrim come and go, by the style's `moves`. */
+internal class OverlayMoves(
+    val enter: FiniteAnimationSpec<Float>,
+    val leave: FiniteAnimationSpec<Float> = enter,
+)
+
 /**
  * The layer a modal overlay lies on: a window over the whole screen, kept until the way out has played. Back and
- * Escape call [onDismiss]; taps beside the panel are the content's business, see [Scrim].
+ * Escape call [onDismiss], unless [closesOnBack] says no; taps beside the panel are the content's business, see [Scrim].
  */
 @Composable
 internal fun OverlayWindow(
@@ -179,6 +198,8 @@ internal fun OverlayWindow(
     onDismiss: () -> Unit,
     duration: OverlaySpeed = OverlaySpeed.Standard,
     scrim: OverlaySpeed = duration,
+    moves: OverlayMoves? = null,
+    closesOnBack: Boolean = true,
     content: @Composable BoxScope.(OverlayMotion) -> Unit,
 ) {
     if (LocalInlineOverlay.current != null) {
@@ -196,9 +217,16 @@ internal fun OverlayWindow(
     val dark = DSTheme.isDark
     // The window would keep the state inside it by itself, apart from the page it belongs to.
     val registry = LocalSaveableStateRegistry.current
+    val density = LocalDensity.current
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        properties =
+            DialogProperties(
+                dismissOnBackPress = closesOnBack,
+                dismissOnClickOutside = false,
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
     ) {
         val view = LocalView.current
         val window = (view.parent as? DialogWindowProvider)?.window
@@ -212,15 +240,20 @@ internal fun OverlayWindow(
         if (LocalOverlayShares.current) TouchesOnlyIn(LocalOverlayArea.current, view, window)
         val motion = DSTheme.motion
         val transition = rememberTransition(shown, label = "overlay")
-        val progress = transition.animateFloat({ duration.spec(motion) }, label = "overlay") { if (it) 1f else 0f }
-        val dim = transition.animateFloat({ scrim.spec(motion) }, label = "scrim") { if (it) 1f else 0f }
+        val progress = transition.animateFloat({ moves.at(targetState) ?: duration.spec(motion) }, label = "overlay") { if (it) 1f else 0f }
+        val dim = transition.animateFloat({ moves.at(targetState) ?: scrim.spec(motion) }, label = "scrim") { if (it) 1f else 0f }
         Box(Modifier.passesFocusOn().within(LocalOverlayArea.current).fillMaxSize()) {
-            CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
-                OutsideAnyPart { content(remember(progress, dim) { OverlayMotion(progress, dim) }) }
+            KeepTextSize(density) {
+                // What opens from here lies over this window, not under it in that of the page.
+                CompositionLocalProvider(LocalSaveableStateRegistry provides registry, LocalDSOverlayHost provides null) {
+                    OutsideAnyPart { content(remember(progress, dim) { OverlayMotion(progress, dim) }) }
+                }
             }
         }
     }
 }
+
+internal fun OverlayMoves?.at(open: Boolean): FiniteAnimationSpec<Float>? = if (open) this?.enter else this?.leave
 
 /** An overlay over a glass surface or a bar is not inside it, wherever the control that opens it stands. */
 @Composable
@@ -300,8 +333,17 @@ internal enum class OverlaySpeed {
 internal fun BoxScope.Scrim(
     motion: OverlayMotion,
     onTap: () -> Unit,
+) = Scrim(motion, strength = null, onTap)
+
+/** With a [strength] from 0 to 1 in place of the theme's. */
+@Composable
+internal fun BoxScope.Scrim(
+    motion: OverlayMotion,
+    strength: Float?,
+    onTap: () -> Unit,
 ) {
-    val color = DSTheme.colors.scrim
+    val own = DSTheme.colors.scrim
+    val color = if (strength == null) own else own.copy(alpha = strength)
     Box(Modifier.matchParentSize().outsideTap(onTap).drawBehind { drawRect(color, alpha = motion.dimmed) })
 }
 

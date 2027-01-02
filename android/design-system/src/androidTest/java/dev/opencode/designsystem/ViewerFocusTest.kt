@@ -18,6 +18,7 @@ import dev.opencode.designsystem.components.overlays.DSImageViewerLabels
 import dev.opencode.designsystem.components.overlays.DSViewerPicture
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -55,6 +56,9 @@ class ViewerFocusTest {
     }
 
     private fun bars(): Int = rule.onAllNodesWithContentDescription("Close").fetchSemanticsNodes().size
+
+    @After
+    fun touchAgain() = InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
 
     @Test
     fun theFocusLeavesABarThatHidesAndComesBackWithIt() {

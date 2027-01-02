@@ -166,11 +166,6 @@
     <string name="privacy_cover_unlock">Unlock</string>
 
     <string name="servers_title">Servers</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d Connection Profile</item>
-        <item quantity="other">%1$d Connection Profiles</item>
-    </plurals>
-    <string name="servers_saved">Saved</string>
     <string name="server_health_title">Server health</string>
     <string name="server_health_now">now</string>
     <string name="server_health_range_hour">1 h</string>
@@ -232,12 +227,11 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Auth failed</string>
     <string name="server_health_status_stopped">Not measuring</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Uptime %1$s · %2$d reconnect today</item>
-        <item quantity="other">Uptime %1$s · %2$d reconnects today</item>
+    <!-- End of the active server's status line on the Servers page, after "Live · 236 ms · ". %1$d is how many times the live connection dropped and came back in the last 24 hours. Keep it short. -->
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d reconnect in 24 h</item>
+        <item quantity="other">%1$d reconnects in 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Measuring…</string>
-    <string name="server_health_details">Details</string>
     <string name="server_health_open_details">Open server health</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ago</string>
@@ -343,8 +337,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Selected</string>
     <string name="home_sessions_title">Sessions</string>
-    <string name="home_servers_sheet_using_now">Using now</string>
-    <string name="home_servers_sheet_switch_to">Switch to</string>
     <string name="home_servers_sheet_manage">Manage in Settings</string>
     <string name="home_servers_sheet_sign_in_failed">Sign-in failed</string>
     <string name="home_servers_sheet_sign_in_failed_hint">The server rejected the saved sign-in.</string>
@@ -372,10 +364,6 @@
         <item quantity="other">%1$d projects</item>
     </plurals>
     <string name="home_main_checkout">main checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktrees</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">All %1$d worktree</item>
         <item quantity="other">All %1$d worktrees</item>
@@ -384,13 +372,7 @@
         <item quantity="one">%1$d running</item>
         <item quantity="other">%1$d running</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Show all %1$d</item>
-        <item quantity="other">Show all %1$d</item>
-    </plurals>
     <string name="home_show_fewer">Show fewer</string>
-    <string name="home_show_worktrees">Show worktrees of %1$s</string>
-    <string name="home_hide_worktrees">Hide worktrees of %1$s</string>
     <string name="home_reorder_note">Tap a project to change its icon. Drag to reorder. Worktrees stay with their project.</string>
     <string name="home_session_actions_title">Session actions</string>
     <string name="home_session_actions_rename">Rename session</string>
@@ -698,6 +680,8 @@
     <string name="session_chat_variant_default">Default</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Loading model…</string>
+    <!-- Banner in a chat whose project folder the server no longer has. -->
+    <string name="session_chat_folder_missing">Folder not found on the server. It may have been moved or deleted.</string>
     <string name="session_chat_model_notice_load_failed">Unable to load models. Tap Model to retry.</string>
     <string name="session_chat_model_notice_none_usable">No usable models are available. Tap Model to retry.</string>
     <string name="session_chat_model_notice_variant_unavailable">Remembered Variant is unavailable. Using Default.</string>
@@ -739,6 +723,8 @@
     <string name="session_chat_activity_review_permission_request">Review permission request</string>
     <string name="session_chat_activity_answer_question">Answer question</string>
     <string name="session_chat_activity_request_failed">Request failed</string>
+    <!-- Pill over the chat when the last reply stopped because the AI model's usage allowance ran out. -->
+    <string name="session_chat_activity_usage_limit">Usage limit reached</string>
     <string name="session_chat_activity_btw_failed">/btw failed · Retry</string>
     <string name="session_chat_activity_btw_failed_count">/btw failed ×%1$d · Retry</string>
     <string name="session_chat_activity_btw_ready">/btw answer ready</string>
@@ -802,6 +788,8 @@
     <string name="new_session_discard_draft">Discard draft</string>
     <string name="new_session_run_in_caption">Run session in</string>
     <string name="new_session_project">Project</string>
+    <!-- Title of the sheet that picks which project a new session runs in. -->
+    <string name="new_session_choose_project">Choose project</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Starts from</string>
     <string name="new_session_local">Local</string>
@@ -810,6 +798,8 @@
     <string name="new_session_created_on_send">Created when you send</string>
     <string name="new_session_search_projects">Search projects</string>
     <string name="new_session_no_project_matches">No matching projects</string>
+    <!-- Line under a project's name in the project list, shown instead of its path when the server no longer has the folder. -->
+    <string name="new_session_folder_not_found">Folder not found</string>
     <string name="new_session_add_project">Add project…</string>
     <string name="new_session_run_in_project">Run in %1$s</string>
     <string name="new_session_current_checkout">%1$s · current checkout</string>
@@ -1013,6 +1003,58 @@
     <string name="timeline_step_thought_duration">Thought · %1$s</string>
     <!-- %1$s is a tool title (LSP, Plan), %2$s its argument. -->
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Edited 2 files · Ran 2 commands". %1$s is the name of the one file it changed. -->
+    <string name="timeline_minimal_edited_named">Edited %1$s</string>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Edited 2 files · Ran 2 commands". %1$d is how many files it changed. -->
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Edited %1$d file</item>
+        <item quantity="other">Edited %1$d files</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Edited 2 files · Ran 2 commands". %1$d is how many shell commands it ran. -->
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Ran %1$d command</item>
+        <item quantity="other">Ran %1$d commands</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Ran 2 commands · Used Explore". %1$s is the name of the subagent it used. -->
+    <string name="timeline_minimal_used_named">Used %1$s</string>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Ran 2 commands · Used 3 agents". %1$d is how many subagents it used. -->
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Used %1$d agent</item>
+        <item quantity="other">Used %1$d agents</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Edited 2 files · Read orders.json". Past tense. %1$s is the name of the one file it read. -->
+    <string name="timeline_minimal_read_named">Read %1$s</string>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Edited 2 files · Read 3 files". Past tense. %1$d is how many files it read. -->
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Read %1$d file</item>
+        <item quantity="other">Read %1$d files</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did. %1$s is the text or file pattern it searched for. -->
+    <string name="timeline_minimal_searched_named">Searched %1$s</string>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did. %1$d is how many searches it made in the project's files or on the web. -->
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Searched %1$d time</item>
+        <item quantity="other">Searched %1$d times</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did. %1$s is the host of the web page it loaded, such as example.com. -->
+    <string name="timeline_minimal_fetched_named">Fetched %1$s</string>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did. %1$d is how many web pages it loaded. -->
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Fetched %1$d page</item>
+        <item quantity="other">Fetched %1$d pages</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did. %1$d is how many other tools it used, such as skills or MCP tools. -->
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Used %1$d tool</item>
+        <item quantity="other">Used %1$d tools</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Ran 2 commands · Thought 3 times". Past tense of think. %1$d is how many times the AI agent stopped to think. -->
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Thought %1$d time</item>
+        <item quantity="other">Thought %1$d times</item>
+    </plurals>
+    <!-- Minimal timeline line for a subagent that is still running. %1$s is its name, %2$s what it is doing now, such as "Explore: Searching roundTotal". -->
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <!-- %1$s is a list of counts, such as 4 reads · 2 greps. -->
     <string name="timeline_explore_title">Explored — %1$s</string>
     <!-- Joins two parts of a list. -->
@@ -1063,6 +1105,13 @@
     <!-- %1$d is the HTTP status, %2$s the failure message. -->
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Pick a model</string>
+    <!-- Under an error message in the chat: how many times in a row the same error stopped the reply. %1$d is the count, always 2 or more. -->
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+    <!-- %1$s is the count text ("5 times"), %2$s and %3$s are the clock times of the first and the last error ("15:30", "15:40"). -->
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Compact</string>
     <string name="session_chat_compact_status">Compacting…</string>
     <string name="session_chat_turn_sending">Sending…</string>
@@ -1206,7 +1255,7 @@
     <string name="session_chat_goal_resume_failed_reason">Couldn’t resume the goal: %1$s</string>
     <string name="session_chat_goal_clear_failed">Couldn’t clear the goal</string>
     <string name="session_chat_goal_clear_failed_reason">Couldn’t clear the goal: %1$s</string>
-    <!-- Snackbar after the Timeline Style picker; the argument is the chosen style's name (Standard, Step Rail, Activity Card). -->
+    <!-- Snackbar after the Timeline Style picker; the argument is the chosen style's name (Standard, Step Rail, Activity Card, Minimal). -->
     <string name="session_chat_timeline_style_notice">Timeline: %1$s. Change it any time in Settings.</string>
     <!-- Snackbar after the branch pill copied the branch name. -->
     <string name="session_chat_branch_copied">Branch name copied</string>
@@ -1274,6 +1323,10 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">One line per step on a rail, live while the agent works</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Activity Card</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Running steps on one live card that folds into a summary</string>
+    <!-- Name of a timeline style that shows each run of the agent's steps as one quiet line of text. -->
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimal</string>
+    <!-- Describes the Minimal timeline style. -->
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">One quiet line for each run of steps, with details a tap away</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Agent mode</string>
     <string name="session_chat_sheet_picker_back_to_providers">Back to providers</string>
@@ -1489,6 +1542,10 @@
     <string name="settings_timeline_style_step_rail_subtitle">One line per step on a rail, live while the agent works</string>
     <string name="settings_timeline_style_activity_card_title">Activity Card</string>
     <string name="settings_timeline_style_activity_card_subtitle">Running steps on one live card that folds into a summary</string>
+    <!-- Name of a timeline style that shows each run of the agent's steps as one quiet line of text. -->
+    <string name="settings_timeline_style_minimal_title">Minimal</string>
+    <!-- Describes the Minimal timeline style. -->
+    <string name="settings_timeline_style_minimal_subtitle">One quiet line for each run of steps, with details a tap away</string>
     <string name="settings_follow_up_title">Send while working</string>
     <string name="settings_follow_up_steer">Steer</string>
     <string name="settings_follow_up_queue">Queue</string>
@@ -1541,6 +1598,16 @@
     <string name="settings_rate_app_subtitle">A review helps others find the app</string>
     <string name="settings_star_on_github_title">Star on GitHub</string>
     <string name="settings_follow_on_x_title">Follow on X</string>
+    <!-- Settings › About row, its page title and the title of the one-time popup: ways to help the app (review, GitHub star, follow). Friendly; not customer support or technical help. -->
+    <string name="settings_support_us_title">Support us</string>
+    <!-- Subtitle of the Support us row. Verbs: review the app in the store, star it on GitHub, follow on X. -->
+    <string name="settings_support_us_subtitle">Review, star or follow</string>
+    <!-- Text on the Support us page and its one-time popup. Help means supporting the project, not getting help. -->
+    <string name="support_us_body">OpenCode Mobile is free and open source. There are a few quick ways to help.</string>
+    <!-- Primary button on the Support us popup; opens the Support us page. The person helps the project. -->
+    <string name="support_prompt_see_how">See how to help</string>
+    <!-- Secondary button on the Support us popup; a friendly no that closes it for good. -->
+    <string name="support_prompt_not_now">Maybe next time</string>
     <string name="diagnostics_title">Diagnostic Logs</string>
     <string name="diagnostics_loading">Loading diagnostic logs</string>
     <string name="diagnostics_entries_title">Entries</string>
@@ -1931,12 +1998,24 @@
     <string name="dictation_rerecord">Re-record</string>
     <!-- Button: insert every recording, shown while one recording is selected. -->
     <string name="dictation_insert_all">Insert all</string>
+    <!-- Button: send the text of all dictated recordings together as one chat message. -->
+    <string name="dictation_send_all">Send all</string>
+    <!-- Button: cancel automatic sending and review the text when transcription finishes. -->
+    <string name="dictation_review_instead">Review instead</string>
+    <!-- Status: the chat message will be sent automatically when transcription finishes. -->
+    <string name="dictation_will_send">Will send when ready</string>
+    <!-- Warning: the speech recognizer corrected words already on screen as it finalized the transcript. -->
+    <string name="dictation_changed">Transcript changed. Review before sending.</string>
+    <!-- Warning: transcription ended early. The partial text remains available for review. -->
+    <string name="dictation_incomplete">Transcription stopped early. Nothing was sent.</string>
     <string name="dictation_discard">Discard dictation</string>
     <string name="dictation_clear_selection">Clear selection</string>
     <string name="dictation_delete_recording">Delete recording</string>
     <string name="dictation_cancel_recording">Cancel recording</string>
     <!-- Button: stop recording and transcribe what was said. -->
     <string name="dictation_done">Done</string>
+    <!-- Button beside Send: stop recording and open the transcript to review before inserting or sending. A verb. -->
+    <string name="dictation_review">Review</string>
     <!-- Dictation review header: how many recordings the dictation holds. %d is the count. -->
     <plurals name="dictation_recording_count">
         <item quantity="one">%d recording</item>
@@ -1982,6 +2061,11 @@
     <string name="component_activity_card_working">Working</string>
     <!-- %1$s describes the activity row. -->
     <string name="component_activity_card_opens_activity">%1$s, opens activity</string>
+    <!-- After the Minimal timeline's summary of what the agent did, as in "Ran 2 commands · 1 failed". %1$d is how many of the steps failed. -->
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d failed</item>
+        <item quantity="other">%1$d failed</item>
+    </plurals>
     <!-- %1$s describes the image. -->
     <string name="component_image_loading_label">%1$s, loading</string>
     <string name="session_list_dock_new_session">New session</string>
@@ -2174,6 +2258,24 @@
     <string name="component_truncation_row_full_message_title">Show full message</string>
     <string name="component_truncation_row_full_message_caption">%1$s of %2$s characters shown</string>
     <string name="component_truncation_row_full_message_hint">Opens the whole message</string>
+    <!-- Second line of the card for a link to a GitHub pull request; the first line is its name. %1$s is the site, such as github.com. -->
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <!-- Second line of the card for a link to a GitHub issue; the first line is its name. %1$s is the site, such as github.com. -->
+    <string name="component_link_card_issue">Issue · %1$s</string>
+    <!-- Second line of the card for a link to a GitHub repository; the first line is its name. %1$s is the site, such as github.com. -->
+    <string name="component_link_card_repository">Repository · %1$s</string>
+    <!-- Second line of the card for a link to a GitHub file; the first line is its name. %1$s is the repository, such as owner/repo. -->
+    <string name="component_link_card_file">File · %1$s</string>
+    <!-- Second line of the card for a link to a GitHub folder; the first line is its name. %1$s is the repository, such as owner/repo. -->
+    <string name="component_link_card_folder">Folder · %1$s</string>
+    <!-- Second line of the card for a link to a GitHub release; the first line is its name. %1$s is the repository, such as owner/repo. -->
+    <string name="component_link_card_release">Release · %1$s</string>
+    <!-- Second line of the card for a link to a GitHub commit; the first line is its name. %1$s is the repository, such as owner/repo. -->
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <!-- Second line of the card for a link to a GitHub discussion; the first line is its name. %1$s is the repository, such as owner/repo. -->
+    <string name="component_link_card_discussion">Discussion · %1$s</string>
+    <!-- Second line of the card for a link to a web server on the user's own computer or network; the first line is its name. %1$s is its address, such as localhost:4096/doc. -->
+    <string name="component_link_card_local_server">Local server · %1$s</string>
     <!-- Row under a message's first three link cards; a tap shows the rest. %1$d is how many links are hidden. -->
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d more link</item>
@@ -2278,6 +2380,22 @@
     <string name="session_list_status_retrying">Retrying</string>
     <!-- %1$s is the file name. -->
     <string name="component_attachment_remove">Remove %1$s</string>
+    <!-- On a very small tile in the message composer, under "+11": opens every attachment. Keep it as short as possible, two short words at most. -->
+    <string name="component_composer_attachments_show_all">Show all</string>
+    <!-- Accessibility label of that tile. %1$d is the number of files attached to the message. -->
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Show all, %1$d attachment</item>
+        <item quantity="other">Show all, %1$d attachments</item>
+    </plurals>
+    <!-- Title of the sheet with every file attached to the message being written. -->
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d attachment</item>
+        <item quantity="other">%1$d attachments</item>
+    </plurals>
+    <!-- Button in the title row of that sheet, and the confirming button of the dialog it opens. Keep it short. -->
+    <string name="component_composer_attachments_remove_all">Remove all</string>
+    <!-- Title of the dialog that confirms removing every attachment from the message being written. -->
+    <string name="component_composer_attachments_remove_all_title">Remove all attachments?</string>
     <string name="component_composer_send_steer">Send as Steer</string>
     <string name="component_composer_next_permission">Next permission request</string>
     <string name="session_list_dock_project_filter">Project filter</string>

@@ -48,6 +48,7 @@ import dev.opencode.mobile.domain.message.MessageRepository
 import dev.opencode.mobile.domain.message.TranscriptPrefetcher
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.HomeStyle
+import dev.opencode.mobile.domain.preferences.SupportPromptPreferences
 import dev.opencode.mobile.domain.project.ProjectDomainAdapter
 import dev.opencode.mobile.domain.project.ProjectRepository
 import dev.opencode.mobile.domain.session.NewSessionDraftStart
@@ -941,6 +942,8 @@ class MainScreenViewModel
                 )
             if (!show) return
             HomeDisplayPreferences.finishRecentsPromo()
+            // Noted as it shows: closing it makes Home idle again, and Support us must still wait.
+            SupportPromptPreferences.noteOtherSheet(clock())
             _uiState.update { it.copy(recentsPromoVisible = true) }
         }
 
@@ -959,6 +962,41 @@ class MainScreenViewModel
         /** Not now, swipe down, or a tap outside. */
         fun dismissRecentsPromo() {
             _uiState.update { it.copy(recentsPromoVisible = false) }
+        }
+
+        /**
+         * Home is the visible, idle screen after it settled, and the Recents promo had its turn.
+         * Shows the Support us popup (#1430) once, a day after an update and after any other
+         * one-time sheet. Marked done the moment it shows.
+         */
+        fun onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch: Boolean) {
+            if (_uiState.value.supportPromptVisible) return
+            val now = clock()
+            if (whatsNewOfferedThisLaunch) {
+                SupportPromptPreferences.noteOtherSheet(now)
+            }
+            if (!SupportPromptPreferences.shouldShow(listLoaded = content is MainScreenUiState.Loaded, nowMs = now)) return
+            SupportPromptPreferences.finish()
+            _uiState.update { it.copy(supportPromptVisible = true) }
+            ProductAnalytics.logScreenView(
+                screenId = ProductAnalytics.Screen.SUPPORT_PROMPT,
+                presentation = ProductAnalytics.Presentation.SHEET,
+            )
+        }
+
+        /** See how to help ([opensSupportUs]), or Maybe next time, swipe down and a tap outside. */
+        fun closeSupportPrompt(opensSupportUs: Boolean) {
+            if (!_uiState.value.supportPromptVisible) return
+            _uiState.update { it.copy(supportPromptVisible = false) }
+            ProductAnalytics.logUserAction(
+                screenId = ProductAnalytics.Screen.SUPPORT_PROMPT,
+                actionId =
+                    if (opensSupportUs) {
+                        ProductAnalytics.Action.SUPPORT_PROMPT_OPEN
+                    } else {
+                        ProductAnalytics.Action.SUPPORT_PROMPT_DISMISS
+                    },
+            )
         }
 
         /** Home opened [sessionId]; a session removed from Recents comes back (#1217). */
@@ -1259,6 +1297,8 @@ data class HomeUiState(
     val pendingScopeRequest: HomeScopeRequest? = null,
     /** The one-time sheet inviting the day-by-day Home to try Recents (#1238). */
     val recentsPromoVisible: Boolean = false,
+    /** The one-time popup that leads to Support us (#1430). */
+    val supportPromptVisible: Boolean = false,
 )
 
 /** Home's paging: which scope loads more now, and which observed directories have more. */
@@ -1275,6 +1315,8 @@ data class HomeSessionPagingState(
 internal data class HomeDirectoryRows(
     val snapshot: SessionListSnapshot,
     val summaries: List<SessionSummary>,
+    /** Root of each busy sub-session; null until the server's status arrived. */
+    val busyRoots: Map<String, String>? = null,
 )
 
 /** A Home snackbar; the screen resolves [text] when it shows it. */

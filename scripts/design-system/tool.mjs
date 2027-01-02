@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { screenErrors } from "./screens.mjs";
-import { FAINTEST, FALLBACK, GLASS, TEXT_FALLBACK, contrast, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
+import { FAINTEST, FAINT_PLACEHOLDER, FAINT_WORDS, FALLBACK, GLASS, TEXT_FALLBACK, accept, contrast, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = join(root, "shared", "design-system");
@@ -28,7 +28,17 @@ function samples() {
 
 /** What counts as a number in a text, with cases that every platform tests its own code against. */
 const NUMBERS = join("samples", "numbers.json");
+/** How wide the actions of an Action Row are, with cases that every platform tests its own code against. */
+const ACTION_ROW = join("samples", "actionRow.json");
+/** Where the content in the place of a Top Bar's title stands, with cases that every platform tests its own code against. */
+const TOP_BAR = join("samples", "topBar.json");
+/** How tall a Menu gets and on which side it opens, with cases that every platform tests its own code against. */
+const MENU = join("samples", "menu.json");
+/** The steps an Action Row takes without a word of the style: README, "Sizes between two steps". */
+const ROW_STEPS = { padStep: 12, padLeast: 10 };
 const REFUSED = "glass.json";
+/** The colours that are too faint and stay, because the shipped app draws them. It is read here only, no renderer loads it. */
+const ACCEPTED = "accepted.json";
 /** Where glass is refused, for every renderer to read: contrast.mjs calculates it. */
 function refused() {
   const { styles } = read(join(source, "styles", "manifest.json"));
@@ -38,7 +48,7 @@ function refused() {
 /** The files a renderer loads, relative to the spec folder. */
 function bundle() {
   const styles = readdirSync(join(source, "styles")).filter((f) => f.endsWith(".json")).sort();
-  return ["catalog.json", "icons.json", "screens.json", REFUSED, SAMPLES, NUMBERS, ...styles.map((f) => join("styles", f))];
+  return ["catalog.json", "icons.json", "screens.json", REFUSED, SAMPLES, NUMBERS, ACTION_ROW, TOP_BAR, MENU, ...styles.map((f) => join("styles", f))];
 }
 
 function sync() {
@@ -66,6 +76,20 @@ const STATE = ["press", "pressedOverlay", "disabledOpacity", "focusWidth", "focu
 const PRESS = ["overlay", "scale", "sink"];
 /** How a press comes, where a platform has a form of its own: README, "Press, hover and haptics". Left out it is the first. */
 const PRESS_FORM = ["platform", "flat"];
+/** How a platform may draw lines of text other than by the role: README, the same place. */
+const LINES_OF = ["font", "trimmed"];
+/** The settings a style may set for one platform: README, "Where an app differs between its platforms". */
+const PER_PLATFORM = ["snackbar.shadowForm", "dialog.shadowForm", "dialog.actionSize", "bottomSheet.footRoom", "searchField.clearFocus", "textInput.areaPlaceholder", "formField.countDigits", "menu.separatorStroke", "menu.noRoom", "menu.countDigits", "menu.trackingGrows", "topBar.ruleReach", "topBar.windowControls", "splitPane.handlePress", "button.disabledMix", "buttonGroup.pressPlace", "splitButton.corners", "sectionHeader.trackingGrows", "button.labelAlign", "featureItem.titleText", "featureItem.titleWeight", "textInput.strokePlace", "searchField.strokePlace", "searchField.clear", "searchField.markColor", "searchField.clearColor", "searchField.clearCross", "snackbar.actionOverflow", "snackbar.hold", "snackbar.tap", "snackbar.announce", "snackbar.travel", "dialog.travel", "statTile.unitOrder", "meter.unitOrder", "focusRing.place", "slider.thumbShadow", "slider.defaultMarkColor", "inlineNotice.actionOverflow", "inlineNotice.ground", "segmentedControl.thumbShadow", "segmentedControl.trackCut", "tag.labelCut", "keyValueRow.inlineOverflow", "splitPane.activeColor", "splitPane.handleColor", "splitPane.handleHover", "splitPane.closing", "card.strokePlace", "menu.headingText", "menu.headingWeight", "menu.width", "menu.press", "menu.runs", "topBar.fill", "topBar.actionMaterial", "topBar.actionPress", "topBar.titleTarget", "topBar.titlePress", "topBar.subtitleKeeps", "topBar.rowHeight", "switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "treeRow.press", "button.press", "button.disabledLine", "button.labelCut", "selectableCard.press", "sectionHeader.actionPress", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press", "statTile.gap", "statTile.labelText", "statTile.detailText", "treeRow.subtitleColor", "treeRow.chevronColor", "featureItem.bodyColor", "actionTile.disabledColor", "slider.trackColor", "slider.thumbFill", "slider.tickPassed", "slider.defaultMark", "meter.trackColor", "meter.rowSplit"];
+/** The type roles a style may give a value of their own on Android: README, the same place. */
+const TYPE_ON_ANDROID = ["supporting"];
+/** The settings of a look a style may set for one platform. */
+const LOOK_PER_PLATFORM = ["listItem.subtitleColor", "listItem.disabledSubtitle", "surface.shadowForm", "listItem.disabledPart", "listItem.pressPlace", "listItem.strokePlace", "listItem.measures", "chips.letterFace", "swipeActions.labelFit", "swipeActions.press", "iconButton.secondaryFill", "chips.padY", "fab.shadowForm", "listItem.footerStroke", "surface.strokePlace", "surface.material", "selectableCard.titleText", "selectableCard.titleWeight", "selectableCard.tagGap", "selectableCard.press", "link.text", "link.weight", "link.press", "fab.surfaceFill", "fab.surfaceLine", "fab.material", "fab.press", "chips.fill", "chips.text", "listItem.subtitleText", "listItem.subtitleWeight", "listItem.captionText", "listItem.statusText", "listItem.staleColor", "listItem.captionDigits", "swipeActions.text", "swipeActions.weight", "swipeActions.reveal"];
+/** The curves a `moves` of a style may name. README, "How something moves". */
+const CURVES = ["out", "inOut", "standard", "accelerate"];
+/** The sizes between two steps a style may set for one platform. */
+const BETWEEN_PER_PLATFORM = ["formField", "selectableCard", "searchField", "snackbar", "dialog", "modal", "bottomSheet", "menu", "topBar", "surface", "swipeActions", "listItem", "chips", "splitButton", "fab", "button", "iconButton", "sectionHeader", "charts", "card", "statTile", "segmentedControl", "treeRow", "slider", "meter"];
+/** The controls whose change of value may tick: README, "Haptics". */
+const TICKS = ["switch", "checkbox", "chips", "selectableCard", "radioGroup", "segmentedControl", "dateTimePicker", "stepper", "slider", "picker"];
 /** The name of a look, without the style's id in front of one of its own. */
 const LOOK = /^[a-z][a-zA-Z]*$/;
 const COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
@@ -74,12 +98,12 @@ const COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const THUMB_FAIL = 1.5;
 
 function check() {
-  const errors = [];
+  const errors = [], accepted = read(join(source, ACCEPTED)), taken = [];
   const catalog = read(join(source, "catalog.json"));
   const types = catalog.settingTypes;
   const groups = new Set(catalog.groups.map((g) => g.id));
   if (JSON.stringify(catalog.colorFallback) !== JSON.stringify(FALLBACK)) errors.push("catalog: colorFallback is not FALLBACK in contrast.mjs");
-  for (const c of catalog.components) for (const [key, spec] of Object.entries(c.style)) if (spec.options?.includes("textFaint") && !FAINTEST.includes(`${c.id}.${key}`)) errors.push(`catalog: ${c.id}.${key} cannot offer textFaint, which is not for words: README, "The faintest words"`);
+  for (const c of catalog.components) for (const [key, spec] of Object.entries(c.style)) if (spec.options?.includes("textFaint") && ![...FAINTEST, ...FAINT_PLACEHOLDER, ...FAINT_WORDS].includes(`${c.id}.${key}`)) errors.push(`catalog: ${c.id}.${key} cannot offer textFaint, which is not for words: README, "The faintest words"`);
   if (JSON.stringify(catalog.textFallback) !== JSON.stringify(TEXT_FALLBACK)) errors.push("catalog: textFallback is not TEXT_FALLBACK in contrast.mjs");
   const byId = new Map();
   for (const c of catalog.components) {
@@ -106,7 +130,7 @@ function check() {
     if (!Object.keys(c.style).length || c.variants.look || c.content.includes("look")) errors.push(`catalog: ${c.id} cannot take looks: it has no settings, or a variant or content called look`);
   }
   for (const c of catalog.components) for (const [key, ends] of Object.entries(c.between ?? {})) {
-    if (ends.length !== 2 || !ends.every((end) => typeof end === "number" || types.size.includes(end) || types.text.includes(end))) errors.push(`catalog: ${c.id}.between.${key} needs two steps or numbers`);
+    if (ends.length !== 2 || !ends.every((end) => typeof end === "number" || types.size.includes(end) || types.radius.includes(end) || types.text.includes(end))) errors.push(`catalog: ${c.id}.between.${key} needs two steps or numbers`);
   }
   for (const c of catalog.components) if (c.extends && !byId.has(c.extends)) errors.push(`catalog: ${c.id} extends unknown ${c.extends}`);
 
@@ -161,6 +185,28 @@ function check() {
     for (const key of STATE) if (style.state?.[key] === undefined) at(`state lacks ${key}`);
     if (!PRESS.includes(style.state?.press)) at(`state.press ${style.state?.press}`);
     if (!PRESS_FORM.includes(style.state?.pressForm ?? "platform")) at(`state.pressForm ${style.state.pressForm}`);
+    for (const [where, list] of [["state", style.state], ...Object.entries(style.platforms ?? {})].map(([where, own]) => [where, own?.haptics])) if (list !== undefined) {
+      if (!Array.isArray(list)) at(`${where}.haptics is not a list`);
+      else for (const name of list) if (!TICKS.includes(name)) at(`${where}.haptics has ${name}, whose value does not tick`);
+    }
+    for (const [platform, own] of Object.entries(style.platforms ?? {})) {
+      if (!["android", "ios", "web"].includes(platform)) at(`platforms has unknown ${platform}`);
+      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "state" || key === "between" || key === "looks" || key === "moves" || (key === "typography" && platform === "android") || (key === "corners" && platform === "ios" && ["arcs", "system"].includes(value)) || (["pixels", "glass"].includes(key) && platform === "ios" && ["auto", "system"].includes(value)) || (key === "glassRefused" && platform === "ios" && ["solid", "system"].includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
+      for (const [role, { lines, ...t }] of Object.entries(own.typography ?? {})) {
+        if (!TYPE_ON_ANDROID.includes(role)) at(`platforms.${platform}.typography: ${role} cannot differ between platforms`);
+        if (Object.keys(t).sort().join() !== [...TYPE_KEYS].sort().join() || !FAMILIES.includes(t.family)) at(`platforms.${platform}.typography ${role} needs ${TYPE_KEYS.join(", ")}`);
+        if (lines !== undefined && lines !== "whole") at(`platforms.${platform}.typography ${role}: lines cannot be ${lines}`);
+      }
+      for (const [key, value] of Object.entries(own.state ?? {})) {
+        const fits = { press: () => PRESS.includes(value), pressedOverlay: () => value > 0 && value < 1, pressScale: () => value > 0 && value <= 1, pressPlace: () => platform !== "web" && ["under", "over"].includes(value), ...(platform === "android" ? { hoverOverlay: () => value > 0 && value < 1, focusOverlay: () => value > 0 && value < 1, pointer: () => ["arrow", "hand"].includes(value) } : {}), ...(platform === "ios" ? { pressLeast: () => value >= 0 && value <= 200, holdHaptic: () => ["medium", "soft"].includes(value) } : {}), focusOffset: () => value >= 0 }[key];
+        if (!fits) at(`platforms.${platform}.state: ${key} cannot differ between platforms`);
+        else if (!fits()) at(`platforms.${platform}.state.${key} cannot be ${value}`);
+      }
+      for (const [component, values] of Object.entries(own.components ?? {})) for (const [key, value] of Object.entries(values)) {
+        if (!PER_PLATFORM.includes(`${component}.${key}`)) at(`platforms.${platform}: ${component}.${key} cannot differ between platforms`);
+        else if (!(byId.get(component).style[key].options ?? types[byId.get(component).style[key].type]).includes(value)) at(`platforms.${platform}: ${component}.${key} cannot be ${value}`);
+      }
+    }
     if (typeof style.icon?.strokeWidth !== "number") at("icon.strokeWidth is missing");
     if (!["fill", "border"].includes(style.state?.solidBorder)) at(`state.solidBorder ${style.state?.solidBorder}`);
     for (const [component, overrides] of Object.entries(style.components ?? {})) {
@@ -177,16 +223,45 @@ function check() {
         else if (!(setting.type ? types[setting.type] : setting.options).includes(value)) at(`${component}.${key} cannot be ${value}`);
       }
     }
+    // README, "A share in percent": the two digits of the palette are what a renderer without it draws, so they have to be the nearest to it.
+    for (const [role, share] of Object.entries(style.alpha ?? {})) {
+      if (!(typeof share === "number" && share > 0 && share < 1)) at(`alpha ${role} is ${share}, and has to lie between 0 and 1`);
+      else for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) if (parseInt((theme[mode]?.[role] ?? "").slice(7) || "0", 16) !== Math.round(share * 255)) at(`alpha ${role} is ${share}, and theme ${theme.id} ${mode} has ${theme[mode]?.[role]}`);
+    }
+    // README, "A tint of the tone": how strong, for a component whose `fill` may be one.
+    for (const [component, tones] of Object.entries(style.tint ?? {})) for (const [tone, strength] of Object.entries(tones)) {
+      const c = byId.get(component);
+      if (!(c?.style.fill?.options?.includes("tint") || c?.style.iconContainer?.options.includes("surface"))) at(`tint has ${component}, which takes no fill tint`);
+      else if (tone === "neutral" || !c.variants.tone.includes(tone)) at(`tint ${component} has the tone ${tone}, which has no tint`);
+      else if (!(typeof strength === "number" && strength > 0 && strength < 1)) at(`tint ${component}.${tone} is ${strength}, and has to lie between 0 and 1`);
+    }
+    // How something moves: README, "How something moves".
+    for (const [from, own] of [["", style], ...Object.entries(style.platforms ?? {}).map(([name, x]) => [`platforms.${name}.`, x])]) for (const [component, moves] of Object.entries(own.moves ?? {})) for (const [move, how] of Object.entries(moves)) {
+      const here = `${from}moves ${component}.${move}`, { after = 0, ...rest } = how, keys = Object.keys(rest).sort().join(), within = (x, least, most) => typeof x === "number" && x >= least && x <= most;
+      if (!byId.get(component)?.moves?.includes(move)) at(`${here} is not in the catalogue`);
+      else if (!((keys === "ms" && rest.ms === 0) || (keys === "curve,ms" && within(rest.ms, 1, 1000) && CURVES.includes(rest.curve)) || (keys === "damping,spring" && within(rest.spring, 50, 1000) && within(rest.damping, 0.3, 1))) || !within(after, 0, 1000)) at(`${here} cannot be ${JSON.stringify(how)}`);
+      const time = own.between?.[component]?.[{ thumb: "slide", fill: "fill" }[move]];
+      if (time !== undefined && time !== how.ms) at(`${here} takes ${how.ms} ms, and between says ${time}`);
+    }
     // Sizes between two steps: README, "Sizes between two steps".
-    for (const [component, sizes] of Object.entries(style.between ?? {})) {
+    for (const [platform, own] of Object.entries(style.platforms ?? {})) for (const [component, looks] of Object.entries(own.looks ?? {})) for (const [name, values] of Object.entries(looks)) for (const [key, value] of Object.entries(values)) {
+      const here = `platforms.${platform}.looks: ${component} ${name}`, spec = LOOK_PER_PLATFORM.includes(`${component}.${key}`) && byId.get(component)?.style[key];
+      if (!style.looks?.[component]?.[name]) at(`${here} is not a look of the style`);
+      else if (!spec) at(`${here}: ${key} cannot differ between platforms`);
+      else if (!(spec.options ?? types[spec.type]).includes(value)) at(`${here}: ${key} cannot be ${value}`);
+    }
+    for (const [platform, own] of Object.entries(style.platforms ?? {})) for (const component of Object.keys(own.between ?? {})) if (!BETWEEN_PER_PLATFORM.includes(component)) at(`platforms.${platform}.between has ${component}, whose sizes cannot differ between platforms`);
+    for (const [component, sizes] of [style, ...Object.values(style.platforms ?? {})].flatMap((from) => Object.entries(from.between ?? {}))) {
       for (const [key, units, name] of Object.entries(sizes).flatMap(([key, value]) => (typeof value === "object" ? Object.entries(value).map((size) => [...size, key]) : [[key, value]]))) {
         if (name && !style.looks?.[component]?.[name]) at(`between has ${component} look ${name}, which the style does not define`);
         const ends = byId.get(component)?.between?.[key];
         if (!ends) { at(`between has ${component}.${key}, which the catalogue does not name`); continue; }
-        const [from, to] = ends.map((end) => (typeof end === "number" ? end : style.size?.[end] ?? style.typography?.[end]?.size));
-        if (typeof units !== "number" || !(units > from && units < to)) at(`between ${component}.${key} is ${units}, and has to lie between ${from} and ${to} (${ends.join(", ")})`);
+        const [from, to] = ends.map((end) => (typeof end === "number" ? end : style.size?.[end] ?? style.shape?.[end] ?? style.typography?.[end]?.size));
+        if (typeof units !== "number" || !((units > from || (units === 0 && from === 0)) && units < to)) at(`between ${component}.${key} is ${units}, and has to lie between ${from} and ${to} (${ends.join(", ")})`);
       }
     }
+    const steps = { ...ROW_STEPS, ...style.between?.actionRow };
+    if (!(steps.padLeast < steps.padStep)) at(`between actionRow.padLeast is ${steps.padLeast}, and has to lie under padStep, ${steps.padStep}`);
     // Named looks: README, "Named looks". Each sets only what the component's settings allow.
     const looks = [];
     for (const [component, named] of Object.entries(style.looks ?? {})) {
@@ -213,7 +288,10 @@ function check() {
       return settingsOf(id)[key].default;
     };
     const faint = new Set([...faintWords(style, styled), ...faintLines(style, styled), ...faintPlaceholders(style, styled)]);
-    faint.forEach(at);
+    const held = accept(id, [...faint], accepted);
+    held.left.forEach(at);
+    errors.push(...held.errors);
+    taken.push(...held.taken.map((t) => ({ id, ...t })));
     edgelessButton(style, styled).forEach(at);
     // Glass. The settings it depends on must allow it, and it must be readable over anything on every platform.
     const glassErrors = (component, value) => Object.entries(settingsOf(component)).flatMap(([key, setting]) => {
@@ -260,6 +338,10 @@ function check() {
   if (errors.length) {
     console.error(errors.join("\n"));
     process.exit(1);
+  }
+  if (taken.length) {
+    console.log(`accepted exceptions to the contrast rules, ${taken.length}:`);
+    for (const { id, message, why } of taken) console.log(`  ${id}: ${message} (${why})`);
   }
   const waves = [1, 2, 3].map((w) => catalog.components.filter((c) => c.wave === w).length);
   console.log(`design system ok: ${catalog.components.length} components (waves ${waves.join(", ")}), ${manifest.styles.length} styles`);

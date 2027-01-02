@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 /// Colour swatch beside a chart legend label.
@@ -58,6 +59,10 @@ struct OpenCodeChartCard<Content: View>: View {
     }
 
     var body: some View {
+        DSCard(look: DSCardLook(name: "opencode.chart"), content: { inside })
+    }
+
+    private var inside: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(openCode: title)
@@ -89,9 +94,6 @@ struct OpenCodeChartCard<Content: View>: View {
                 }
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .openCodeChartCardSurface()
     }
 }
 

@@ -134,7 +134,7 @@ private struct DSPickerList<Value: Hashable>: View {
         let radius = style.radius("radius")
         return VStack(spacing: 0) {
             ForEach(options.indices, id: \.self) { index in
-                if isDivided, index > 0 { DSDivider() }
+                if isDivided, index > 0 { DSDivider(color: style.separatorColor) }
                 row(options[index], corners: isCard ? corners(index, of: options.count) : [], radius: max(0, radius - line), isCard: isCard, style)
                     // A state shown in the playground belongs to the first option.
                     .environment(\.dsPreviewState, options[index].value == cursor ? .focused : isFirst && index == 0 ? previewState : nil)
@@ -142,7 +142,7 @@ private struct DSPickerList<Value: Hashable>: View {
             }
         }
         .dsTouchGap(vertical: 0)
-        .modifier(DSGroupBox(box: isCard ? DSBox(theme.grounds.fill(.surface, stroke: line), radius: radius) : nil))
+        .modifier(DSGroupBox(box: isCard ? DSBox(theme.grounds.fill(style.fill("fill"), stroke: line), radius: radius) : nil))
     }
 
     /// The edges of a card's row that are square, where it meets the next one.
@@ -316,7 +316,7 @@ private struct DSPickerWheelForm<Value: Hashable>: View {
         Group {
             if let rows { wheel(rows, mark, style) } else { standing(mark, style) }
         }
-        .dsHaptic(.changed, steps)
+        .dsTicks("picker", steps)
     }
 
     /// All options under each other, where there is no room to turn. The keys are those of the wheel.

@@ -227,6 +227,42 @@ struct SessionChatViewModelTests {
         #expect(ordered.map(\.id) == ["root-request", "child-request", "new-child-request"])
     }
 
+    // `makeViewModel` calls `startObserving()`, and nothing below suspends: what these tests
+    // read is what the first frame paints.
+    @Test func openingRunningSession_showsTheTurnBeforeAnyStreamDelivers() {
+        let viewModel = makeViewModel(sessionStatusLiveStore: HeldStatusLiveStore(
+            snapshot: SessionActivitySnapshot(
+                entries: ["ses-1": SessionActivityEntry(activity: .running, source: .server, observedAtMs: 0)],
+                seeded: true
+            )
+        ))
+        defer { viewModel.stopObserving() }
+
+        #expect(viewModel.uiState.workingIndicatorLabel != nil)
+    }
+
+    @Test func openingSessionNeedingInput_showsItsPromptsBeforeAnyStreamDelivers() {
+        // Another session's request must not hold back the open session's own.
+        let viewModel = makeViewModel(
+            permissionLiveStore: HeldPermissionLiveStore(requests: [
+                permissionRequest(id: "permission-other", sessionID: "ses-other"),
+                permissionRequest(id: "permission-1", sessionID: "ses-1"),
+            ])
+        )
+        defer { viewModel.stopObserving() }
+
+        #expect(viewModel.uiState.permissionRequest?.id == "permission-1")
+        #expect(viewModel.uiState.permissionQueueCount == 1)
+    }
+
+    @Test func openingSession_withNothingHeld_staysIdleUntilTheStreamsDeliver() {
+        let viewModel = makeViewModel(sessionStatusLiveStore: HeldStatusLiveStore(snapshot: nil))
+        defer { viewModel.stopObserving() }
+
+        #expect(viewModel.uiState.workingIndicatorLabel == nil)
+        #expect(viewModel.uiState.permissionRequest == nil)
+    }
+
     @Test func stalePermissionResponse_refreshesAndUsesWorktree() async {
         let request = permissionRequest(id: "permission-1", sessionID: "ses-1")
         let sessionRepository = FakeChatSessionRepository(
@@ -4024,6 +4060,8 @@ struct SessionChatViewModelTests {
 
         #expect(await waitUntil { viewModel.uiState.composer.isModelSelectionReady })
         #expect(sessionRepository.createSessionCallCount == 0)
+        // The server has no session to read yet (#1427).
+        #expect(sessionRepository.getSessionRequest == nil)
         #expect(viewModel.uiState.sessionID == OptimisticSessionCreate.placeholderSessionID)
         #expect(viewModel.uiState.draft != nil)
         #expect(viewModel.uiState.timeline == .empty)
@@ -4267,6 +4305,41 @@ struct SessionChatViewModelTests {
         #expect(viewModel.uiState.composer.text == "carry me")
         #expect(store.draft(forProfile: Self.draftProfileKey)?.place == .local)
         #expect(store.draft(forProfile: Self.draftProfileKey)?.projectKey == "path:/other")
+    }
+
+    @Test func draft_projectWithAMissingFolderSaysSoAndRecoversOnAnotherProject() async {
+        let gone = HomeProject(
+            key: "path:/gone",
+            projectID: nil,
+            displayName: "gone",
+            memberPaths: ["/gone"],
+            isRepository: false,
+            worktrees: [HomeWorktree(directory: "/gone", branch: nil, isMain: true)]
+        )
+        let viewModel = makeDraftViewModel(
+            FakeMessageRepository(messages: []),
+            modelRepository: MissingFolderModelRepository(missing: "/gone")
+        )
+        defer { viewModel.stopObserving() }
+        viewModel.updateDraftContext(NewSessionDraftContext(projects: [Self.draftProject, gone]))
+        await viewModel.loadMessages()
+        #expect(await waitUntil { viewModel.uiState.composer.isModelSelectionReady })
+
+        viewModel.selectDraftProject(key: "path:/gone")
+        #expect(await waitUntil { viewModel.uiState.composer.isFolderMissing })
+
+        let missing = viewModel.uiState.composer
+        #expect(missing.modelNotice == nil)
+        #expect(!missing.isModelSelectionReady)
+        // Not the last project's models, and not "Loading model…" forever.
+        #expect(missing.modelOptions.isEmpty)
+        #expect(missing.selectedModelLabel.resolved == "Model")
+        #expect(viewModel.uiState.draft?.usesProjectFolder == true)
+        #expect(viewModel.missingFolderDirectories == ["/gone"])
+
+        viewModel.selectDraftProject(key: Self.draftProject.key)
+        #expect(await waitUntil { viewModel.uiState.composer.isModelSelectionReady })
+        #expect(!viewModel.uiState.composer.isFolderMissing)
     }
 
     @Test func draft_discardClearsTheDraftAndLeaves() async {
@@ -4562,6 +4635,7 @@ struct SessionChatViewModelTests {
         _ repository: FakeMessageRepository,
         sessionRepository: FakeChatSessionRepository = FakeChatSessionRepository(),
         store: NewSessionDraftStore? = nil,
+        modelRepository: any ModelRepository = FakeModelRepository(),
         serverProtocol: ServerProtocol = .v1,
         worktreeRepository: any WorktreeRepository = UnavailableWorktreeRepository(),
         activeConnectionManager: ActiveConnectionManager? = nil
@@ -4569,6 +4643,7 @@ struct SessionChatViewModelTests {
         let store = store ?? NewSessionDraftStore()
         return makeViewModel(
             messageRepository: repository,
+            modelRepository: modelRepository,
             activeConnectionManager: activeConnectionManager,
             sessionRepository: sessionRepository,
             sessionID: OptimisticSessionCreate.placeholderSessionID,
@@ -6155,6 +6230,40 @@ struct SessionChatViewModelTests {
         #expect(preferences.timelineStyle == .stepRail)
     }
 
+    @Test func minimalStyle_redrawsTheOpenTimelinesRunsAsLines() async throws {
+        let preferences = SessionChatDisplayPreferences.shared
+        preferences.clear()
+        defer { preferences.clear() }
+        preferences.setTimelineStyle(.activityCard)
+        let repository = FakeMessageRepository(messages: [
+            Message(id: "msg-1", role: .user, text: "Run the tests", model: nil, mode: nil, sentAtEpochMs: nil),
+            Message(
+                id: "msg-2",
+                role: .assistant,
+                text: "",
+                parts: [.tool(ToolPart(id: "p1", toolName: "bash", status: .completed, input: ["command": .string("npm test")]))],
+                model: nil,
+                mode: nil,
+                sentAtEpochMs: nil
+            ),
+        ])
+        let viewModel = makeViewModel(messageRepository: repository)
+        await viewModel.loadMessages()
+        defer { viewModel.stopObserving() }
+        func run() -> SessionChatActivityCardBlock? {
+            guard case .activityCard(_, let card)? = viewModel.uiState.messages.last?.blocks.last else { return nil }
+            return card
+        }
+        await waitUntil { run() != nil }
+        #expect(run()?.style == .card)
+
+        preferences.setTimelineStyle(.minimal)
+
+        await waitUntil { run()?.style == .minimal }
+        #expect(run()?.id == "ac:p1")
+        #expect(run()?.style == .minimal)
+    }
+
     @Test func timelineStylePicker_dismissStoresActivityCard() async throws {
         let preferences = SessionChatDisplayPreferences.shared
         preferences.clear()
@@ -6315,6 +6424,26 @@ struct SessionChatViewModelTests {
             return
         }
         region.takeFinished(takeID: takeID, text: "big")
+    }
+
+    @Test func dictationSendUsesTheComposerAndFinalTranscript() async throws {
+        let repository = FakeMessageRepository()
+        let viewModel = makeViewModel(messageRepository: repository)
+        defer { viewModel.stopObserving() }
+        await viewModel.loadMessages()
+        let ready = await waitUntil { viewModel.dictationSendEnabled }
+        try #require(ready)
+        viewModel.updateComposerText("Hello there", cursor: 5)
+        let region = viewModel.dictationRegion
+        region.begin(languageLabel: "English", onDevice: true)
+        let id = try #require(region.state.dictation?.take?.id)
+        viewModel.dictation(.send)
+        #expect(!repository.sendPromptAsyncCalled)
+        region.takeFinished(takeID: id, text: "big wide")
+        let sent = await waitUntil { repository.sendPromptAsyncCalled }
+        #expect(sent)
+        #expect(repository.sentOptions?.text == "Hello big wide there")
+        #expect(viewModel.uiState.dictation == nil)
     }
 
     @Test func dictationInsert_splicesRecordingsAtCaretWithASeparatingSpace() {
@@ -6668,6 +6797,7 @@ struct SessionChatViewModelTests {
         sessionRepository: FakeChatSessionRepository? = nil,
         permissionLiveStore: (any PermissionLiveStore)? = nil,
         questionLiveStore: (any QuestionLiveStore)? = nil,
+        sessionStatusLiveStore: (any SessionStatusLiveStore)? = nil,
         sessionID: String = "ses-1",
         sessionTitle: String = "Title",
         serverProtocol: ServerProtocol = .v1,
@@ -6690,7 +6820,7 @@ struct SessionChatViewModelTests {
         // Mutations (send/rename/fork/new/permissions) require Connected; default fakes start Idle.
         eventStream.setConnectionState(.connected)
         let sessionRepository = sessionRepository ?? FakeChatSessionRepository()
-        let sessionStatusLiveStore = DefaultSessionStatusLiveStore(
+        let sessionStatusLiveStore = sessionStatusLiveStore ?? DefaultSessionStatusLiveStore(
             sessionRepository: sessionRepository,
             eventStream: eventStream
         )
@@ -7224,6 +7354,18 @@ private struct FakeModelRepository: ModelRepository {
 
     func listModelOptions(directory: String?) async throws -> ModelSelectionCatalog {
         catalog
+    }
+}
+
+/// Answers `LocationNotFoundError` for one directory, the default catalog for the rest.
+private struct MissingFolderModelRepository: ModelRepository {
+    let missing: String
+
+    func listModelOptions(directory: String?) async throws -> ModelSelectionCatalog {
+        if directory == missing {
+            throw ModelSelectionError.http(statusCode: 404, message: #"{"_tag":"LocationNotFoundError"}"#)
+        }
+        return FakeModelRepository().catalog
     }
 }
 
@@ -7957,6 +8099,34 @@ private final class FakePermissionLiveStore: PermissionLiveStore {
         }
     }
 
+    func clearCache() {}
+}
+
+/// Holds a value and never delivers it through the stream.
+@MainActor
+private final class HeldPermissionLiveStore: PermissionLiveStore {
+    private let requests: [PermissionRequest]
+
+    init(requests: [PermissionRequest]) {
+        self.requests = requests
+    }
+
+    func observePermissions(directory: String) -> AsyncStream<[PermissionRequest]> { AsyncStream { _ in } }
+    func currentPermissions(directory: String) -> [PermissionRequest]? { requests }
+    func clearCache() {}
+}
+
+/// Holds a value and never delivers it through the stream.
+@MainActor
+private final class HeldStatusLiveStore: SessionStatusLiveStore {
+    private let snapshot: SessionActivitySnapshot?
+
+    init(snapshot: SessionActivitySnapshot?) {
+        self.snapshot = snapshot
+    }
+
+    func observeActivity(directory: String) -> AsyncStream<SessionActivitySnapshot> { AsyncStream { _ in } }
+    func currentActivity(directory: String) -> SessionActivitySnapshot? { snapshot }
     func clearCache() {}
 }
 

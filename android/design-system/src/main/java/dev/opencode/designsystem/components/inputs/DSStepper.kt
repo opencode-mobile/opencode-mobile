@@ -21,10 +21,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
@@ -47,7 +49,7 @@ fun DSStepper(
     val press = rememberInputPress(enabled)
     val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke"))
     val line = fill.borderWidth
-    val haptics = rememberDSHaptics()
+    val haptics = rememberDSHaptics("stepper")
     val step = { by: Int ->
         haptics.ticked()
         onValueChange(value + by)
@@ -104,7 +106,7 @@ private fun StepButton(
         modifier =
             Modifier
                 .semantics { contentDescription = label }
-                .innerPressable(press, onClick, shape)
+                .innerPressable(press, onClick, shape, DSOverTint(shape).offGlass(fill))
                 .dsContainer(fill, shape, press = press)
                 .fillMaxHeight()
                 .defaultMinSize(minWidth = maxOf(height, DSTheme.size.touch)),

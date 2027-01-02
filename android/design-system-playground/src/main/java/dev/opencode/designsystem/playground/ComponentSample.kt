@@ -30,8 +30,15 @@ class SpecimenProps internal constructor(
     /** The variant that this specimen is an example of, when it is one. */
     private val axis: String? = null,
 ) {
-    /** The value of the variant [axis] as the component's own enum, whose entries have the catalogue's names. */
-    inline fun <reified E : Enum<E>> variant(axis: String): E = enumValueOf(variants.getValue(axis))
+    /**
+     * The value of the variant [axis] as the component's own enum, whose entries have the catalogue's names. The catalogue can be ahead of
+     * Android, and what has no entry yet is drawn as the first one.
+     */
+    inline fun <reified E : Enum<E>> variant(axis: String): E {
+        val value = variants.getValue(axis)
+        val entries = enumValues<E>()
+        return entries.firstOrNull { it.name == value } ?: entries.first()
+    }
 
     operator fun get(axis: String): String = variants.getValue(axis)
 
