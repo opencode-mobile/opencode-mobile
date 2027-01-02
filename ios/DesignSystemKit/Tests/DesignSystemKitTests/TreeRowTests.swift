@@ -25,6 +25,15 @@ struct TreeRowTests {
         #expect(try height(one, [:]) >= 44, "no less than a finger needs, where the style says nothing")
     }
 
+    /// The owner's word for iPhone: a file with its folder under it is as low as the app's own row, and the folder has the library's colour.
+    @Test func openCodesRowWithAFolderIsForty() throws {
+        let theme = try DSTheme(style: #require(DSLibrary.shared.style("opencode")))
+        func height(_ item: DSTreeItem) throws -> Int { try picture(row(item), width: 240, theme: theme).height - 40 }
+        #expect(try height(DSTreeItem(glyph: .folder, title: "Harbour", titleMaxLines: 1, subtitle: "walks/by-the-sea", subtitleMaxLines: 1)) == 40)
+        #expect(try height(DSTreeItem(glyph: .folder, title: "Harbour", titleMaxLines: 1)) == 36)
+        #expect(theme.component("treeRow").option("subtitleColor") == "textMuted")
+    }
+
     @Test func theShapeReachesPastTheTextAsFarAsItsPadding() throws {
         let theme = try theme(low.merging(["components": ["treeRow": ["selected": "surface"]]]) { $1 }, .surface)
         let shape = try red(picture(row(DSTreeItem(title: "", isSelected: true)), width: 240, theme: theme))
