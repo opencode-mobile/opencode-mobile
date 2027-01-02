@@ -4,9 +4,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -44,6 +46,7 @@ import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.draw.toneFill
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -150,7 +153,10 @@ fun DSInlineNotice(
                         ).padding(vertical = padY),
                 beside = beside,
                 keepsBeside = beside && style.option("actionOverflow") == "squeeze",
-                mark = { NoticeMark(media, (glyph ?: messageTone.messageGlyph()).takeIf { pictured }, ink) },
+                mark = {
+                    val alone = type.caption.takeIf { title == null && body != null }
+                    NoticeMark(media, (glyph ?: messageTone.messageGlyph()).takeIf { pictured }, ink, alone)
+                },
                 words = {
                     title?.let { DSLabel(it, type.bodyStrong) }
                     body?.let { DSLabel(it, type.caption, color = bodyInk) }
@@ -229,11 +235,13 @@ private fun closeFill(
         else -> dsFill("tonal", DSTone.neutral, DSTheme.component("iconButton").stroke("stroke"))
     }
 
+/** [alone] is the type of the words where no title stands over them. */
 @Composable
 private fun NoticeMark(
     media: Painter?,
     glyph: DSGlyph?,
     ink: Color,
+    alone: DSTypeRole?,
 ) {
     if (media != null) {
         Image(
@@ -247,8 +255,15 @@ private fun NoticeMark(
             contentScale = ContentScale.Crop,
         )
     } else if (glyph != null) {
-        // The icon sits on the first line of the title.
-        Box(Modifier.heightIn(min = DSTheme.type.bodyStrong.lineHeight()), contentAlignment = Alignment.Center) {
+        // The icon sits on the first line: that of the title, or of the words. Words alone can have a line lower than the icon,
+        // which then reaches past it above and below, and the notice is as tall as its words.
+        val line =
+            if (alone == null) {
+                Modifier.heightIn(min = DSTheme.type.bodyStrong.lineHeight())
+            } else {
+                Modifier.height(alone.lineHeight()).wrapContentHeight(unbounded = true)
+            }
+        Box(line, contentAlignment = Alignment.Center) {
             DSGlyphMark(glyph, DSTheme.size.iconMd, color = ink)
         }
     }
