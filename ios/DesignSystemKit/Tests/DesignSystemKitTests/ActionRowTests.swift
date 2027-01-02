@@ -43,6 +43,11 @@ struct ActionRowTests {
     @Test func aPartOfAPointIsNoPoint() {
         #expect(DSActionRowPlan.whole(52.02) == 52 && DSActionRowPlan.whole(52.06) == 53 && DSActionRowPlan.whole(52) == 52)
         #expect(plan(335.96).widths == Self.steps[0] && plan(335.9).widths == Self.steps[1])
+        // Less than half a pixel is none either, and a pixel is one.
+        for scale in [2, 3] as [CGFloat] {
+            func widths(_ room: CGFloat) -> [CGFloat] { DSActionRowPlan(steps: Self.steps, room: room, gap: 8, pixel: 1 / scale).widths }
+            #expect(widths(335.9) == Self.steps[0] && widths(336 - 1 / scale) == Self.steps[1])
+        }
     }
 
     @Test func oneTwoOrFourActions() {

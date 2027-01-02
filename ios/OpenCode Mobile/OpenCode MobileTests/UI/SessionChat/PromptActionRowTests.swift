@@ -5,10 +5,13 @@ import Testing
 import UIKit
 
 /// The permission prompt's row: Deny with its menu, Always and Allow once.
+/// One after another, and off the main thread after every row: tests that wait for something share that thread.
+@Suite(.serialized)
 @MainActor
 struct PromptActionRowTests {
     private final class Seen {
         var sizes: [CGSize] = Array(repeating: .zero, count: 3)
+        var tops: [CGFloat] = [0, 0, 0]
         var made = 0
     }
 
@@ -21,6 +24,19 @@ struct PromptActionRowTests {
         var body: some View { content.onAppear { if isNew { seen.made += 1; isNew = false } } }
     }
 
+    /// Writes down how wide a button is placed. `onGeometryChange` leaves out changes when there are many in one frame.
+    private struct Watched: Layout {
+        let index: Int
+        nonisolated(unsafe) let seen: Seen
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize { subviews[0].sizeThatFits(proposal) }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+            MainActor.assumeIsolated { (seen.sizes[index], seen.tops[index]) = (bounds.size, bounds.minY) }
+            subviews[0].place(at: bounds.origin, proposal: proposal)
+        }
+    }
+
     private struct Row: View {
         let words: [String]
         var loading: Int?
@@ -28,22 +44,24 @@ struct PromptActionRowTests {
 
         var body: some View {
             DSActionRow {
-                Kept(seen: seen) {
-                    OpenCodeSplitButton(
-                        title: .verbatim(words[0]), menuAccessibilityLabel: "More", enabled: loading == nil, contrast: .low, isLoading: loading == 0, action: {}, menuAction: {}
-                    )
+                Watched(index: 0, seen: seen) {
+                    Kept(seen: seen) {
+                        OpenCodeSplitButton(
+                            title: .verbatim(words[0]), menuAccessibilityLabel: "More", enabled: loading == nil, contrast: .low, isLoading: loading == 0, action: {}, menuAction: {}
+                        )
+                    }
                 }
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { seen.sizes[0] = $0 }
                 button(1, contrast: .low)
                 button(2, contrast: .high)
             }
         }
 
         private func button(_ index: Int, contrast: OpenCodeButtonContrast) -> some View {
-            Kept(seen: seen) {
-                OpenCodeButton(variant: .compactText(title: .verbatim(words[index])), enabled: loading == nil, contrast: contrast, isLoading: loading == index, action: {})
+            Watched(index: index, seen: seen) {
+                Kept(seen: seen) {
+                    OpenCodeButton(variant: .compactText(title: .verbatim(words[index])), enabled: loading == nil, contrast: contrast, isLoading: loading == index, action: {})
+                }
             }
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { seen.sizes[index] = $0 }
         }
     }
 
@@ -51,6 +69,12 @@ struct PromptActionRowTests {
         let row: Row
         let room: CGFloat
         var body: some View { row.frame(width: room).openCodeTheme() }
+    }
+
+    /// The window alone does not lay out a view whose content is new: the buttons would keep their old widths.
+    private func layOut(_ host: UIViewController) {
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
     }
 
     /// The row at each width in turn, in one window: its height and the sizes of the buttons.
@@ -62,7 +86,7 @@ struct PromptActionRowTests {
         defer { window.isHidden = true }
         let rows = rooms.map { room in
             host.rootView = Resized(row: row, room: room)
-            window.layoutIfNeeded()
+            layOut(host)
             return (host.sizeThatFits(in: CGSize(width: 1000, height: 1000)).height, seen.sizes)
         }
         return (rows, seen.made)
@@ -100,6 +124,169 @@ struct PromptActionRowTests {
             }
         }
         print("PROMPTROW \(Self.languages.count) languages, on two lines:", wrapped.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value.count) \($0.value.joined(separator: " "))" })
+    }
+
+    // MARK: Widths that are no whole points
+
+    /// The widths by the rule in the spec, from those on a line with room to spare. Nil where one line is not enough.
+    private func expected(_ usual: [CGFloat], _ room: CGFloat) -> [CGFloat]? {
+        let word = usual[0] - 44 - 32
+        for (pad, menu) in [(16, 44), (12, 44), (10, 44), (10, 36)] as [(CGFloat, CGFloat)] {
+            let sizes = [max(44, word + 2 * pad) + menu, usual[1] - 2 * (16 - pad), usual[2] - 2 * (16 - pad)]
+            if sizes.reduce(16, +) <= room { return sizes }
+        }
+        return nil
+    }
+
+    /// The row at the top left corner of a window on the screen of `scale`.
+    private struct Cornered: View {
+        let row: Row
+        let room: CGFloat
+        var body: some View { row.frame(width: room).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).ignoresSafeArea().openCodeTheme() }
+    }
+
+    /// Calls `check` for every language with a way to lay the row out at a width, which says how wide the buttons are and whether they share a line.
+    /// What it returns is handed to `after`, which has time away from the main thread.
+    private func inEveryLanguage<Found>(
+        scale: CGFloat, _ check: (String, UIView, (CGFloat) async -> (sizes: [CGFloat], isOneLine: Bool)) async throws -> Found,
+        after: (String, Found) async -> Void = { _, _ in }
+    ) async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        for language in Self.languages {
+            try await after(language, inOneLanguage(language, scene: scene, scale: scale, check))
+            // Lets go of the views: those of all languages together are more than SwiftUI can hold.
+            try await Task.sleep(for: .milliseconds(1))
+        }
+    }
+
+    private func inOneLanguage<Found>(
+        _ language: String, scene: UIWindowScene, scale: CGFloat,
+        _ check: (String, UIView, (CGFloat) async -> (sizes: [CGFloat], isOneLine: Bool)) async throws -> Found
+    ) async throws -> Found {
+        let seen = Seen(), row = try Row(words: #require(Self.words(language)), seen: seen)
+        let host = UIHostingController(rootView: Cornered(row: row, room: 900)), window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 1000, height: 140)
+        host.traitOverrides.displayScale = scale
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true; window.rootViewController = nil }
+        return try await check(language, host.view) { room in
+            await Task.yield()
+            host.rootView = Cornered(row: row, room: room)
+            layOut(host)
+            return (seen.sizes.map(\.width), Set(seen.tops).count == 1)
+        }
+    }
+
+    /// All pixels in between take half a minute on the main thread, in which tests that wait for something run out of time.
+    private static let isWhole = ProcessInfo.processInfo.environment["EVERY_PIXEL"] != nil
+
+    /// Every language from 320, or from where the row starts to tighten, down to the break: the pixels round each step, and a hair under each.
+    /// With `TEST_RUNNER_EVERY_PIXEL=1` it is every pixel.
+    @Test(arguments: [CGFloat(2), 3]) func everyPixelHasItsStepInEveryLanguage(scale: CGFloat) async throws {
+        var count = 0, wrong: [String: [String]] = [:]
+        try await inEveryLanguage(scale: scale) { language, _, drawn in
+            let usual = await drawn(900).sizes
+            #expect(usual.allSatisfy { $0 == $0.rounded() && $0 > 32 }, "\(language)")
+            var step = max(320, usual.reduce(18, +)) * scale
+            while true {
+                let whole = step / scale, rule = expected(usual, (whole + 0.05).rounded(.down))
+                guard Self.isWhole || expected(usual, (whole + 1.05).rounded(.down)) != rule || expected(usual, (whole - 0.95).rounded(.down)) != rule else {
+                    step -= 1
+                    continue
+                }
+                for hair in [0, 0.1] as [CGFloat] {
+                    let (sizes, isOneLine) = await drawn(whole - hair), place = "\(language) at \(whole) less \(hair): \(sizes)"
+                    count += 1
+                    if let rule {
+                        if !isOneLine || zip(sizes, rule).contains(where: { abs($0 - $1) > 0.001 }) { wrong["another step, less \(hair)", default: []].append(place + ", not \(rule)") }
+                    } else if isOneLine { wrong["no break", default: []].append(place) }
+                }
+                if rule == nil { break }
+                step -= 1
+            }
+        }
+        print("PROMPTWIDTHS \(count) in \(Self.languages.count) languages at \(scale)x")
+        for (fault, places) in wrong { Issue.record("\(fault): \(places.count), such as \(places.prefix(3))") }
+    }
+
+    /// The first line of a row as it is drawn.
+    private struct Picture: Sendable {
+        let room: CGFloat
+        let bytes: [UInt8]
+        let width, height: Int
+        /// Where the words are, in pixels: without the arrow half, and inside the line round each button.
+        let words: [Range<Int>]
+    }
+
+    private func picture(_ view: UIView, _ sizes: [CGFloat], word: CGFloat, room: CGFloat, scale: CGFloat) throws -> Picture {
+        let width = Int((room * scale).rounded(.up)), height = Int(40 * scale)
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        try bytes.withUnsafeMutableBytes { bytes in
+            let context = try #require(CGContext(
+                data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ))
+            context.translateBy(x: 0, y: CGFloat(height))
+            context.scaleBy(x: scale, y: -scale)
+            view.layer.render(in: context)
+        }
+        let last = room - sizes[2], middle = last - 8 - sizes[1], menu = min(44, sizes[0] - max(44, word + 20))
+        let words = [(0, sizes[0] - menu), (middle, sizes[1]), (last, sizes[2])].map { start, length in
+            Int(((start + 4) * scale).rounded()) ..< Int(((start + length - 4) * scale).rounded())
+        }
+        return Picture(room: room, bytes: bytes, width: width, height: height, words: words)
+    }
+
+    /// How far the letters of each button reach and how much ink they have, in pixels. It takes its time, and so not that of the main thread.
+    @concurrent private nonisolated static func ink(_ pictures: [Picture], scale: CGFloat) async -> [[(reach: Int, ink: Int)]] {
+        pictures.map { picture in
+            picture.words.map { place in
+                func red(_ x: Int, _ y: Int) -> Int { Int(picture.bytes[(y * picture.width + x) * 4]) }
+                let ground = red(place.lowerBound, picture.height / 2), edge = Int(5 * scale)
+                var reach: (Int, Int)?, ink = 0
+                for x in place {
+                    var dark = 0
+                    for y in edge ..< picture.height - edge { dark += abs(red(x, y) - ground) }
+                    if dark > 120 { reach = (reach?.0 ?? x, x) }
+                    ink += dark
+                }
+                return (reach.map { $0.1 - $0.0 + 1 } ?? 0, ink)
+            }
+        }
+    }
+
+    /// A hair under the last width of every step, where a word has no more room than it needs.
+    @Test(arguments: [CGFloat(2), 3]) func noLetterIsLostAtTheEdgeOfAStep(scale: CGFloat) async throws {
+        var count = 0, wrong: [String] = []
+        try await inEveryLanguage(scale: scale) { _, view, drawn in
+            let usual = await drawn(900).sizes, word = usual[0] - 76, widest = usual.reduce(16, +)
+            var edges: [CGFloat] = [], last = expected(usual, widest)
+            for room in stride(from: widest, to: 0, by: -1) {
+                let next = expected(usual, room - 1)
+                if next != last { edges.append(room) }
+                guard next != nil else { break }
+                last = next
+            }
+            // The first one has room to spare, and the others are compared with it.
+            var pictures: [Picture] = []
+            for room in [widest + 20] + edges.flatMap({ Self.isWhole ? [$0, $0 - 0.1] : [$0 - 0.1] }) {
+                let sizes = await drawn(room).sizes
+                try pictures.append(picture(view, sizes, word: word, room: room, scale: scale))
+            }
+            return pictures
+        } after: { language, pictures in
+            let found = await Self.ink(pictures, scale: scale), whole = found[0]
+            #expect(whole.allSatisfy { $0.reach > Int(8 * scale) && $0.ink > 2000 }, "\(language): \(whole)")
+            for (picture, words) in zip(pictures, found).dropFirst() {
+                count += 1
+                for (index, (now, then)) in zip(words, whole).enumerated() where abs(now.reach - then.reach) > 2 || abs(now.ink - then.ink) * 12 > then.ink {
+                    wrong.append("\(language) \(index) at \(picture.room): \(now), not \(then)")
+                }
+            }
+        }
+        print("PROMPTINK \(count) pictures in \(Self.languages.count) languages at \(scale)x")
+        #expect(wrong.isEmpty, "\(wrong.count), such as \(wrong.prefix(4))")
     }
 
     /// The words round the row keep theirs too.
