@@ -60,7 +60,7 @@ fun DSActionRow(
                     shares = shares,
                 )
             val bounded = constraints.hasBoundedWidth
-            val room = if (bounded) constraints.maxWidth / density.toDouble() else Double.POSITIVE_INFINITY
+            val room = if (bounded) roomOf(constraints.maxWidth, density) else Double.POSITIVE_INFINITY
             val lines = rule.lines(room, children.map { widthsOf(it, give) })
             placeLines(children, lines.map { line -> line.map { it.width } }, gap.roundToPx(), constraints)
         }
@@ -118,6 +118,12 @@ private fun MeasureScope.placeLines(
 private fun Density.px(units: Double): Int = (units * density).roundToInt()
 
 /**
+ * The least [room] beside a label, in pixels. A button's width, its sides, its line and its second half are each rounded by themselves,
+ * which can take a pixel or two: they come off the room here, or the label would break for want of one.
+ */
+private fun Density.leastPx(room: Dp): Int = (room.toPx().toInt() - 1).coerceAtLeast(0)
+
+/**
  * What the buttons of an Action Row give up when they get less room than they would like: the [side] room down to [sideLeast], and the
  * second half of a Split Button down to [menuLeast]. Null anywhere else, where a button keeps both. A button here answers a parent that
  * asks for its width in whole units, so that the row can tell its label from its side room.
@@ -172,7 +178,7 @@ internal data class RowSides(
         val side =
             if (constraints.hasBoundedWidth) {
                 val free = constraints.maxWidth - measurable.maxIntrinsicWidth(Constraints.Infinity)
-                (free / 2).coerceIn(least.roundToPx(), full.roundToPx())
+                (free / 2).coerceIn(leastPx(least), full.roundToPx())
             } else {
                 full.roundToPx()
             }
@@ -239,7 +245,7 @@ private class RowHalvesPolicy(
         val widest = maxOf(first.maxIntrinsicWidth(Constraints.Infinity), least.roundToPx()) + apart + most.roundToPx()
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(widest, constraints.minWidth)
         val free = width - apart - maxOf(first.minIntrinsicWidth(Constraints.Infinity), least.roundToPx())
-        val end = free.coerceIn(give.menuOf(most).roundToPx(), most.roundToPx()).coerceAtMost(width)
+        val end = free.coerceIn(leastPx(give.menuOf(most)), most.roundToPx()).coerceAtMost(width)
         val start = (width - apart - end).coerceAtLeast(0)
 
         fun Measurable.at(units: Int) = measure(Constraints(units, units, 0, constraints.maxHeight))

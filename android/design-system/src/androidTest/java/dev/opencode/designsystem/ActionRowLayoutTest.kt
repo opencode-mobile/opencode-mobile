@@ -62,6 +62,9 @@ class ActionRowLayoutTest {
     private val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
 
     private var room by mutableStateOf(WIDE)
+
+    /** Null is the density of the device. */
+    private var density by mutableStateOf<Float?>(null)
     private var loading by mutableStateOf<String?>(null)
     private var enabled by mutableStateOf(true)
     private var menuTaps by mutableIntStateOf(0)
@@ -76,7 +79,7 @@ class ActionRowLayoutTest {
     ) = rule.setContent {
         CompositionLocalProvider(
             LocalLayoutDirection provides direction,
-            LocalDensity provides Density(LocalDensity.current.density, scale),
+            LocalDensity provides Density(density ?: LocalDensity.current.density, scale),
         ) {
             DSTheme(style.withSettings(settings), dark = false) {
                 Box(Modifier.background(Color.White).width(room).testTag("room")) {
@@ -142,6 +145,57 @@ class ActionRowLayoutTest {
     @Test
     fun theButtonsGiveUpRoomInStepsAndThenTheLineBreaks() {
         show()
+        // Where a unit is no whole number of pixels, a width in units is rounded before the row gets it.
+        (listOf(null) + DENSITIES).forEach {
+            rule.runOnIdle {
+                density = it
+                room = WIDE
+            }
+            rule.waitForIdle()
+            stepsThenTwoLines()
+        }
+    }
+
+    /** Each part of a button is rounded to a pixel by itself. None of them may take the pixel its label needs. */
+    @Test
+    fun noLabelBreaksForAPixelWhileTheRowIsOneLine() {
+        var labels by mutableStateOf(listOf("Deny", "Always", "Allow once"))
+        var at by mutableStateOf(DENSITIES.first())
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(at, 1f)) {
+                DSTheme(style) {
+                    Box(Modifier.width(room)) {
+                        DSActionRow {
+                            DSSplitButton(labels[0], {}, "More", {})
+                            DSButton(labels[1], {})
+                            DSButton(labels[2], {})
+                        }
+                    }
+                }
+            }
+        }
+        var rows = 0
+        listOf(labels, listOf("No", "Later", "Yes"), listOf("Refuse", "Each time", "Just now"), listOf("Stop", "Skip it", "Go on")).forEach { words ->
+            DENSITIES.forEach { density ->
+                rule.runOnIdle {
+                    labels = words
+                    at = density
+                }
+                var units = 320
+                while (true) {
+                    give(units)
+                    if (bounds(words[0]).top != bounds(words[2]).top) break
+                    words.forEach { assertTrue("$it at $density in $units", words(it).lineCount == 1 && isWhole(it)) }
+                    assertTrue("$words at $density in $units", bounds(words[2]).right <= units.dp + 0.8.dp)
+                    rows++
+                    units--
+                }
+            }
+        }
+        assertTrue("$rows rows", rows > 500)
+    }
+
+    private fun stepsThenTwoLines() {
         val natural = widths()
         val need = (natural[0] + natural[2] + natural[3] + 16.dp).value.roundToInt()
         assertEquals(44f, natural[1].value, 0.8f)
@@ -315,5 +369,8 @@ class ActionRowLayoutTest {
 
     private companion object {
         val WIDE = 400.dp
+
+        /** Of phones, and of a phone with its display size changed. */
+        val DENSITIES = listOf(2f, 2.625f, 2.75f, 2.8125f, 3f)
     }
 }

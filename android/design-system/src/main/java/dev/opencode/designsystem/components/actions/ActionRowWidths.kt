@@ -104,6 +104,15 @@ internal fun wholeWidth(width: Double): Double = ceil(width - MEASURED)
 /** The room there is, in whole units. */
 internal fun wholeRoom(room: Double): Double = if (room.isInfinite()) room else floor(room + MEASURED)
 
+/**
+ * The room a parent gives in [pixels], in dp. A parent that is whole units wide was rounded to a pixel, which can make it up to half a
+ * pixel smaller; that half is given back, or 300 would count as 299.
+ */
+internal fun roomOf(
+    pixels: Int,
+    density: Float,
+): Double = (pixels + 0.5) / density
+
 private const val MEASURED = 0.05
 
 private const val NOISE = 1e-6

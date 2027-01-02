@@ -2,6 +2,8 @@ package dev.opencode.designsystem
 
 import dev.opencode.designsystem.components.actions.ActionRowRule
 import dev.opencode.designsystem.components.actions.ActionWidths
+import dev.opencode.designsystem.components.actions.roomOf
+import dev.opencode.designsystem.components.actions.wholeRoom
 import dev.opencode.designsystem.components.actions.wholeWidth
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -12,6 +14,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
+import kotlin.math.roundToInt
 
 class ActionRowTest {
     private val samples = Json.parseToJsonElement(File("src/main/assets/design-system/samples/actionRow.json").readText()).jsonObject
@@ -92,6 +95,16 @@ class ActionRowTest {
             listOf(listOf(128.0, 68.0)),
             rule.lines(Double.POSITIVE_INFINITY, listOf(ActionWidths(52.0, 44.0), ActionWidths(36.0))).map { line -> line.map { it.width } },
         )
+    }
+
+    /** A parent that is so many units wide gives a row as many, whatever rounding to a pixel took or added. */
+    @Test
+    fun `a width in whole units is the same room at every density`() {
+        listOf(1.5f, 2f, 2.625f, 2.75f, 2.8125f, 3f, 3.375f, 3.5f, 4f).forEach { density ->
+            (100..900).forEach { units ->
+                assertEquals("$units at $density", units.toDouble(), wholeRoom(roomOf((units * density).roundToInt(), density)), 0.0)
+            }
+        }
     }
 
     private companion object {
