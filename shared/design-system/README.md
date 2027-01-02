@@ -14,7 +14,7 @@ renderer has a bug.
 | `screens.md` | The sample screens every playground builds, with their exact content |
 | `screens.json` | The same screens as data: title, group, the mode to judge each in, and which are drawn on the web only |
 | `playground.md` | What the three playgrounds share: areas, controls, the Components, Screens and Compare pages |
-| `samples/` | The texts Rendered Markdown is shown with, and what they parse to. `numbers.json`: what counts as a number, with cases to test against. `actionRow.json` and `topBar.json`: widths and places, as cases |
+| `samples/` | The texts Rendered Markdown is shown with, and what they parse to. `numbers.json`: what counts as a number, with cases to test against. `actionRow.json`, `topBar.json` and `menu.json`: sizes and places, as cases |
 | `styles/manifest.json` | The styles that ship, in display order, and the default |
 | `styles/<id>.json` | One style: colour themes, typography, shape, spacing, size, stroke, elevation, motion, press and focus behaviour, per-component settings |
 
@@ -289,8 +289,8 @@ set one.
 | `menu.padX`, `menu.padY`, `menu.subtitlePadY`, `menu.textGap` | The padding of an item at the sides, above and below, what one with a subtitle has there besides, and the room between label and subtitle | `lg`, `xs`, 0 and 0 |
 | `menu.leastWidth`, `menu.labelWidth` | The least width of the menu, and the most the words of an item take: a longer label goes on to a second line inside it, or is cut with `labelCut: end` | 198 and no limit |
 | `menu.offset`, `menu.barInset`, `menu.windowInset` | How far the menu stands from what opened it, from the end of a bar with `placement: barEnd`, and from the sides of the window at least | `xs`, 0, and `screen` for a Menu, `xs` for a Context Menu |
-| `menu.tallestShare` | With `tallest: share`, the part of the window's height the menu grows to before it scrolls. A Context Menu has that of Menu | 0.6 |
-| `menu.endInset` | With `tallest: room`, and with a `menu.tallestShare`, how far the menu stays from the safe edge it grows towards | `xs` |
+| `menu.tallestShare` | With `tallest: share`, the part of the window's whole height the menu grows to before it scrolls, its line with it. A Context Menu has that of Menu | 0.6 |
+| `menu.endInset` | How far the menu stays from the safe edge it grows towards, with either word of `tallest`. A Context Menu has that of Menu | `xs` |
 | `menu.trailingGap` | The least room before a shortcut or a count in a menu that keeps a column for its glyphs. One without such a column has `lg` | `lg` |
 | `menu.itemInset` | On iOS, how far the shape of `itemRadius` stays inside the menu at both sides | 0 |
 | `menu.disabled`, `menu.headingTracking` | How strong a disabled item with `disabledLook: faint` is, from 0 to 1, and the tracking of a heading with `headingWeight: semibold`, in units | that of the style, and that of the role |
@@ -1080,7 +1080,9 @@ For these too the web gallery does not preview the OpenCode style. How OpenCode 
 | Menu, Context Menu | An item may have a `subtitle` under its label, a `shortcut`, which is the typed way to the same and is drawn in the mono family and not heard, or a `count` with words for it, and an `id`. Heard are the label, the count and the subtitle, or `accessibilityLabel` in the place of all three |
 | Menu, Context Menu | A section may have a `heading`, in `headingText` and `textMuted`, and it is heard as one, in the case the caller wrote. `divider: false` leaves out the line before the section |
 | Menu, Context Menu | A heading has `md` above it, or `sm` where it is the first thing or stands after a line, and `xs` under it. A `count` is `textMuted` whatever `subtitleColor` says, and on a disabled item with `disabledLook: faint` it is as faint as the label |
-| Menu, Context Menu | `tallest: room` lets the menu grow as far as the window goes on its side, less `menu.endInset`, and never under one item. `tallest: share` stops at a share of the window, `menu.tallestShare`, and sooner where its side has less room: the menu never leaves the window. Either way what does not fit scrolls inside it. `noRoom: stay` is about `below` and `beside`: such a menu keeps its side and scrolls. `above` and `belowEnd` take the other side in any case |
+| Menu, Context Menu | **The most.** With `tallest: share` both grow to a share of the window's whole height, what the system covers with it: `menu.tallestShare`, 0.6 where a style gives none. The menu's own line counts in it. With `tallest: room` the share does not count |
+| Menu, Context Menu | **The room.** With either word neither is taller than its side has room for, less `menu.endInset`. It opens on its own side where it fits, else on the other where it fits, else on the one with more room, its own where both have as much, and what does not fit scrolls inside it. It never lies over what it belongs to. A menu is never lower than one item, also where that leaves the room. A Context Menu at the pointer belongs to no side: it is moved into the window. `samples/menu.json` has the cases |
+| Menu, Context Menu | `noRoom: stay` is about `below` and `beside`: such a menu keeps its side and scrolls. `above` and `belowEnd` take the other side in any case |
 | Menu, Context Menu | `separatorStroke: system` is that of List Group, for the line between two sections |
 | Menu, Context Menu | `strokePlace: over` draws the line over the edge of the items, so it takes no room of the width. `itemRadius` rounds what a pointer and the keyboard draw on an item. With `press: none` an item has no tint for focus either: the focus ring says it |
 | Menu, Context Menu | `labelCut: end` keeps a label on one line and a subtitle on two, within `menu.labelWidth` where the style has one. `width: content` never narrows the menu, so a long label can leave the window: it follows an app that shipped so, and a new style does not have it |

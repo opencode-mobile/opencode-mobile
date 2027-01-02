@@ -1208,21 +1208,21 @@ test("Snackbars wait or replace each other, go after their time, and a tap close
 test("a menu grows to the share of the window its style says, six tenths without one, and to less where its side has less room", { skip }, async () => {
   await inPage(async (page) => {
     const { put, click, press } = overlays(page), many = JSON.stringify([Array.from({ length: 60 }, (_, i) => ({ label: `Item ${i}` }))]);
-    const menu = async (id, share, pad) => {
+    const menu = async (id, share, pad, tallest = "share", kind = "menu") => {
       await page.evaluate((style, value) => {
         const own = window.DSLibrary.styles.find((x) => x.id === style), { tallestShare, ...rest } = own.between?.menu ?? {};
         own.between = { ...own.between, menu: value === null ? rest : { ...rest, tallestShare: value } };
       }, id, share);
-      await put(id, `ctx.withSettings("menu", { tallest: "share" }).render("menu", { state: "closed", sections: ${many} })`);
+      await put(id, `ctx.withSettings("${kind}", { tallest: "${tallest}" }).render("${kind}", { state: "closed", sections: ${many} })`);
       await page.evaluate((top) => { document.querySelector("#before").parentElement.style.paddingTop = `${top}px`; }, pad);
       // A menu closes when the page scrolls, and a page that got another height may still tell of it.
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-      await click(opens("menu"));
+      if (kind === "menu") await click(opens("menu")); else await page.evaluate(() => document.querySelector(".ds-menu-panel").showPopover());
       await page.waitForFunction(() => document.querySelector(".ds-menu-panel:popover-open")?.style.top, { timeout: 30000 });
-      const seen = await page.evaluate(() => {
-        const items = document.querySelector(".ds-menu-panel:popover-open > .ds-menu-items"), r = items.parentElement.getBoundingClientRect();
-        return { share: items.offsetHeight / innerHeight, scrolls: items.scrollHeight > items.clientHeight, inside: r.top >= 0 && r.bottom <= innerHeight };
-      });
+      const seen = await page.evaluate((from) => {
+        const items = document.querySelector(".ds-menu-panel:popover-open > .ds-menu-items"), r = items.parentElement.getBoundingClientRect(), b = document.querySelector(from).getBoundingClientRect();
+        return { share: r.height / innerHeight, scrolls: items.scrollHeight > items.clientHeight, inside: r.top >= 0 && r.bottom <= innerHeight, clear: r.top >= b.bottom || r.bottom <= b.top, foot: innerHeight - r.bottom };
+      }, opens(kind));
       await press("Escape");
       await page.waitForFunction(() => !document.querySelector(":popover-open"), { timeout: 30000 });
       return seen;
@@ -1231,7 +1231,10 @@ test("a menu grows to the share of the window its style says, six tenths without
       const usual = await menu(id, null, 0), large = await menu(id, 0.8, 0), low = await menu(id, 0.8, 400);
       assert.deepEqual([usual.share, large.share].map((x) => +x.toFixed(2)), [0.6, 0.8], id);
       assert.ok(low.share < 0.55, `${id}: ${low.share} in the middle of the page`);
-      for (const x of [usual, large, low]) assert.ok(x.scrolls && x.inside, `${id}: ${JSON.stringify(x)}`);
+      const room = await menu(id, 0.4, 0, "room"), held = await menu(id, null, 0, "share", "contextMenu");
+      assert.ok(Math.abs(room.foot - 4) < 0.6, `${id}: all the room ends ${room.foot} before the edge`);
+      assert.equal(+held.share.toFixed(2), 0.6, `${id}: a Context Menu has Menu's share`);
+      for (const x of [usual, large, low, room, held]) assert.ok(x.scrolls && x.inside && x.clear, `${id}: ${JSON.stringify(x)}`);
     }
   });
 });

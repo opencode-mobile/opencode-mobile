@@ -159,7 +159,9 @@
 .ds-root .ds-menu-panel:is([data-set-press="system"], [data-set-press="none"]) .ds-menu-item:is([data-state="pressed"], [data-touched], :active) { background-image: none; }
 .ds-menu-panel[data-set-press="system"] .ds-menu-item:is([data-state="pressed"], [data-touched], :active) > * { opacity: 0.5; }
 .ds-menu-item { border-radius: var(--ds-menu-itemRadius); }
-.ds-menu-panel[data-set-tallest="room"] > .ds-menu-items { max-block-size: none; }
+/* The share is that of the whole menu, its line with it. Where it opens, overlays.js gives it less if its side has less. */
+.ds-menu-panel[data-set-tallest="share"] { max-block-size: calc(100vh * var(--ds-menu-tallestShare, 0.6)); }
+.ds-menu-panel[data-set-tallest] > .ds-menu-items { max-block-size: none; }
 .ds-root .ds-menu-panel[data-set-stroke-place="over"] { border-width: 0; }
 .ds-menu-panel[data-set-stroke-place="over"]::after { content: ""; position: absolute; inset: 0; border: var(--ds-box-stroke) solid var(--ds-box-line); border-radius: inherit; pointer-events: none; }
 .ds-menu-panel[data-set-stroke-place="over"] > .ds-menu-items { border-radius: var(--ds-menu-radius); }

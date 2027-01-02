@@ -60,22 +60,33 @@
    * Put a popover next to its anchor, on the other side when there is no room, inside the window or inside `within`, a positioned
    * element that may be drawn smaller than it is. When it fits on neither side it takes the larger one and scrolls. Returns its side.
    */
-  function place(anchor, pop, { edge, align, within, margin, inset = 0, beside = false, at }) {
+  function place(anchor, pop, { edge, align, within, margin, inset = 0, beside = false, at, limit }) {
     const box = within?.getBoundingClientRect() ?? { left: 0, top: 0 }, k = within ? box.height / within.offsetHeight || 1 : 1, rect = anchor.getBoundingClientRect(), css = getComputedStyle(within ?? pop);
     const a = { left: (rect.left - box.left) / k, right: (rect.right - box.left) / k, top: (rect.top - box.top) / k, bottom: (rect.bottom - box.top) / k, width: rect.width / k };
     const safe = (side) => (within ? parseFloat(css.getPropertyValue(`--ds-safe-${side}`)) || 0 : 0), lane = within ? undefined : anchor.closest(".lib-half")?.getBoundingClientRect(), from = lane?.left ?? 0, W = within?.offsetWidth ?? lane?.right ?? innerWidth, H = (within?.offsetHeight ?? innerHeight) - safe("bottom");
     pop.style.maxBlockSize = "";
     const w = pop.offsetWidth, gap = parseFloat(getComputedStyle(pop).marginTop), side = margin ?? gap, rtl = getComputedStyle(anchor).direction === "rtl", other = edge === "above" ? "below" : "above";
     const room = { above: a.top - safe("top") - gap * 2, below: H - a.bottom - gap * 2 };
-    let h = pop.offsetHeight;
-    const on = h <= room[edge] ? edge : h <= room[other] ? other : room[edge] >= room[other] ? edge : other;
-    if (h > room[on]) { h = Math.max(0, room[on]); pop.style.maxBlockSize = `${h}px`; }
+    let h = pop.offsetHeight, on;
+    if (limit) { // A menu: README, "Menu, Context Menu".
+      pop.style.maxBlockSize = "none";
+      const want = pop.offsetHeight, whole = H + safe("bottom");
+      if (at || beside) { // It belongs to no side: all the window has for it.
+        h = Math.max(Math.min(want, limit.tallest === "room" ? Infinity : whole * (limit.share ?? 0.6), H - safe("top") - limit.end * 2), Math.min(want, limit.least));
+        on = "below";
+      } else ({ side: on, height: h } = window.DSLibrary.menuPlace({ window: whole, safeTop: safe("top"), safeBottom: safe("bottom"), top: a.top, bottom: a.bottom, want, gap, edge, ...limit }));
+      pop.style.maxBlockSize = h < want ? `${h}px` : "none";
+    } else {
+      on = h <= room[edge] ? edge : h <= room[other] ? other : room[edge] >= room[other] ? edge : other;
+      if (h > room[on]) { h = Math.max(0, room[on]); pop.style.maxBlockSize = `${h}px`; }
+    }
+    const foot = limit?.end ?? 0;
     if (at) { // A corner at a pointer, and wholly in the window.
       const [px, py] = [(at.x - box.left) / k, (at.y - box.top) / k];
-      Object.assign(pop.style, { left: `${Math.max(from, Math.min(rtl ? px - w : px, W - w))}px`, top: `${Math.max(safe("top"), Math.min(py, H - pop.offsetHeight)) - gap}px` });
+      Object.assign(pop.style, { left: `${Math.max(from, Math.min(rtl ? px - w : px, W - w))}px`, top: `${Math.max(safe("top") + foot, Math.min(py, H - foot - pop.offsetHeight)) - gap}px` });
       return "below";
     }
-    if (beside) { Object.assign(pop.style, { left: `${rtl ? a.right + gap : a.left - gap - w}px`, top: `${Math.min(a.top, H - pop.offsetHeight) - gap}px` }); return "below"; }
+    if (beside) { Object.assign(pop.style, { left: `${rtl ? a.right + gap : a.left - gap - w}px`, top: `${Math.max(safe("top"), Math.min(a.top, H - foot - pop.offsetHeight)) - gap}px` }); return "below"; }
     const start = rtl ? a.right - w : a.left, end = rtl ? a.left + inset : a.right - w - inset, x = Math.max(from + side, Math.min({ center: a.left + (a.width - w) / 2, start, end }[align], W - w - side));
     pop.style.top = `${on === "above" ? a.top - h - gap * 2 : a.bottom}px`;
     pop.style.left = `${x}px`;
@@ -310,7 +321,7 @@
       return `<button type="button" role="${radio ? "menuitemradio" : "menuitem"}"${radio ? ` aria-checked="${item.checked}"` : ""} ${ctx.look({ class: "ds-menu-item", text: s.text, press: true })} data-state="${state}"${state === "disabled" ? ' aria-disabled="true"' : ""}${item.danger ? " data-danger" : ""}${item.subtitle ? " data-two" : ""}${item.id ? ` id="${esc(item.id)}"` : ""}${item.accessibilityLabel ? ` aria-label="${esc(item.accessibilityLabel)}"` : ""}>${item.glyph ? ctx.icon(item.glyph) : column ? '<i class="ds-menu-space"></i>' : ""}<span>${item.subtitle ? `<span>${esc(item.label)}</span><span ${ctx.look({ class: "ds-menu-subtitle", text: s.subtitleText })}>${esc(item.subtitle)}</span>` : esc(item.label)}</span>${item.shortcut ? `<span ${ctx.look({ class: "ds-menu-end ds-menu-shortcut", text: "caption" })} aria-hidden="true">${esc(item.shortcut)}</span>` : item.count !== undefined ? `<span ${ctx.look({ class: "ds-menu-end", text: "caption" })}${item.countLabel ? ` aria-label="${esc(item.countLabel)}" role="img"` : ""}>${esc(item.count)}</span>` : ""}${radio ? `<span class="ds-menu-check">${ctx.icon("check")}</span>` : ""}</button>`;
     };
     // A section is a list of items, or { heading, items, divider }. `divider: false` leaves out the line before it.
-    const divider = `<div class="ds-menu-divider">${ctx.render("divider")}</div>`, set = ["headingWeight", "headingCase", "labelCut", "width", "glyphColumn", "dangerColor", "disabledLook", "press", "subtitleColor"].map((key) => ` data-set-${key.replace(/[A-Z]/g, (x) => `-${x.toLowerCase()}`)}="${s[key]}"`).join("") + (s.runs === "beforeClose" ? " data-runs-first" : "");
+    const divider = `<div class="ds-menu-divider">${ctx.render("divider")}</div>`, set = ["headingWeight", "headingCase", "labelCut", "width", "glyphColumn", "dangerColor", "disabledLook", "press", "subtitleColor", "tallest", "strokePlace", "countDigits", "separatorStroke"].map((key) => ` data-set-${key.replace(/[A-Z]/g, (x) => `-${x.toLowerCase()}`)}="${s[key]}"`).join("") + (s.runs === "beforeClose" ? " data-runs-first" : "");
     const body = sections.map((x, i) => {
       const items = x.items ?? x, name = x.heading ? uid() : "", line = i > 0 && x.divider !== false;
       return `${line ? divider : ""}<div role="group"${name ? ` aria-labelledby="${name}"` : ""}>${name ? `<div ${ctx.look({ class: "ds-menu-heading", text: s.headingText })} id="${name}"${i === 0 || line ? " data-first" : ""}>${esc(x.heading)}</div>` : ""}${items.map(row).join("")}</div>`;
@@ -323,11 +334,16 @@
     if (!item) return;
     if (menu.hasAttribute("data-runs-first")) { run(); close(item); } else { close(item); run(); }
   });
+  /** How tall a menu may get, for `place`. A Context Menu has Menu's share and its room at the edge. */
+  const limitOf = (menu) => {
+    const css = getComputedStyle(menu), px = (name) => parseFloat(css.getPropertyValue(name)), end = px("--ds-menu-endInset"), share = px("--ds-menu-tallestShare");
+    return { tallest: menu.dataset.setTallest, share: Number.isNaN(share) ? undefined : share, end: Number.isNaN(end) ? px("--ds-space-xs") : end, least: menu.querySelector(".ds-menu-item")?.offsetHeight ?? 0 };
+  };
   /** Where a menu stands to what opened it, from its `placement`. */
   const PLACED = { below: { edge: "below", align: "start" }, belowEnd: { edge: "below", align: "end" }, above: { edge: "above", align: "start" }, barEnd: { edge: "below", align: "end" }, beside: { edge: "below", align: "start", beside: true } };
   const spot = (el, menu) => {
     const px = (name) => { const v = getComputedStyle(menu).getPropertyValue(name); return v ? parseFloat(v) : undefined; };
-    return { ...PLACED[el.dataset.placement ?? "below"], margin: px("--ds-menu-windowInset"), inset: el.dataset.placement === "barEnd" ? px("--ds-menu-barInset") ?? 0 : 0 };
+    return { ...PLACED[el.dataset.placement ?? "below"], limit: limitOf(menu), margin: px("--ds-menu-windowInset"), inset: el.dataset.placement === "barEnd" ? px("--ds-menu-barInset") ?? 0 : 0 };
   };
   const FULL = [
     { heading: "This walk", items: [{ label: "Rename", glyph: "edit", shortcut: "R" }, { label: "Photos", glyph: "share", count: 12, countLabel: "12 photos" }] },
@@ -496,7 +512,7 @@
       rove(menu, ".ds-menu-item", { vertical: true });
       meet(menu);
       if (!target) return;
-      const button = target.querySelector("button"), close = attachPopover(button, menu, { menu: true, how: { edge: "below", align: "start", get at() { return at; } }, open: () => enter(menu.querySelector(".ds-menu-item")) });
+      const button = target.querySelector("button"), close = attachPopover(button, menu, { menu: true, how: { edge: "below", align: "start", get at() { return at; }, get limit() { return limitOf(menu); } }, open: () => enter(menu.querySelector(".ds-menu-item")) });
       // With `at: pointer` a secondary click opens it where the pointer is. A long press and a key open it under the thing in any case.
       let at;
       if (el.dataset.at === "pointer") target.addEventListener("contextmenu", (e) => { at = e.pointerType === "mouse" || (e.button === 2 && !e.pointerType) ? { x: e.clientX, y: e.clientY } : undefined; }, { capture: true });
@@ -516,7 +532,8 @@
         lift.replaceChildren(copy);
         Object.assign(lift.style, { left: `${(a.left - box.left) / k}px`, top: `${(a.top - box.top) / k}px`, width: `${a.width / k}px`, height: `${a.height / k}px` });
       } else anchor.setAttribute("data-held", "");
-      place(anchor, el.querySelector(".ds-menu-panel"), { edge: "below", align: "start", within });
+      const menu = el.querySelector(".ds-menu-panel");
+      place(anchor, menu, { edge: "below", align: "start", within, limit: limitOf(menu) });
     },
   });
 

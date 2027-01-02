@@ -1025,6 +1025,21 @@ test("on a raised segment in dark the unseen dot is the label's colour only wher
   assert.deepEqual(turned.sort(), ["bolt moss dark", "hex indigo dark", "linear standard dark", "reddit coal dark"]);
 });
 
+test("a Menu is as tall as samples/menu.json says, and on the side it says", () => {
+  const { defaults, cases } = JSON.parse(readFileSync(new URL("../../../shared/design-system/samples/menu.json", import.meta.url), "utf8"));
+  assert.equal(cases.length, 18);
+  for (const { name, side, y, height, ...given } of cases) {
+    const got = plain(lib.menuPlace({ ...defaults, ...given })), all = { ...defaults, ...given };
+    assert.deepEqual({ ...got, y: +got.y.toFixed(2), height: +got.height.toFixed(2) }, { side, y, height }, name);
+    assert.ok(side === "below" ? y >= all.bottom : y + height <= all.top, `${name}: it lies over its button`);
+  }
+});
+
+test("what a Menu reads on its panel is there", () => {
+  for (const id of ["menu", "contextMenu"]) for (const [key, value] of [["tallest", "room"], ["strokePlace", "over"], ["countDigits", "tabular"], ["separatorStroke", "system"]])
+    assert.match(ctx("linear").withSettings(id, { [key]: value }).render(id, { state: "open" }), new RegExp(`ds-menu-panel[^>]* data-set-${key.replace(/[A-Z]/g, (x) => `-${x.toLowerCase()}`)}="${value}"`), `${id} ${key}`);
+});
+
 test("an Action Row gives its actions the widths samples/actionRow.json says", () => {
   const { defaults: { touch, ...defaults }, cases } = JSON.parse(readFileSync(new URL("../../../shared/design-system/samples/actionRow.json", import.meta.url), "utf8")), round = (x) => +x.toFixed(2);
   // Only the first half of a joined Split Button has a least width.
