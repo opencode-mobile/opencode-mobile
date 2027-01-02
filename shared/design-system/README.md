@@ -83,6 +83,9 @@ A host inside a host may give another. The innermost counts, and the two are not
 that opened it. Whatever else goes by the text size, a glyph that grows with its words or a row that stacks above a limit, goes by the scale that is drawn and
 never by the person's setting on its own.
 
+**Icons.** An icon beside words follows its platform. On iOS it grows with the text, up to twice its size, unless the caller says `dsKeepsIconSize()`.
+On Android and the web it keeps its size, unless a reading says that it grows with its words.
+
 ### Where an app differs between its platforms
 
 A style looks the same on every platform. `platforms.<android|ios|web>` in a style is the exception, for a style that follows a shipped app which differs between its own
@@ -924,6 +927,7 @@ For these too the web gallery does not preview the OpenCode style. How OpenCode 
 | Snackbar | **Its time.** It goes after `time`. `hold: auto` keeps it up while a pointer or keyboard focus is on it, and on iOS, with a screen reader on, one with an action until it is used or dismissed. `hold: none` does not wait for any of these. `announce: polite` lets an error wait for its turn like any other message. `tap: dismiss` lets a tap on the bar beside its action close it. Both, and `announce: none`, follow an app that shipped so; a new style leaves them, since a message that goes is easily missed |
 | Snackbar | `travel` is how it comes and goes, always with a fade: `rise` by three fifths of its height, `slide` from under the edge, `scale` from four fifths of its size. With reduced motion there is only the fade. `onHeightChange` says how far it reaches above the foot of its place, its own room to it included, and 0 when it is gone, so that a list behind it can keep its last row clear |
 | Inline Notice | `accent: none` shows no icon and no bar. `accent: iconUnlessNeutral` shows the icon only when a notice says more than its words: `info`, `success`, `warning` and `danger` have theirs, and `neutral` has none and leaves no room for it. A `glyph` from the caller is drawn in every tone |
+| Inline Notice | The icon stands on the middle of the first line: that of the title, or of the words where there is no title. It may reach past a line that is lower than itself, and the notice does not grow for it |
 | Inline Notice | `emphasis: plain` is the words, and the action, on what the notice stands on: no fill, line, bar or padding, whatever the style says. Its colours are those of `soft` |
 | Inline Notice | `padX` is the padding at the sides. `actionPlace: end` puts the action beside the words, `md` from them and in the middle of the height, and the words have the rest of the line. It goes under them only where the longest word would not fit beside it, unless `actionOverflow` says otherwise. `bodyColor: tone` draws the body in the colour of the title, and in `textMuted` in the tone `neutral` |
 | Inline Notice | Two words of `actionOverflow` keep the action beside the words at any width and text size, and break the message inside a word where they have to. They mean what they do for Key Value Row, and a new style has neither. `squeeze`: the action has its whole line first, up to the whole row, and the words what is left. `halves`: the action has what it asks for up to half of the room, and the words the rest. On iOS both use the system's own row, which rounds its parts to pixels, so the notice can be up to a third of a point wider than its room. An action that gets less than it asks for cuts or wraps its label as its own `maxLines` says |
