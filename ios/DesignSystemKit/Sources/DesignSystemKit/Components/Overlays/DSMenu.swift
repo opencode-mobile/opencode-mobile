@@ -134,11 +134,11 @@ struct DSMenuPresenter: ViewModifier {
 }
 
 extension DSMenu {
-    /// Where an open menu goes. A longer one scrolls, so the screen it belongs to stays in view. With a share of the style's it stops
+    /// Where an open menu goes. A longer one scrolls, so the screen it belongs to stays in view. With a share of the style's, which is of the whole `window`, it stops
     /// where its side of the button ends too.
-    static func layout(_ theme: DSTheme, anchor: CGRect, matchesAnchorWidth: Bool = false, isRightToLeft: Bool = false) -> AnyLayout {
+    static func layout(_ theme: DSTheme, anchor: CGRect, window: CGFloat, matchesAnchorWidth: Bool = false, isRightToLeft: Bool = false) -> AnyLayout {
         let placement = DSAnchoredPlacement(edge: .bottom, alignment: .start, gap: theme.space.xs, margin: theme.space.xs, isRightToLeft: isRightToLeft)
-        guard let limit = DSMenuLimit(theme) else {
+        guard let limit = DSMenuLimit(theme, window: window) else {
             return AnyLayout(DSAnchoredLayout(placement: placement, anchor: anchor, heightShare: 0.6, matchesAnchorWidth: matchesAnchorWidth))
         }
         return AnyLayout(DSAnchoredRoomLayout(placement: placement, anchor: anchor, limit: limit, matchesAnchorWidth: matchesAnchorWidth))
@@ -170,7 +170,7 @@ private struct DSMenuStage: View {
                 onTapOutside: onDismiss, onEscape: onDismiss, dismissLabel: dismissLabel
             ) {
                 let layout = DSMenu.layout(
-                    theme, anchor: anchor.offsetBy(dx: -origin.x, dy: -origin.y),
+                    theme, anchor: anchor.offsetBy(dx: -origin.x, dy: -origin.y), window: area.windowHeight,
                     matchesAnchorWidth: matchesAnchorWidth, isRightToLeft: layoutDirection == .rightToLeft
                 )
                 layout { menu }

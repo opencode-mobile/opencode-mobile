@@ -324,18 +324,23 @@ struct DSAnchoredLayout: Layout {
     }
 }
 
+extension GeometryProxy {
+    /// The height of the window of an overlay that keeps inside the safe areas.
+    var windowHeight: CGFloat { size.height + safeAreaInsets.top + safeAreaInsets.bottom }
+}
+
 /// How tall a menu may get where the style says so. A Context Menu has that of Menu.
 struct DSMenuLimit: Equatable {
-    /// The part of the area's height.
-    let share: CGFloat
+    /// A share of the whole window, with what the system's bars cover.
+    let height: CGFloat
     /// How far the menu stays from the edge it grows towards.
     let endInset: CGFloat
 
     /// Nil for a style that gives no share.
-    init?(_ theme: DSTheme) {
+    init?(_ theme: DSTheme, window: CGFloat) {
         let style = theme.component("menu")
         guard let share = style.between("tallestShare") else { return nil }
-        self.share = share
+        height = window * share
         endInset = style.between("endInset") ?? theme.space.xs
     }
 }
@@ -357,7 +362,7 @@ struct DSAnchoredRoomLayout: Layout {
         guard let child = subviews.first else { return }
         let width = max(0, bounds.width - placement.margin * 2)
         var size = child.sizeThatFits(ProposedViewSize(width: matchesAnchorWidth ? min(width, anchor.width) : width, height: nil))
-        if let limit { size.height = min(size.height, bounds.height * limit.share) }
+        if let limit { size.height = min(size.height, limit.height) }
         var frame = placement.frame(of: size, anchor: anchor, in: CGRect(origin: .zero, size: bounds.size), endInset: limit?.endInset)
         if placement.isRightToLeft { frame.origin.x = bounds.width - frame.maxX }
         child.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))

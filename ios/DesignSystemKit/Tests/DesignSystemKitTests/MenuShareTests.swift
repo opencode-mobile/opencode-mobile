@@ -16,8 +16,8 @@
         private func button(_ y: CGFloat) -> CGRect { CGRect(x: 40, y: y, width: 120, height: 40) }
 
         /// Where a menu of `count` items is, for a button of 40 points at `y`.
-        private func frame(_ theme: DSTheme, _ y: CGFloat, count: Int = 40, width: Bool = false) throws -> CGRect {
-            try frame(DSMenu.layout(theme, anchor: button(y), matchesAnchorWidth: width), theme, count: count)
+        private func frame(_ theme: DSTheme, _ y: CGFloat, count: Int = 40, width: Bool = false, bars: CGFloat = 0) throws -> CGRect {
+            try frame(DSMenu.layout(theme, anchor: button(y), window: Self.window.height + bars, matchesAnchorWidth: width), theme, count: count)
         }
 
         private func frame(_ layout: AnyLayout, _ theme: DSTheme, count: Int) throws -> CGRect {
@@ -38,7 +38,7 @@
 
         @Test func aStyleThatSaysNothingKeepsSixTenths() throws {
             let theme = try theme()
-            #expect(DSMenuLimit(theme) == nil)
+            #expect(DSMenuLimit(theme, window: 800) == nil)
             #expect(try frame(theme, 40).height == 480)
             // As before, over its own button where no side has that much.
             #expect(try frame(theme, 380).intersects(button(380)))
@@ -49,6 +49,15 @@
             #expect(try frame(theme(["tallestShare": 0.5]), 40).height == 400)
             let short = try frame(theme(), 40, count: 3)
             #expect(try frame(theme(["tallestShare": 0.8]), 40, count: 3) == short, "a short menu is as tall as its items")
+        }
+
+        /// The menu stands between the system's bars, here of 96 points together.
+        @Test func aShareIsOfTheWholeWindowAndTheUsualOneOfWhatTheBarsLeave() throws {
+            #expect(try frame(theme(["tallestShare": 0.5]), 20, bars: 96).height == 448)
+            #expect(try frame(theme(["tallestShare": 0.6]), 20, bars: 96).height == 896 * 0.6)
+            #expect(try frame(theme(), 20, bars: 96).height == 480)
+            // Its side has less than nine tenths of the window.
+            #expect(try frame(theme(["tallestShare": 0.9, "endInset": 10]), 20, bars: 96).height == 800 - 60 - theme().space.xs - 10)
         }
 
         /// Everywhere on the screen, and the menu keeps the inset from the edge it grows towards.
@@ -71,7 +80,7 @@
 
         /// The items of a menu that is cut are still all there.
         @Test func whatDoesNotFitScrolls() async throws {
-            let theme = try theme(["tallestShare": 0.8]), items = (0 ..< 40).map { DSMenu.Item.plain("Stop \($0)") {} }, layout = DSMenu.layout(theme, anchor: button(40))
+            let theme = try theme(["tallestShare": 0.8]), items = (0 ..< 40).map { DSMenu.Item.plain("Stop \($0)") {} }, layout = DSMenu.layout(theme, anchor: button(40), window: Self.window.height)
             let host = NSHostingView(rootView: layout { DSMenu([items], onDismiss: {}) }.frame(width: 400, height: 800).drawnStill(in: theme))
             let window = NSWindow(contentRect: CGRect(origin: .zero, size: Self.window), styleMask: .borderless, backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
@@ -98,7 +107,7 @@
         @Test func aContextMenuHasTheShareOfMenu() throws {
             func height(_ theme: DSTheme) throws -> CGFloat {
                 let placement = DSAnchoredPlacement(edge: .bottom, alignment: .start, gap: theme.space.xs, margin: theme.space.xs, isRightToLeft: false)
-                return try frame(AnyLayout(DSAnchoredRoomLayout(placement: placement, anchor: button(20), limit: DSMenuLimit(theme))), theme, count: 40).height
+                return try frame(AnyLayout(DSAnchoredRoomLayout(placement: placement, anchor: button(20), limit: DSMenuLimit(theme, window: Self.window.height))), theme, count: 40).height
             }
             #expect(try height(theme()) == 732)
             #expect(try height(theme(["tallestShare": 0.8])) == 640)
