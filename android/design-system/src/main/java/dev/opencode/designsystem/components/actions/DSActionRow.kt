@@ -60,8 +60,8 @@ fun DSActionRow(
                     shares = shares,
                 )
             val bounded = constraints.hasBoundedWidth
-            val room = if (bounded) roomOf(constraints.maxWidth, density) else Double.POSITIVE_INFINITY
-            val lines = rule.lines(room, children.map { widthsOf(it, give) })
+            val room = if (bounded) constraints.maxWidth / density.toDouble() else Double.POSITIVE_INFINITY
+            val lines = rule.lines(room, children.map { widthsOf(it, give) }, pixel = 1 / density.toDouble())
             placeLines(children, lines.map { line -> line.map { it.width } }, gap.roundToPx(), constraints)
         }
     }
