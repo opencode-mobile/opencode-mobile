@@ -47,9 +47,9 @@ fun DSActionRow(
     val give = remember(padLeast, menuLeast, tightens, usual) { RowGive(padLeast, menuLeast, tightens, usual) }
     val gap = style.space("gap")
     val shares = style.option("overflow") == "share"
-    CompositionLocalProvider(LocalDSRowGive provides give) {
-        Layout(actions, modifier) { children, constraints ->
-            val rule =
+    val policy =
+        remember(give, gap, padStep, padLeast, menuLeast, tightens, shares) {
+            ActionRowPolicy(give, gap) {
                 ActionRowRule(
                     gap = gap.value.toDouble(),
                     padX = give.side.value.toDouble(),
@@ -59,12 +59,31 @@ fun DSActionRow(
                     tightens = tightens,
                     shares = shares,
                 )
-            val bounded = constraints.hasBoundedWidth
-            val room = if (bounded) constraints.maxWidth / density.toDouble() else Double.POSITIVE_INFINITY
-            val lines = rule.lines(room, children.map { widthsOf(it, give) }, pixel = 1 / density.toDouble())
-            placeLines(children, lines.map { line -> line.map { it.width } }, gap.roundToPx(), constraints)
+            }
         }
+    CompositionLocalProvider(LocalDSRowGive provides give) { Layout(actions, modifier, policy) }
+}
+
+/** [rule] is asked for while measuring, since the side room of the buttons is known only then. */
+private class ActionRowPolicy(
+    private val give: RowGive,
+    private val gap: Dp,
+    private val rule: () -> ActionRowRule,
+) : MeasurePolicy {
+    override fun MeasureScope.measure(
+        measurables: List<Measurable>,
+        constraints: Constraints,
+    ): MeasureResult {
+        val room = if (constraints.hasBoundedWidth) constraints.maxWidth / density.toDouble() else Double.POSITIVE_INFINITY
+        val lines = rule().lines(room, measurables.map { widthsOf(it, give) }, pixel = 1 / density.toDouble())
+        return placeLines(measurables, lines.map { line -> line.map { it.width } }, gap.roundToPx(), constraints)
     }
+
+    /** What a Grid asks. Measured without an end, as it would be otherwise, the row says how wide it is on one line. */
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(
+        measurables: List<IntrinsicMeasurable>,
+        height: Int,
+    ): Int = px(rule().narrowest(measurables.map { widthsOf(it, give) }))
 }
 
 /** What [action] needs, from how wide it would like to be, which is made of whole units, and from what a Split Button in it says: see [RowGive]. */

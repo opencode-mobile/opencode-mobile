@@ -11,6 +11,8 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import kotlin.math.roundToInt
@@ -94,6 +96,27 @@ class ActionRowTest {
             listOf(listOf(128.0, 68.0)),
             rule.lines(Double.POSITIVE_INFINITY, listOf(ActionWidths(52.0, 44.0), ActionWidths(36.0))).map { line -> line.map { it.width } },
         )
+    }
+
+    @Test
+    fun `the least room is the widest action on a line of its own, and a unit less breaks a label`() {
+        var checked = 0
+        cases.forEach { case ->
+            val name = case.getValue("name").jsonPrimitive.content
+            val rule = case.rule()
+            val actions = case.actions()
+            val least = rule.narrowest(actions)
+
+            fun isWhole(room: Double) = rule.lines(room, actions).flatten().zip(actions).all { (look, action) -> action.fixed + 2 * look.side + look.menu <= look.width + 0.001 }
+            assertTrue(name, isWhole(least))
+            // Where a short label stands in a half that is as wide as a touch, it has room left over.
+            if (rule.narrowest(actions.map { it.copy(least = 0.0) }) == least) {
+                assertFalse(name, isWhole(least - 1))
+                checked++
+            }
+        }
+        assertTrue("$checked cases", checked > 30)
+        assertEquals(0.0, defaults.rule().narrowest(emptyList()), 0.0)
     }
 
     /** A parent that is so many units wide gives a row as many, whatever rounding to a pixel took or added. */
