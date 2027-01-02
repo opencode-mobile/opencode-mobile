@@ -1555,3 +1555,19 @@ test("the mark of a Top Bar's title turns while what it opens is open, and at on
     await page.emulateMediaFeatures([]);
   });
 });
+
+test("the fill on the glass of a Surface is as strong as its look says, and as `Glass` says without a word", { skip }, async () => {
+  await inPage(async (page) => {
+    const alpha = (glassGround) => page.evaluate((strength) => {
+      const l = window.DSLibrary, style = l.styles.find((x) => x.id === "opencode"), kept = style.between;
+      const { glassGround: _, ...dock } = kept.surface["opencode.dock"];
+      style.between = { ...kept, surface: { ...kept.surface, "opencode.dock": strength === null ? dock : { ...dock, glassGround: strength } } };
+      const ctx = l.createContext({ style: "opencode", mode: "light" }).withSettings("surface", { material: "glass" });
+      document.body.innerHTML = ctx.scope(ctx.render("surface", { level: "raised", look: "opencode.dock", content: "x" }));
+      style.between = kept;
+      const el = document.querySelector(".ds-surface"), color = getComputedStyle(el).backgroundColor;
+      return [el.classList.contains("ds-glass"), +(color === "rgba(0, 0, 0, 0)" ? 0 : color.match(/\/ ([\d.]+)\)|rgba\(.*, ([\d.]+)\)/)?.slice(1).find(Boolean) ?? 1)];
+    }, glassGround);
+    assert.deepEqual([await alpha(0), await alpha(0.5), await alpha(null)], [[true, 0], [true, 0.5], [true, 0.84]]);
+  });
+});

@@ -115,6 +115,7 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
 - `glassRefused`, on iOS only. It is about a person who has asked for less transparency or more contrast. Left out it is `solid`: the fallback of "Glass" below. `system` keeps the system's glass, which the system itself then draws denser.
 - `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `strokePlace`, `material` and `shadowForm` of Surface; `titleText`, `titleWeight`, `tagGap` and `press` of Selectable Card; `text`, `weight` and `press` of Link; `secondaryFill` of Icon Button; `fill`, `text`, `padY` and `letterFace` of Chips; `subtitleText`, `subtitleWeight`, `captionText`, `statusText`, `staleColor`, `captionDigits`, `footerStroke`, `disabledPart`, `pressPlace`, `strokePlace`, `measures`, `subtitleColor` and `disabledSubtitle` of List Item; `text`, `weight`, `reveal`, `labelFit` and `press` of Swipe Actions; `surfaceFill`, `surfaceLine`, `shadowForm`, `material` and `press` of Floating Action Button.
 - `between`, sizes between two steps, of Selectable Card, Surface, Top Bar, Menu, List Item, Swipe Actions, Chips, Button, Icon Button, Split Button, Floating Action Button, Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider, Meter, Snackbar, Dialog, Modal, Bottom Sheet and Search Field only. Each one takes the place of the same size in the style's own `between`.
+  OpenCode has clear glass for its dock and its message box on iOS, `surface.glassGround` 0.
 
 - `moves`, how something moves there: "How something moves" below. Each one takes the place of the same one in the style's own `moves`.
 
@@ -277,7 +278,7 @@ set one.
 | `surface.edge` | How much `text` is mixed into `surfaceRaised` for its line, from 0 to 1, on glass too, where it takes the place of the rim | the line is `border`, and on glass the rim |
 | `surface.ground` | How strong the fill of a Surface with a look is, from 0 to 1. What is behind it shows a little, so it floats over the page and never stands in it | 1 |
 | `surface.shadow`, `surface.shadowY`, `surface.shadowStrength` | The blur, the offset and the strength of the shadow of a `raised` Surface with a look | those of its `elevation` |
-| `surface.glassGround`, `fab.glassGround` | On glass, how strong the see-through fill of one with a look is, from 0 to 1. Under the strength "Glass" gives, what is guaranteed there does not hold | that strength |
+| `surface.glassGround`, `fab.glassGround` | On glass, how strong the see-through fill of one with a look is, from 0 to 1. 0 leaves the glass clear. Under the strength "Glass" gives, what is guaranteed there does not hold. Where glass goes to its fallback it does not count | that strength |
 | `topBar.padX`, `topBar.padY`, `topBar.least` | The padding at the sides, that above and below the row, and the least height of the row between them | the page's `padX`, `xs` and `controlLg` |
 | `topBar.leastBare` | What `topBar.least` is for a bar without a title | `topBar.least` |
 | `topBar.titleInset`, `topBar.leading` | Where the title starts, from the bar's edge with nothing before it, and from the button before it | `padX`, and as "Component readings" say |
