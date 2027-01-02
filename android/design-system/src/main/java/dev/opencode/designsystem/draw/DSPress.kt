@@ -181,9 +181,12 @@ private fun InteractionSource.collectShownPress(hold: Long): State<Boolean> {
     val shown = remember(this) { mutableStateOf(false) }
     // Not a key: a tap can change the style, and a new effect would miss the release it has to show.
     val shortest by rememberUpdatedState(hold)
-    LaunchedEffect(this) { interactions.followPresses({ shortest }, SystemClock::uptimeMillis) { shown.value = it } }
+    LaunchedEffect(this) { interactions.followPresses({ shortest }, { pressClock() }) { shown.value = it } }
     return shown
 }
+
+/** What the time a press has shown is measured with. A test that stops the clock of the page puts that one here. */
+internal var pressClock: () -> Long = SystemClock::uptimeMillis
 
 /** How long a press shows at least, in milliseconds: the time it takes to shrink the control, [quick], and [PRESS_SHOWN]. */
 internal fun shortestPress(quick: Long): Long = quick + PRESS_SHOWN
