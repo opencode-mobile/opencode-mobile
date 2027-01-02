@@ -48,7 +48,7 @@ class ActionRowTest {
 
     @Test
     fun `every case of the samples has its lines, widths and second halves`() {
-        assertEquals(34, cases.size)
+        assertEquals(36, cases.size)
         cases.forEach { case ->
             val name = case.getValue("name").jsonPrimitive.content
             val drawn = case.rule().lines(case.number("room")!!, case.actions())

@@ -171,9 +171,14 @@
           const split = shape.matches(".ds-splitButton"), main = split ? shape.firstElementChild : shape, menu = split ? shape.lastElementChild : undefined, box = getComputedStyle(main), round = getComputedStyle(shape), side = num(box, "paddingInlineStart");
           padX = Math.max(padX, side);
           const line = (s) => num(s, "borderInlineStartWidth") + num(s, "borderInlineEndWidth"), edge = line(box);
-          return { word: num(box, "width") - 2 * side - edge, extra: edge + (split ? line(round) : 0), ...(split ? { halfGap: num(round, "columnGap"), menu: num(getComputedStyle(menu), "width") } : {}) };
+          return { word: num(box, "width") - 2 * side - edge, extra: edge + (split ? line(round) : 0), ...(split ? { halfGap: num(round, "columnGap"), menu: num(getComputedStyle(menu), "width"), least: shape.dataset.setHalves === "apart" ? 0 : touch } : {}) };
         });
-        const room = num(own, "width"), lines = actionRow({ room, gap, padX, padStep: size("padStep"), padLeast: size("padLeast"), menuLeast: size("menuLeast"), fit: el.dataset.setFit, overflow: el.dataset.setOverflow, actions });
+        const room = num(own, "width"), lines = actionRow({ room, gap, padX, padStep: size("padStep"), padLeast: size("padLeast"), menuLeast: size("menuLeast"), fit: el.dataset.setFit, overflow: el.dataset.setOverflow, pixel: Math.min(1, 1 / devicePixelRatio), actions });
+        // A room that is part of a pixel short counts as whole. What is short comes off the side room of the action that has most of it, never off a label.
+        for (const line of lines) {
+          const short = line.reduce((sum, x) => sum + x.width, gap * (line.length - 1)) - room, most = line.reduce((a, b) => (b.side > a.side ? b : a));
+          if (short > 0) { most.width -= short; most.side -= short / 2; }
+        }
         el.removeAttribute("data-measure");
         const free = lines.length > 1 ? gap : room - lines[0].reduce((sum, x) => sum + x.width, gap * (lines[0].length - 2));
         let i = 0;

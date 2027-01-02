@@ -190,7 +190,7 @@ progressBar.travel: eased even
 progressRing.cap: round butt
 progressRing.trackColor: border sunken tint
 inlineNotice.fill: tonal outline surface tint
-inlineNotice.accent: icon bar none
+inlineNotice.accent: icon iconUnlessNeutral bar none
 inlineNotice.actionPlace: below end
 inlineNotice.actionOverflow: under squeeze
 inlineNotice.bodyColor: text tone
