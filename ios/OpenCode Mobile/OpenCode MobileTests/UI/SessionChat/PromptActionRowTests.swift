@@ -5,6 +5,8 @@ import Testing
 import UIKit
 
 /// The permission prompt's row: Deny with its menu, Always and Allow once.
+/// One after another, and off the main thread after every row: tests that wait for something share that thread.
+@Suite(.serialized)
 @MainActor
 struct PromptActionRowTests {
     private final class Seen {
@@ -146,27 +148,33 @@ struct PromptActionRowTests {
     /// Calls `check` for every language with a way to lay the row out at a width, which says how wide the buttons are and whether they share a line.
     /// What it returns is handed to `after`, which has time away from the main thread.
     private func inEveryLanguage<Found>(
-        scale: CGFloat, _ check: (String, UIView, (CGFloat) -> (sizes: [CGFloat], isOneLine: Bool)) throws -> Found, after: (String, Found) async -> Void = { _, _ in }
+        scale: CGFloat, _ check: (String, UIView, (CGFloat) async -> (sizes: [CGFloat], isOneLine: Bool)) async throws -> Found,
+        after: (String, Found) async -> Void = { _, _ in }
     ) async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         for language in Self.languages {
-            let found = try autoreleasepool {
-                let seen = Seen(), row = try Row(words: #require(Self.words(language)), seen: seen)
-                let host = UIHostingController(rootView: Cornered(row: row, room: 900)), window = UIWindow(windowScene: scene)
-                window.frame = CGRect(x: 0, y: 0, width: 1000, height: 140)
-                host.traitOverrides.displayScale = scale
-                window.rootViewController = host
-                window.isHidden = false
-                defer { window.isHidden = true; window.rootViewController = nil }
-                return try check(language, host.view) { room in
-                    host.rootView = Cornered(row: row, room: room)
-                    layOut(host)
-                    return (seen.sizes.map(\.width), Set(seen.tops).count == 1)
-                }
-            }
-            await after(language, found)
+            try await after(language, inOneLanguage(language, scene: scene, scale: scale, check))
             // Lets go of the views: those of all languages together are more than SwiftUI can hold.
             try await Task.sleep(for: .milliseconds(1))
+        }
+    }
+
+    private func inOneLanguage<Found>(
+        _ language: String, scene: UIWindowScene, scale: CGFloat,
+        _ check: (String, UIView, (CGFloat) async -> (sizes: [CGFloat], isOneLine: Bool)) async throws -> Found
+    ) async throws -> Found {
+        let seen = Seen(), row = try Row(words: #require(Self.words(language)), seen: seen)
+        let host = UIHostingController(rootView: Cornered(row: row, room: 900)), window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 1000, height: 140)
+        host.traitOverrides.displayScale = scale
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true; window.rootViewController = nil }
+        return try await check(language, host.view) { room in
+            await Task.yield()
+            host.rootView = Cornered(row: row, room: room)
+            layOut(host)
+            return (seen.sizes.map(\.width), Set(seen.tops).count == 1)
         }
     }
 
@@ -178,7 +186,7 @@ struct PromptActionRowTests {
     @Test(arguments: [CGFloat(2), 3]) func everyPixelHasItsStepInEveryLanguage(scale: CGFloat) async throws {
         var count = 0, wrong: [String: [String]] = [:]
         try await inEveryLanguage(scale: scale) { language, _, drawn in
-            let usual = drawn(900).sizes
+            let usual = await drawn(900).sizes
             #expect(usual.allSatisfy { $0 == $0.rounded() && $0 > 32 }, "\(language)")
             var step = max(320, usual.reduce(18, +)) * scale
             while true {
@@ -188,7 +196,7 @@ struct PromptActionRowTests {
                     continue
                 }
                 for hair in [0, 0.1] as [CGFloat] {
-                    let (sizes, isOneLine) = drawn(whole - hair), place = "\(language) at \(whole) less \(hair): \(sizes)"
+                    let (sizes, isOneLine) = await drawn(whole - hair), place = "\(language) at \(whole) less \(hair): \(sizes)"
                     count += 1
                     if let rule {
                         if !isOneLine || zip(sizes, rule).contains(where: { abs($0 - $1) > 0.001 }) { wrong["another step, less \(hair)", default: []].append(place + ", not \(rule)") }
@@ -252,7 +260,7 @@ struct PromptActionRowTests {
     @Test(arguments: [CGFloat(2), 3]) func noLetterIsLostAtTheEdgeOfAStep(scale: CGFloat) async throws {
         var count = 0, wrong: [String] = []
         try await inEveryLanguage(scale: scale) { _, view, drawn in
-            let usual = drawn(900).sizes, word = usual[0] - 76, widest = usual.reduce(16, +)
+            let usual = await drawn(900).sizes, word = usual[0] - 76, widest = usual.reduce(16, +)
             var edges: [CGFloat] = [], last = expected(usual, widest)
             for room in stride(from: widest, to: 0, by: -1) {
                 let next = expected(usual, room - 1)
@@ -261,9 +269,12 @@ struct PromptActionRowTests {
                 last = next
             }
             // The first one has room to spare, and the others are compared with it.
-            return try ([widest + 20] + edges.flatMap { Self.isWhole ? [$0, $0 - 0.1] : [$0 - 0.1] }).map { room in
-                try picture(view, drawn(room).sizes, word: word, room: room, scale: scale)
+            var pictures: [Picture] = []
+            for room in [widest + 20] + edges.flatMap({ Self.isWhole ? [$0, $0 - 0.1] : [$0 - 0.1] }) {
+                let sizes = await drawn(room).sizes
+                try pictures.append(picture(view, sizes, word: word, room: room, scale: scale))
             }
+            return pictures
         } after: { language, pictures in
             let found = await Self.ink(pictures, scale: scale), whole = found[0]
             #expect(whole.allSatisfy { $0.reach > Int(8 * scale) && $0.ink > 2000 }, "\(language): \(whole)")
