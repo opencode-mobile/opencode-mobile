@@ -13,12 +13,14 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -122,6 +124,13 @@ class PromptAnswersTest {
         return found.single()
     }
 
+    /** Every letter is on a line that fits. `hasVisualOverflow` says so of any label in the middle, whose paragraph is wider than its words. */
+    private fun isWhole(label: String): Boolean =
+        words(label).run {
+            getLineEnd(lineCount - 1) == label.length &&
+                (0 until lineCount).all { !isLineEllipsized(it) && getLineRight(it) - getLineLeft(it) <= size.width + 1 }
+        }
+
     /** Makes the row of the answers [units] wide, whatever the card round it takes. */
     private fun give(units: Int) {
         repeat(2) {
@@ -157,7 +166,7 @@ class PromptAnswersTest {
                 give(327)
                 val start = bounds(labels[0]).left
                 labels.forEach {
-                    assertTrue("$tag at $size: $it", !words(it).hasVisualOverflow)
+                    assertTrue("$tag at $size: $it", isWhole(it))
                     assertTrue("$tag at $size: $it", bounds(it).left >= start - 0.5.dp && (bounds(it).right - start).value <= 327.8f)
                 }
                 assertTrue("$tag at $size", tops() in 1..3)
@@ -252,7 +261,7 @@ class PromptAnswersTest {
                 give(327)
                 val start = bounds(labels[0]).left
                 labels.forEach {
-                    assertTrue("$tag at $size: $it", !words(it).hasVisualOverflow)
+                    assertTrue("$tag at $size: $it", isWhole(it))
                     assertTrue("$tag at $size: $it", bounds(it).left >= start - 0.5.dp && (bounds(it).right - start).value <= 327.8f)
                 }
             }
@@ -268,10 +277,10 @@ class PromptAnswersTest {
         labels.forEach { rule.onNodeWithText(it).assertIsNotEnabled() }
     }
 
+    /** The spinner is a part of its own in the button. */
     private fun spins(label: String): Boolean =
         rule
-            .onNodeWithText(label)
-            .fetchSemanticsNode()
-            .config
-            .getOrNull(SemanticsProperties.ProgressBarRangeInfo) != null
+            .onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate) and hasParent(hasText(label)))
+            .fetchSemanticsNodes()
+            .isNotEmpty()
 }
