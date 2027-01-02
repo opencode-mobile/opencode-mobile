@@ -22,7 +22,7 @@ enum CatalogPending {
         "splitPane.collapsed", "splitPane.dividerRoom", "splitPane.hint", "splitPane.locked", "splitPane.stacked", "splitPane.width",
         "contextMenu.at",
         "menu.placement",
-        "topBar.accessibilityLabel", "topBar.divider", "topBar.subtitleLeading", "topBar.subtitleTrailing", "topBar.titleAction", "topBar.titleContent", "topBar.titleOpen",
+        "topBar.accessibilityLabel", "topBar.divider", "topBar.subtitleLeading", "topBar.subtitleTrailing",
     ]
     static let settings: Set<String> = [
         "snackbar.shadowForm", "dialog.shadowForm", "dialog.actionSize", "bottomSheet.compactOf", "bottomSheet.footRoom", "listItem.selectedFill", "listItem.subtitleColor", "listItem.disabledSubtitle", "textInput.caretColor", "textInput.areaPlaceholder", "searchField.clearRoom", "searchField.clearFocus", "formField.countColor", "formField.countDigits",
@@ -39,7 +39,7 @@ enum CatalogPending {
         "tag.labelCut",
         "splitPane.activeOn", "splitPane.closedHandle", "splitPane.closes", "splitPane.closing", "splitPane.grab", "splitPane.handleColor", "splitPane.handleHover", "splitPane.handleKeys", "splitPane.heardAs", "splitPane.tap",
         "menu.dangerColor", "menu.disabledLook", "menu.glyphColumn", "menu.headingCase", "menu.headingText", "menu.headingWeight", "menu.labelCut", "menu.press", "menu.runs", "menu.subtitleColor", "menu.subtitleText", "menu.width",
-        "topBar.actionPress", "topBar.overflow", "topBar.rowHeight", "topBar.subtitleKeeps", "topBar.titlePress", "topBar.titleTarget",
+        "topBar.actionPress", "topBar.overflow", "topBar.rowHeight", "topBar.subtitleKeeps",
         "surface.strokePlace",
         "button.labelCut",
     ]
