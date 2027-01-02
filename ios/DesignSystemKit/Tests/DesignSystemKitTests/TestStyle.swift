@@ -18,7 +18,7 @@ func testStyle(_ changes: [String: Any], colors: [String: String] = [:]) throws 
     return try decoder.decode(DSStyle.self, from: JSONSerialization.data(withJSONObject: merged(file, changes)))
 }
 
-/// OpenCode with `changes`, a piece of a style file, laid over it: for what no shipped style says.
+/// OpenCode with `changes`, a piece of a style file, laid over it: for what no shipped style says. `NSNull` takes a value out.
 func openCodeOver(_ changes: [String: Any]) throws -> DSStyle {
     let url = try #require(Bundle.designSystem.url(forResource: "design-system/styles/opencode", withExtension: "json"))
     let file = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
@@ -43,5 +43,5 @@ private func merged(_ base: [String: Any], _ changes: [String: Any]) -> [String:
     base.merging(changes) { old, new in
         guard let old = old as? [String: Any], let new = new as? [String: Any] else { return new }
         return merged(old, new)
-    }
+    }.filter { !($0.value is NSNull) }
 }

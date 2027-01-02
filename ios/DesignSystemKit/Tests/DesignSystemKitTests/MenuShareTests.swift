@@ -11,7 +11,11 @@
 
         private final class Seen { var frame = CGRect.zero }
 
-        private func theme(_ between: [String: Any] = [:]) throws -> DSTheme { try DSTheme(style: openCodeOver(["between": ["menu": between]])) }
+        /// OpenCode's menu with `between` in the place of what the style itself says of a menu's height.
+        private func theme(_ between: [String: Any] = [:]) throws -> DSTheme {
+            let unsaid: [String: Any] = ["tallestShare": NSNull(), "endInset": NSNull()]
+            return try DSTheme(style: openCodeOver(["between": ["menu": unsaid.merging(between) { $1 }]]))
+        }
 
         private func button(_ y: CGFloat) -> CGRect { CGRect(x: 40, y: y, width: 120, height: 40) }
 
@@ -37,11 +41,22 @@
         }
 
         @Test func aStyleThatSaysNothingKeepsSixTenths() throws {
-            let theme = try theme()
+            let theme = try theme(), menu = theme.component("menu")
+            // The style these tests start from, or a value of OpenCode's own would answer for a style without one.
+            #expect(menu.between("tallestShare") == nil && menu.between("endInset") == nil && menu.option("tallest") == "share")
             #expect(DSMenuLimit(theme, window: 800) == nil)
             #expect(try frame(theme, 40).height == 480)
             // As before, over its own button where no side has that much.
             #expect(try frame(theme, 380).intersects(button(380)))
+        }
+
+        /// The style as it ships: four fifths of the whole window, and 4 from its edge.
+        @Test func openCodesMenuTakesFourFifths() throws {
+            let theme = try DSTheme(style: openCodeOver([:]))
+            #expect(DSMenuLimit(theme, window: 800) == DSMenuLimit(try self.theme(["tallestShare": 0.8, "endInset": 4]), window: 800))
+            #expect(try frame(theme, 40).height == 640)
+            #expect(try frame(theme, 20, bars: 96).height == 896 * 0.8)
+            #expect(try frame(theme, 300).maxY == 796, "below its button, where it has less room than that")
         }
 
         @Test func theShareIsTheStyles() throws {
