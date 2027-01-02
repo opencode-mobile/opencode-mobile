@@ -382,6 +382,8 @@ button.disabledMix: srgb oklab
 iconButton.dangerFill: ghost solid
 splitButton.halves: joined apart
 splitButton.corners: auto round
+actionRow.fit: tighten wrap
+actionRow.overflow: share stack
 link.weight: auto semibold
 link.disabledLook: fade plain
 chips.weight: auto semibold

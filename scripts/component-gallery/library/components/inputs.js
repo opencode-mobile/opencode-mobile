@@ -374,7 +374,9 @@
       const label = (g) => `<span class="ds-segment-label"${s.overflow === "shrink" ? cutTo(1, SHRINK) : ""}>${esc(g.label)}</span>`;
       const spoken = (g) => g.accessibilityLabel ?? (p.content === "icon" ? g.label : g.count !== undefined || g.unseen ? [g.label, g.count, g.unseen ? p.unseenLabel : undefined].filter((x) => x !== undefined).join(", ") : "");
       const segment = (g, i) => `<label ${ctx.look({ class: "ds-segment", press: true, text: s.text })}${p.state === "pressed" && i === 1 ? ' data-state="pressed"' : ""}><input class="ds-native" type="radio" name="${name}"${spoken(g) ? ` aria-label="${esc(spoken(g))}"` : ""}${flags({ checked: i === selected, disabled: p.state === "disabled" })}>${p.content === "icon" ? ctx.icon(g.glyph) : g.count === undefined && !g.unseen ? label(g) : `<span class="ds-segment-parts">${label(g)}${g.count === undefined ? "" : `<span class="ds-segment-count">${esc(g.count)}</span>`}${g.unseen ? '<i class="ds-segment-unseen"></i>' : ""}</span>`}</label>`;
-      return `<div ${withVars(ctx.attrs("segmentedControl", p), `${onVars(ctx, "primary", fill, s.stroke)};--one:var(--ds-text-${s.text}-line)`)} role="radiogroup" aria-label="${esc(p.accessibilityLabel)}">${p.segments.map(segment).join("")}</div>`;
+      // README, Segmented Control, "In dark": the dot is the label's colour where it cannot be seen on the lifted segment.
+      const dot = ctx.mode === "dark" && s.indicator === "raised" && s.thumbFill === "raised" && !ctx.reads("accent", 3, ctx.raisedOn("text", 0.12, s.track === "sunken" && "surfaceSunken")) ? ' data-dot="text"' : "";
+      return `<div${dot} ${withVars(ctx.attrs("segmentedControl", p), `${onVars(ctx, "primary", fill, s.stroke)};--one:var(--ds-text-${s.text}-line)`)} role="radiogroup" aria-label="${esc(p.accessibilityLabel)}">${p.segments.map(segment).join("")}</div>`;
     },
     attach(el) {
       if (el.dataset.setThumbMotion === "slide" && el.dataset.setIndicator === "raised") slide(el);

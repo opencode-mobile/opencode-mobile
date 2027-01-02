@@ -146,6 +146,35 @@
 .ds-splitButton-menu > .ds-glyph { transition: rotate var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-splitButton-menu[aria-expanded="true"] > .ds-glyph { rotate: 180deg; }
 
+/* While it is loading the label keeps its room, the spinner takes its place, and the second half is off. */
+.ds-splitButton-main[aria-busy="true"] { display: inline-grid; place-items: center; }
+.ds-splitButton-main[aria-busy="true"] > * { grid-area: 1 / 1; }
+.ds-splitButton-main[aria-busy="true"] > span:first-child { visibility: hidden; }
+.ds-root .ds-splitButton[data-state="loading"] { opacity: 1; pointer-events: auto; }
+.ds-splitButton-menu:disabled > .ds-glyph { opacity: var(--ds-disabled-opacity); }
+.ds-root .ds-splitButton[data-state="disabled"] > .ds-splitButton-menu > .ds-glyph { opacity: 1; }
+
+/* Action Row. The widths are those of core/actionRow.js; without them it wraps as it can. */
+.ds-actionRow { display: flex; flex-wrap: wrap; gap: var(--ds-actionRow-gap); inline-size: 100%; min-inline-size: 0; }
+.ds-actionRow > * { flex: none; max-inline-size: 100%; }
+.ds-actionRow .ds-splitButton-main { text-align: center; }
+.ds-actionRow[data-settled]:not([data-under]) { flex-wrap: nowrap; }
+.ds-actionRow:not([data-under]) > :first-child:not(:last-child) { margin-inline-end: auto; }
+.ds-actionRow[data-set-overflow="stack"][data-under] { flex-flow: column nowrap; }
+.ds-root .ds-actionRow[data-measure] > *, .ds-root .ds-actionRow[data-measure] :is(.ds-button, .ds-splitButton) { inline-size: max-content; max-inline-size: none; min-inline-size: 0; white-space: nowrap; }
+.ds-root .ds-actionRow[data-settled] > * { inline-size: var(--wide); max-inline-size: none; }
+.ds-root .ds-actionRow[data-settled] > :not(.ds-button, .ds-splitButton) :is(.ds-button, .ds-splitButton) { inline-size: 100%; }
+.ds-root .ds-actionRow[data-settled] :is(.ds-button, .ds-splitButton) { min-inline-size: 0; }
+.ds-root .ds-actionRow[data-settled] .ds-splitButton { display: flex; }
+/* No narrower than its step: what is over stands on both sides of the label. */
+.ds-root .ds-actionRow[data-settled] :is(.ds-button, .ds-splitButton-main) { padding-inline: var(--side); }
+.ds-root .ds-actionRow[data-settled] .ds-splitButton > :first-child { flex: 1 1 0; inline-size: auto; min-inline-size: 0; }
+.ds-root .ds-actionRow[data-settled][data-set-fit="tighten"] .ds-splitButton > :last-child { inline-size: var(--menu); min-inline-size: 0; }
+/* A second half that gave way takes a touch in the gap after it too, as far as the next button's own. */
+.ds-actionRow[data-settled] .ds-splitButton-menu::before { inset-inline-end: calc(var(--reach, 0px) * -1); }
+/* The label of an `apart` one is cut only where the caller says so: alone on its line it wraps. */
+.ds-root .ds-actionRow .ds-splitButton[data-cut-auto][data-wraps] [data-max-lines] { white-space: normal; overflow: visible; }
+
 /* Floating Action Button */
 .ds-fab { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-sm); flex: none; max-inline-size: 100%; --side: var(--ds-fab-size, calc(var(--ds-size-controlLg) + var(--ds-space-sm))); min-block-size: var(--side); min-inline-size: var(--side); }
 .ds-fab[data-size="small"] { min-block-size: var(--ds-size-controlMd); min-inline-size: var(--ds-size-controlMd); }

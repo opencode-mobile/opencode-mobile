@@ -414,7 +414,7 @@
     id: "modal",
     sample: { title: "New trip", actions: [{ label: "Create trip" }] },
     compare: [{ state: "open" }],
-    settings: [{ key: "cover", props: { state: "open" } }, { key: "fill", props: { state: "open" } }, { key: "titleText", props: { state: "open" } }, { key: "titleAlign", props: { state: "open", action: { label: "Save" }, actions: [] } }],
+    settings: [{ key: "cover", props: { state: "open" } }, { key: "fill", props: { state: "open" } }, { key: "titleText", props: { state: "open" }, alike: "the title of the default style's Top Bar is `heading` itself" }, { key: "titleAlign", props: { state: "open", action: { label: "Save" }, actions: [] } }],
     extra: [{ title: "kind: centered", items: [{ label: "", make: (ctx) => ({ state: "open", ...welcome(ctx) }) }, { label: "try it", make: (ctx) => welcome(ctx) }] }, { title: "action", items: [{ label: "a Button", props: { state: "open", action: { label: "Save" }, actions: [] } }, { label: "an Icon Button", props: { state: "open", action: { glyph: "send", label: "Send" }, actions: [] } }] }, { title: "head and foot", items: [
       { label: "two actions in the head", props: { state: "open", headEnd: [{ glyph: "clock", label: "Earlier trips" }, { glyph: "plus", label: "Another trip" }], actions: [] } },
       { label: "a field at the foot", make: (ctx) => ({ state: "open", content: ctx.render("text", { role: "body", text: "Who is coming along?" }), foot: ctx.render("textInput", { state: "empty", placeholder: "Write a name", accessibilityLabel: "Name" }), actions: [] }) },

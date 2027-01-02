@@ -207,6 +207,7 @@ internal fun ButtonBody(
     val style = DSTheme.component("button", look.here())
     val spot = LocalDSBarSpot.current
     LocalDSRowButtons.current?.Note()
+    val give = LocalDSRowGive.current
     val own = style.buttonFill(emphasis)
     val grounded = if (emphasis == DSButtonEmphasis.secondary) own.filledOverPage() else own
     val inPrimary = emphasis == DSButtonEmphasis.primary && style.option("primaryColor") == "primary"
@@ -240,6 +241,7 @@ internal fun ButtonBody(
             Modifier
         }
     val side = if (mini) space.sm else style.buttonSides(pill)
+    give?.Note(side)
     val glyphAlone = words == DSButtonWords.hidden && leadingIcon != null && leadingDot == null
     val named = if (glyphAlone) Modifier.semantics { contentDescription = label } else Modifier
     val type = if (mini) style.textBetween("textMini") ?: DSTheme.type.labelSmall else style.text("text")
@@ -250,7 +252,19 @@ internal fun ButtonBody(
             else -> style.sizeBetween("padY") ?: space.xs
         }
     val least = if (pill && !mini) Modifier.defaultMinSize(minWidth = style.pillWidth()) else Modifier
-    val fillWidth = if (width == DSButtonWidth.fill) FillsRow.fillMaxWidth() else Modifier
+    val apart = if (mini) space.xs else space.sm
+    val besideLabel =
+        listOfNotNull(
+            if (leadingDot != null) DSFixedSize.dot else iconSize.takeIf { leadingIcon != null },
+            iconSize.takeIf { trailingIcon != null },
+        ).flatMap { listOf(it, apart) }.let { if (glyphAlone) it.dropLast(1) else it }
+    val fillWidth =
+        when {
+            width == DSButtonWidth.fill -> FillsRow.fillMaxWidth()
+            // The row says how wide it is, also through a box that the caller puts round it.
+            give != null -> Modifier.fillMaxWidth()
+            else -> Modifier
+        }
 
     DSPressable(
         onClick = onClick,
@@ -270,10 +284,16 @@ internal fun ButtonBody(
                     Modifier
                         .dsNaturalWidth()
                         .defaultMinSize(minHeight = height)
-                        .sidePadding(side, least = if (tight) space.sm else side)
+                        .then(
+                            if (give == null) {
+                                Modifier.sidePadding(side, least = if (tight) space.sm else side)
+                            } else {
+                                RowSides(side, give.leastOf(side), besideLabel)
+                            },
+                        )
                         .padding(vertical = above)
                         .alpha(if (loading) 0f else 1f),
-                horizontalArrangement = Arrangement.spacedBy(if (mini) space.xs else space.sm, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(apart, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (leadingDot != null) DSDot(leadingDot) else leadingIcon?.let { DSGlyphMark(it, iconSize) }

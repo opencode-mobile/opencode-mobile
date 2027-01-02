@@ -28,6 +28,10 @@ function samples() {
 
 /** What counts as a number in a text, with cases that every platform tests its own code against. */
 const NUMBERS = join("samples", "numbers.json");
+/** How wide the actions of an Action Row are, with cases that every platform tests its own code against. */
+const ACTION_ROW = join("samples", "actionRow.json");
+/** The steps an Action Row takes without a word of the style: README, "Sizes between two steps". */
+const ROW_STEPS = { padStep: 12, padLeast: 10 };
 const REFUSED = "glass.json";
 /** The colours that are too faint and stay, because the shipped app draws them. It is read here only, no renderer loads it. */
 const ACCEPTED = "accepted.json";
@@ -40,7 +44,7 @@ function refused() {
 /** The files a renderer loads, relative to the spec folder. */
 function bundle() {
   const styles = readdirSync(join(source, "styles")).filter((f) => f.endsWith(".json")).sort();
-  return ["catalog.json", "icons.json", "screens.json", REFUSED, SAMPLES, NUMBERS, ...styles.map((f) => join("styles", f))];
+  return ["catalog.json", "icons.json", "screens.json", REFUSED, SAMPLES, NUMBERS, ACTION_ROW, ...styles.map((f) => join("styles", f))];
 }
 
 function sync() {
@@ -252,6 +256,8 @@ function check() {
         if (typeof units !== "number" || !((units > from || (units === 0 && from === 0)) && units < to)) at(`between ${component}.${key} is ${units}, and has to lie between ${from} and ${to} (${ends.join(", ")})`);
       }
     }
+    const steps = { ...ROW_STEPS, ...style.between?.actionRow };
+    if (!(steps.padLeast < steps.padStep)) at(`between actionRow.padLeast is ${steps.padLeast}, and has to lie under padStep, ${steps.padStep}`);
     // Named looks: README, "Named looks". Each sets only what the component's settings allow.
     const looks = [];
     for (const [component, named] of Object.entries(style.looks ?? {})) {

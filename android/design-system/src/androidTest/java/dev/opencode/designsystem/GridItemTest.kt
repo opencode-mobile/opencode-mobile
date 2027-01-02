@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.opencode.designsystem.components.actions.DSActionRow
 import dev.opencode.designsystem.components.actions.DSActionTile
 import dev.opencode.designsystem.components.actions.DSActionTileLayout
 import dev.opencode.designsystem.components.actions.DSButton
@@ -349,6 +350,13 @@ private val gridSamples: Map<String, @Composable () -> Unit> =
             }
         },
         "splitButton" to { DSSplitButton("Neighbourhood", {}, "More", {}) },
+        "actionRow" to {
+            DSActionRow {
+                DSSplitButton("Neighbourhood", {}, "More", {})
+                DSButton("Later", {})
+                DSButton("Open", {})
+            }
+        },
         "fab" to { DSFloatingActionButton(glyph, "Neighbourhood note", {}, label = DSFloatingActionButtonLabel.extended) },
         "link" to { DSLink("Neighbourhood guide", {}) },
         "actionTile" to {

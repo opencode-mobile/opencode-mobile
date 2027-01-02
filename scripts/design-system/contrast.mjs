@@ -196,7 +196,7 @@ export function faintWords(style, styled) {
       for (const ground of grounds !== "field" ? grounds : fill ? [fill] : []) hold(`${component}.${key} `, stands, ground, least);
     }
     if (colors.surfacePressed) hold("", "text", "surfacePressed", ": a pressed tile");
-    if (valuesOf(style, styled, "segmentedControl", "countColor").has("textSubtle")) for (const ground of ["surfaceSunken", styled("segmentedControl", "thumbFill") === "bg" ? "bg" : "surfaceRaised"]) hold("segmentedControl.countColor ", "textSubtle", ground);
+    if (valuesOf(style, styled, "segmentedControl", "countColor").has("textSubtle")) for (const ground of ["surfaceSunken", ...(styled("segmentedControl", "thumbFill") === "bg" ? ["bg"] : where.endsWith(" light") ? ["surfaceRaised"] : [])]) hold("segmentedControl.countColor ", "textSubtle", ground);
     if (valuesOf(style, styled, "tag", "neutralColorSmall").has("textSubtle")) hold("tag.neutralColorSmall ", "textSubtle", styled("tag", "fill") === "tint" ? "surfaceRaised" : "surfaceSunken");
     // The initials of an Avatar with a fill that is made for another role.
     { const pair = { muted: ["text", "borderStrong"], link: ["bg", "link"] }[styled("avatar", "fill")]; if (pair) hold("avatar.fill ", ...pair); }
