@@ -506,6 +506,12 @@
 .ds-segmentedControl[data-set-overflow="shrink"] .ds-segment-label { min-width: 0; max-width: 100%; }
 /* `system`: a stand-in for a platform's own shadow, which is closer than `low`. */
 .ds-segmentedControl[data-set-indicator="raised"][data-set-thumb-shadow="system"] .ds-segment:has(:checked) { box-shadow: 0 var(--ds-elevation-low-y) var(--ds-elevation-low-y) var(--ds-elevation-low-color); }
+/* In dark a raised colour may be darker than the track. There the chosen segment is a step of the text's colour on the track itself. */
+.ds-root[data-mode="dark"] .ds-segmentedControl[data-set-indicator="raised"][data-set-thumb-fill="raised"]:not(.ds-glass *) > * { --ds-on-bg: color-mix(in srgb, var(--ds-color-text) 12%, transparent); }
+.ds-root[data-mode="dark"] .ds-screenScaffold-floats .ds-segmentedControl[data-set-indicator="raised"][data-set-thumb-fill="raised"]:not(.ds-glass *):not([data-set-track="sunken"]) > * { --ds-on-bg: color-mix(in srgb, var(--ds-color-text) 12%, var(--ds-color-bg)); }
+.ds-root[data-mode="dark"] .ds-segmentedControl[data-set-indicator="raised"][data-set-thumb-fill="raised"]:not(.ds-glass *) > :is(.ds-segment:has(:checked), .ds-segment-thumb) { box-shadow: none; }
+.ds-root[data-mode="dark"] .ds-segmentedControl[data-set-indicator="raised"][data-set-thumb-fill="raised"]:not(.ds-glass *) .ds-segment:has(:checked) .ds-segment-count { color: inherit; }
+.ds-root[data-mode="dark"] .ds-segmentedControl[data-set-indicator="raised"][data-set-thumb-fill="raised"]:not(.ds-glass *)[data-dot="text"] .ds-segment:has(:checked) .ds-segment-unseen { background: currentColor; }
 /* What lies in the track is cut to its shape, but never a focus ring. */
 .ds-segmentedControl[data-set-track-cut="all"]:not([data-set-track="none"], :has(:focus-visible)) { overflow: clip; overflow-clip-margin: border-box; }
 /* The thumb on its way. Its time and curve are read from here. */

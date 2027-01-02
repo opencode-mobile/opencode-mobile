@@ -1014,6 +1014,39 @@ test("what counts as a number is what samples/numbers.json says", () => {
   for (const { text, numbers } of cases) assert.deepEqual(lib.numbersIn(text).map(({ from, to, digits }) => [text.slice(from, to), text.slice(...digits)]).join("|"), numbers.map((n) => [n.whole, n.digits]).join("|"), text);
 });
 
+test("on a raised segment in dark the unseen dot is the label's colour only where the accent cannot be seen", () => {
+  const lifted = { indicator: "raised", thumbFill: "raised" }, segments = [{ label: "All", count: 2, unseen: true }, { label: "Mine" }], turned = [];
+  for (const style of lib.styles) for (const theme of style.themes) for (const mode of ["light", "dark"]) {
+    const own = lib.createContext({ style: style.id, theme: theme.id, mode }), html = own.render("segmentedControl", { segments });
+    if (/data-dot="text"/.test(html)) turned.push(`${style.id} ${theme.id} ${mode}`);
+    assert.doesNotMatch(own.withSettings("segmentedControl", { thumbFill: "bg" }).render("segmentedControl", { segments }), /data-dot/);
+    if (mode === "light") assert.doesNotMatch(own.withSettings("segmentedControl", lifted).render("segmentedControl", { segments }), /data-dot/);
+  }
+  assert.deepEqual(turned.sort(), ["bolt moss dark", "hex indigo dark", "linear standard dark", "reddit coal dark"]);
+});
+
+test("an Action Row gives its actions the widths samples/actionRow.json says", () => {
+  const { defaults, cases } = JSON.parse(readFileSync(new URL("../../../shared/design-system/samples/actionRow.json", import.meta.url), "utf8")), round = (x) => +x.toFixed(2);
+  for (const { name, lines, menus, ...row } of cases) {
+    const drawn = plain(lib.actionRow({ ...defaults, ...row }));
+    assert.deepEqual(drawn.map((line) => line.map((x) => round(x.width))), lines, name);
+    assert.deepEqual(drawn.flat().filter((x) => x.menu).map((x) => round(x.menu)), menus, name);
+  }
+  // Without a word of the style the steps are those of the cases.
+  const { padStep, padLeast, menuLeast, ...without } = defaults;
+  for (const { name, lines, menus, ...row } of cases.filter((x) => !("padStep" in x))) assert.deepEqual(plain(lib.actionRow({ ...without, ...row })).map((line) => line.map((x) => round(x.width))), lines, name);
+});
+
+test("a Split Button that is loading has its spinner and its label, and its second half is off", () => {
+  for (const halves of ["joined", "apart"]) {
+    const html = (state) => ctx("hex").withSettings("splitButton", { halves }).render("splitButton", { state, label: "Merge", longPress: true });
+    assert.match(html("loading"), /aria-busy="true"[^]*>Merge<[^]*ds-spinner/, halves);
+    assert.match(html("loading").slice(html("loading").lastIndexOf("<button")), / disabled/, halves);
+    assert.doesNotMatch(html("loading"), /data-long-press/, halves);
+    assert.doesNotMatch(html("enabled"), /ds-spinner|aria-busy| disabled/, halves);
+  }
+});
+
 test("a variant that is left out has the value the catalogue names", () => {
   assert.match(ctx().render("icon", { glyph: "home" }), /data-size="medium"/);
   for (const c of lib.catalog.components) for (const [key, value] of Object.entries(c.defaults ?? {})) assert.ok(c.variants[key].includes(value), `${c.id} ${key} ${value}`);

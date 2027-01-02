@@ -203,13 +203,24 @@
       "summary": "A main action with a second part that opens more choices.",
       "extends": "button",
       "variants": { "emphasis": ["primary", "secondary", "accent"], "size": ["regular", "medium"] },
-      "states": ["enabled", "pressed", "disabled"],
+      "states": ["enabled", "pressed", "disabled", "loading"],
       "content": ["label", "menuGlyph", "longPress", "menuOpen", "menuLabel", "maxLines"],
       "between": { "halfGap": [0, 8], "innerRadius": [0, 8], "menuWidth": [24, 48] },
       "style": {
         "separator": { "type": "stroke", "default": "thin" },
         "halves": { "options": ["joined", "apart"], "default": "joined", "note": "`joined` is one shape with a line in it, `apart` two Buttons with small corners where they meet" },
         "corners": { "options": ["auto", "round"], "default": "auto", "note": "With `halves: apart` on iOS: `auto` is the style's `corners`, `round` an arc of a circle at each corner" }
+      } },
+    { "id": "actionRow", "title": "Action Row", "group": "actions", "wave": 2,
+      "summary": "The answers to one question on a line: the first at the start, the others at the end.",
+      "variants": {},
+      "states": ["enabled"],
+      "content": ["actions"],
+      "between": { "padStep": [8, 24], "padLeast": [8, 24], "menuLeast": [32, 48] },
+      "style": {
+        "gap": { "type": "space", "default": "sm", "note": "The least room between two actions, and the room between two lines" },
+        "fit": { "options": ["tighten", "wrap"], "default": "tighten", "note": "`tighten` takes from the buttons' side room before it breaks the line, `wrap` breaks it at once" },
+        "overflow": { "options": ["share", "stack"], "default": "share", "note": "What does not fit on one line: `share` gives the last action a line of its own and the others the line above, `stack` gives each a line" }
       } },
     { "id": "fab", "title": "Floating Action Button", "group": "actions", "wave": 2,
       "summary": "The main action of a screen, floating above its content.",
@@ -1436,7 +1447,7 @@
       "states": ["closed", "open", "pressed", "disabled"],
       "content": ["items", "sections", "placement"],
       "moves": ["enter", "leave"],
-      "between": { "padX": ["sm", "lg"], "padY": [0, "lg"], "subtitlePadY": [0, "lg"], "textGap": [0, "sm"], "leastWidth": [160, 280], "labelWidth": [160, 400], "offset": [0, "lg"], "barInset": [0, "lg"], "windowInset": [0, "lg"], "disabled": [0.3, 1], "headingTracking": [0, 1], "endInset": [0, 24], "trailingGap": [12, 48], "itemInset": [0, 12] },
+      "between": { "padX": ["sm", "lg"], "padY": [0, "lg"], "subtitlePadY": [0, "lg"], "textGap": [0, "sm"], "leastWidth": [160, 280], "labelWidth": [160, 400], "offset": [0, "lg"], "barInset": [0, "lg"], "windowInset": [0, "lg"], "disabled": [0.3, 1], "headingTracking": [0, 1], "tallestShare": [0.4, 1], "endInset": [0, 24], "trailingGap": [12, 48], "itemInset": [0, 12] },
       "style": {
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },
@@ -1456,7 +1467,7 @@
         "disabledLook": { "options": ["fade", "faint"], "default": "fade", "note": "`faint` draws the words in `textSubtle` and the glyph in `glyphMuted`, at `menu.disabled`" },
         "press": { "options": ["auto", "system", "none"], "default": "auto", "note": "`system` is what the platform's own plain button does. `none` draws no press, and a pointer over an item still shows" },
         "runs": { "options": ["auto", "afterClose", "beforeClose"], "default": "auto", "note": "Whether an item does its work once the menu has begun to close, or before. `auto` is as each platform has it: before on iOS and Android, after on the web" },
-        "tallest": { "options": ["share", "room"], "default": "share", "note": "How tall the menu grows before it scrolls: six tenths of the window, or all the room on its side" },
+        "tallest": { "options": ["share", "room"], "default": "share", "note": "How tall the menu grows before it scrolls: a share of the window, six tenths unless `menu.tallestShare` says another, or all the room on its side" },
         "noRoom": { "options": ["flip", "stay"], "default": "flip", "note": "On iOS: what a menu does that has no room where `placement` puts it. `stay` scrolls there" },
         "strokePlace": { "options": ["beside", "over"], "default": "beside", "note": "Where the line lies: round the items, or over their edge" },
         "countDigits": { "options": ["auto", "tabular"], "default": "auto", "note": "Of a `count`. `tabular` makes all digits equally wide" },

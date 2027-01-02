@@ -7,7 +7,7 @@ package dev.opencode.designsystem
  */
 internal object CatalogPending {
     val components =
-        emptySet<String>()
+        setOf("actionRow")
 
     val options =
         emptySet<String>()
@@ -49,7 +49,7 @@ internal object CatalogPending {
 
     /** Sizes between two steps that no component asks for yet. */
     val between =
-        emptySet<String>()
+        setOf("menu.tallestShare")
 
     /** What has looks and does not take one yet. */
     val looks =
