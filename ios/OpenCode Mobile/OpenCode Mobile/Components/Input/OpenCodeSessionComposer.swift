@@ -1095,22 +1095,25 @@ struct OpenCodeSessionComposer: View {
         if let attribution = permission.attribution {
             requestAttributionRow(attribution)
         }
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("component.composer.permission_requested").font(OpenCodeTypography.heading)
-                Spacer()
-                requestPager(
-                    position: permission.queuePosition,
-                    count: permission.queueCount,
-                    enabled: !permission.submitting,
-                    kind: .permission
-                )
-                OpenCodeButton(
-                    variant: .iconCircle(.keyboardArrowDown, accessibilityLabel: "component.composer.hide_permission"),
-                    contrast: .low,
-                    action: { onAction(.hidePermission(requestID: permission.requestID)) }
-                )
-            }
+        // The title and the actions stay put; the request between them scrolls when it is long.
+        HStack {
+            Text("component.composer.permission_requested").font(OpenCodeTypography.heading)
+            Spacer()
+            requestPager(
+                position: permission.queuePosition,
+                count: permission.queueCount,
+                enabled: !permission.submitting,
+                kind: .permission
+            )
+            OpenCodeButton(
+                variant: .iconCircle(.keyboardArrowDown, accessibilityLabel: "component.composer.hide_permission"),
+                contrast: .low,
+                action: { onAction(.hidePermission(requestID: permission.requestID)) }
+            )
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 4)
+        PermissionBodyScroll {
             Text(permission.permission.replacingOccurrences(of: "_", with: " "))
                 .font(OpenCodeTypography.bodySecondary)
             if permission.files.isEmpty {
@@ -1138,8 +1141,6 @@ struct OpenCodeSessionComposer: View {
                     .foregroundStyle(OpenCodeColors.error)
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 4)
         HStack(spacing: 8) {
             OpenCodeAnchoredOverflowHost(
                 isPresented: $denyMenuPresented,
@@ -1544,7 +1545,7 @@ struct OpenCodeSessionComposer: View {
             requestAttributionRow(attribution)
         }
         // A long question scrolls inside its card so the header and the action row stay on screen.
-        QuestionBodyHeightLayout {
+        PromptBodyHeightLayout {
             ScrollViewReader { proxy in
                 ScrollView(.vertical) {
                     questionBody(question, selectionHint: selectionHint)
@@ -2030,7 +2031,7 @@ private struct QuestionCustomTextField: View {
 
 /// Overlays the outgoing and incoming composer modes on the bottom edge while they crossfade.
 /// Unlike a `ZStack`, it places each mode with the proposal it measured it with: re-proposing
-/// the measured size makes `QuestionBodyHeightLayout` halve its cap a second time.
+/// the measured size makes `PromptBodyHeightLayout` halve its cap a second time.
 private struct ComposerModeStack: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         subviews.reduce(CGSize.zero) { size, subview in
@@ -2046,10 +2047,50 @@ private struct ComposerModeStack: Layout {
     }
 }
 
-/// Sizes the question body to its content, up to half the height the composer is offered
-/// (the space above the keyboard), so long option lists scroll instead of leaving the screen.
-/// No minimum: with little room a short scrolling body beats pushing Submit off screen.
-private struct QuestionBodyHeightLayout: Layout {
+/// A permission's details, scrolling once they are taller than the card allows. An edge fades while
+/// there is more past it: nobody should allow a command without seeing that it goes on.
+private struct PermissionBodyScroll<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var hidden = HiddenEdges()
+
+    private nonisolated struct HiddenEdges: Equatable, Sendable {
+        var top = false
+        var bottom = false
+    }
+
+    private static var fadeHeight: CGFloat { 18 }
+
+    var body: some View {
+        PromptBodyHeightLayout {
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 10) { content }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
+                    .padding(.bottom, 4)
+                    .onGeometryChange(for: HiddenEdges.self) { proxy in
+                        guard let visible = proxy.bounds(of: .scrollView(axis: .vertical)) else { return HiddenEdges() }
+                        return HiddenEdges(top: visible.minY > 2, bottom: visible.maxY < proxy.size.height - 2)
+                    } action: { hidden = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .accessibilityIdentifier("sessionChatPermissionBody")
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [hidden.top ? .clear : .black, .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: Self.fadeHeight)
+                    Color.black
+                    LinearGradient(colors: [.black, hidden.bottom ? .clear : .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: Self.fadeHeight)
+                }
+            }
+        }
+    }
+}
+
+/// Sizes a permission's or question's body to its content, up to half the height it is offered
+/// (the space above the keyboard), so long commands and option lists scroll instead of leaving
+/// the screen. No minimum: with little room a short scrolling body beats pushing the actions off it.
+private struct PromptBodyHeightLayout: Layout {
     private static let maxHeightFraction: CGFloat = 0.5
     private static let fallbackMaxHeight: CGFloat = 360
 

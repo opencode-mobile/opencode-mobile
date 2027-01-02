@@ -1,6 +1,6 @@
 // P1 scenarios: important behaviour beyond the core list. Format: see scenarios.mjs.
 
-import { shell, subagentTool, path, say, run, subagent, CURRENCY_QUESTION, QUESTION_EVENTS } from "./scenario-kit.mjs";
+import { shell, subagentTool, path, say, run, subagent, CURRENCY_QUESTION, LONG_SCRIPT, QUESTION_EVENTS } from "./scenario-kit.mjs";
 
 const PATCH = `*** Begin Patch
 *** Add File: src/currency.ts
@@ -189,6 +189,17 @@ export const P1 = [
       { child: "tests", steps: [say("All 3 tests pass.", 12)] },
       { steps: [say("Tests are green.", 12)] },
     ],
+    variants: {
+      // The attribution row takes space too: the actions still have to stay visible.
+      "long-command": {
+        modelCalls: [
+          { steps: [{ op: "tool", name: subagentTool, child: "report", input: subagent("Count the lines", "Count the lines per file type.") }] },
+          { child: "report", steps: [run(LONG_SCRIPT, "Count lines per file type")] },
+          { child: "report", steps: [say("Counted the lines per file type.", 12)] },
+          { steps: [say("The line report is ready.", 12)] },
+        ],
+      },
+    },
   },
   {
     id: "permission-in-parallel-subagents",

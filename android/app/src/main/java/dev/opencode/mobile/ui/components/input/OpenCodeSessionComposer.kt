@@ -1457,7 +1457,7 @@ private fun LockoutChip(
 }
 
 @Composable
-private fun PermissionApprovalContent(
+private fun ColumnScope.PermissionApprovalContent(
     state: OpenCodeSessionComposerState.Permission,
     onAction: (OpenCodeSessionComposerAction) -> Unit,
 ) {
@@ -1470,7 +1470,7 @@ private fun PermissionApprovalContent(
 }
 
 @Composable
-private fun PermissionPromptContent(
+private fun ColumnScope.PermissionPromptContent(
     state: OpenCodeSessionComposerState.Permission,
     onAction: (OpenCodeSessionComposerAction) -> Unit,
 ) {
@@ -1496,35 +1496,50 @@ private fun PermissionPromptContent(
     ) {
         onAction(OpenCodeSessionComposerAction.OpenPermissionNote(state.requestId, state.sessionId))
     }
-    PromptKeyboardColumn(keyboard) {
+    val bodyScroll = remember(state.requestId) { ScrollState(0) }
+    // The title and the actions stay put; the request between them scrolls when it is long.
+    PromptKeyboardColumn(keyboard, modifier = Modifier.weight(1f, fill = false)) {
         state.attribution?.let { RequestAttributionRow(it, onAction) }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                stringResource(R.string.component_composer_permission_requested),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            RequestPager(
+                position = state.queuePosition,
+                count = state.queueCount,
+                enabled = !state.submitting,
+                kind = RequestPagerKind.Permission,
+                onAction = onAction,
+            )
+            OpenCodeButton(
+                variant =
+                    OpenCodeButtonVariant.IconCircle(
+                        OpenCodeIcons.KeyboardArrowDown,
+                        stringResource(R.string.component_composer_hide_permission),
+                    ),
+                contrast = OpenCodeButtonContrast.Low,
+                onClick = { onAction(OpenCodeSessionComposerAction.HidePermission(state.requestId)) },
+            )
+        }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .heightIn(max = promptBodyMaxHeight())
+                    // Nobody should allow a command without seeing that it goes on.
+                    .scrollFadingEdges(bodyScroll)
+                    .verticalScroll(bodyScroll)
+                    .testTag("sessionComposerPermissionBody")
+                    .padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(R.string.component_composer_permission_requested),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                RequestPager(
-                    position = state.queuePosition,
-                    count = state.queueCount,
-                    enabled = !state.submitting,
-                    kind = RequestPagerKind.Permission,
-                    onAction = onAction,
-                )
-                OpenCodeButton(
-                    variant =
-                        OpenCodeButtonVariant.IconCircle(
-                            OpenCodeIcons.KeyboardArrowDown,
-                            stringResource(R.string.component_composer_hide_permission),
-                        ),
-                    contrast = OpenCodeButtonContrast.Low,
-                    onClick = { onAction(OpenCodeSessionComposerAction.HidePermission(state.requestId)) },
-                )
-            }
             Text(state.permission.replace('_', ' '), style = MaterialTheme.typography.bodyMedium)
             OpenCodeSelectionContainer {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2012,7 +2027,7 @@ private fun ColumnScope.QuestionRequestContent(
                     .fillMaxWidth()
                     // The action row measures first; the body takes what is left, up to half the window.
                     .weight(1f, fill = false)
-                    .heightIn(max = questionBodyMaxHeight())
+                    .heightIn(max = promptBodyMaxHeight())
                     // Each question and request opens at its top, not where the previous one was left.
                     .verticalScroll(remember(state.requestId, state.questionIndex) { ScrollState(0) })
                     .padding(horizontal = 4.dp, vertical = 4.dp),
@@ -2211,20 +2226,20 @@ private fun ColumnScope.QuestionRequestContent(
 }
 
 /**
- * The question body scrolls inside half of the window above the keyboard, so long option lists
- * keep the action row below it reachable. No minimum: with little room (landscape with the
- * keyboard up) a short scrolling body beats pushing Submit off screen.
+ * A permission's or question's body scrolls inside half of the window above the keyboard, so long
+ * commands and option lists keep the action row below it reachable. No minimum: with little room
+ * (landscape with the keyboard up) a short scrolling body beats pushing the actions off screen.
  */
 @Composable
-private fun questionBodyMaxHeight(): Dp {
+private fun promptBodyMaxHeight(): Dp {
     val density = LocalDensity.current
     val windowHeight = LocalWindowInfo.current.containerSize.height
     val imeHeight = WindowInsets.ime.getBottom(density)
     val visible = with(density) { (windowHeight - imeHeight).coerceAtLeast(0).toDp() }
-    return visible * QuestionBodyMaxHeightFraction
+    return visible * PromptBodyMaxHeightFraction
 }
 
-private const val QuestionBodyMaxHeightFraction = 0.5f
+private const val PromptBodyMaxHeightFraction = 0.5f
 
 /** ↑ / ↓ prompt history of one composer (see [KeyboardNavigationRules.promptRecall]). */
 private class ComposerPromptRecall {
