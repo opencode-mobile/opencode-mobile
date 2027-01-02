@@ -1349,6 +1349,47 @@ test("an Action Row tightens before it breaks, keeps every word whole, and keeps
   });
 });
 
+test("an Action Row in a Grid takes a column away before a label leaves its button, and its samples show what each setting does", { skip }, async () => {
+  await inPage(async (page) => {
+    const frames = () => page.evaluate(async () => { for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame); });
+    for (const style of ["opencode", "hex"]) {
+      const labels = ["Decline", "Once", "Permanently"], seen = new Set();
+      await page.evaluate((style, labels) => {
+        const { createContext, components } = window.DSLibrary, ctx = createContext({ style, mode: "light" }), row = () => ctx.render("actionRow", { actions: labels.map((label, i) => ctx.render(i ? "button" : "splitButton", { label, menuLabel: "More" })) });
+        document.body.innerHTML = `<div id="room">${ctx.scope(ctx.render("grid", { columns: "two", items: [row(), row()] }))}</div>`;
+        for (const el of document.querySelectorAll("[data-ds]")) components.get(el.dataset.ds)?.attach?.(el);
+      }, style, labels);
+      for (let width = 320; width >= 130; width -= 5) {
+        await page.evaluate((w) => { document.querySelector("#room").style.width = `${w}px`; }, width);
+        await frames();
+        const now = await page.evaluate((labels) => {
+          const past = [...document.querySelectorAll(".ds-actionRow .ds-button, .ds-actionRow .ds-splitButton-main")].map((b) => { const text = [...b.querySelectorAll("span")].find((x) => labels.includes(x.textContent)) ?? b, range = document.createRange(); range.selectNodeContents(text); const r = range.getBoundingClientRect(), e = b.getBoundingClientRect(); return Math.max(e.left - r.left, r.right - e.right); });
+          return { columns: getComputedStyle(document.querySelector(".ds-grid")).gridTemplateColumns.split(" ").length, past: Math.max(...past) };
+        }, labels);
+        seen.add(now.columns);
+        assert.ok(now.past <= 0, `${style} at ${width}: ${JSON.stringify(now)}`);
+      }
+      assert.deepEqual([...seen], [2, 1], style);
+    }
+    // At the width of a phone each value of `fit` and of `overflow` has a drawing of its own, in every style.
+    const same = await page.evaluate(async () => {
+      const { createContext, components, styles } = window.DSLibrary, found = [], { settings } = components.get("actionRow");
+      for (const style of styles) for (const { key, props } of settings.filter((x) => x.key !== "gap")) {
+        const drawn = [];
+        for (const value of { fit: ["tighten", "wrap"], overflow: ["share", "stack"] }[key]) {
+          const ctx = createContext({ style: style.id, mode: "light" }).withSettings("actionRow", { [key]: value });
+          document.body.innerHTML = `<div style="width:288px">${ctx.scope(ctx.render("actionRow", props))}</div>`;
+          components.get("actionRow").attach(document.querySelector(".ds-actionRow"));
+          drawn.push(new Set([...document.querySelectorAll(".ds-actionRow > *")].map((x) => Math.round(x.getBoundingClientRect().top))).size);
+        }
+        if (drawn[0] === drawn[1]) found.push(`${style.id} ${key}: ${drawn[0]} lines`);
+      }
+      return found;
+    });
+    assert.deepEqual(same, []);
+  });
+});
+
 test("a Bottom Sheet grows, shrinks and closes by where and how fast it is let go", { skip }, async () => {
   await inPage(async (page) => {
     const { put, click, press, rest } = overlays(page), stops = () => page.evaluate(() => { const p = document.querySelector(".ds-bottomSheet-panel"); return p.closest("dialog").open ? p.dataset.stop ?? "low" : "closed"; });

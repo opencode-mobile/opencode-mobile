@@ -156,6 +156,7 @@
 
 /* Action Row. The widths are those of core/actionRow.js; without them it wraps as it can. */
 .ds-actionRow { display: flex; flex-wrap: wrap; gap: var(--ds-actionRow-gap); inline-size: 100%; min-inline-size: 0; }
+.ds-actionRow[style*="--room"] { max-inline-size: var(--room); }
 .ds-actionRow > * { flex: none; max-inline-size: 100%; }
 .ds-actionRow .ds-splitButton-main { text-align: center; }
 .ds-actionRow[data-settled]:not([data-under]) { flex-wrap: nowrap; }

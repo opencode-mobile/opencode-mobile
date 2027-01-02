@@ -128,6 +128,8 @@
 
   // Scripts that put no spaces between words may end a line anywhere, so their words are not counted.
   const WORD = /(?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}])[\p{L}\p{M}'’])+/gu;
+  /** Whether a part that says its least width itself, as an Action Row does, has less. */
+  const tooNarrow = (el) => [el, ...el.querySelectorAll("[data-least]")].some((x) => +x.dataset.least > x.clientWidth + 0.5);
   /** Whether a word or a number in `el` is on more than one line. Nearly every text may break inside a word, so it would never be too wide. */
   function breaksWord(el) {
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange();
@@ -164,12 +166,14 @@
         el.toggleAttribute("data-measure", true);
         const rows = el.querySelectorAll(".ds-keyValueRow"), settle = () => rows.forEach(window.DSLibrary.fitKey); // A value may go under its key before a column goes.
         settle();
-        for (let n = most - 1; width && n > 0 && [...el.children].some((x) => x.scrollWidth > x.clientWidth + 1 || breaksWord(x)); n--) { el.dataset.fit = n; settle(); }
+        for (let n = most - 1; width && n > 0 && [...el.children].some((x) => x.scrollWidth > x.clientWidth + 1 || tooNarrow(x) || breaksWord(x)); n--) { el.dataset.fit = n; settle(); }
         el.removeAttribute("data-measure");
         for (const [x, was] of inner) if (was) x.dataset.fit = was; else x.removeAttribute("data-fit");
       };
       fit();
       new ResizeObserver(fit).observe(el);
+      // An item that says how narrow it gets may know that only now.
+      el.addEventListener("ds-least", () => { width = undefined; fit(); });
     },
   });
 
