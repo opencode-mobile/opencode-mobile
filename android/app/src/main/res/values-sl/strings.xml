@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile je zaklenjen</string>
     <string name="privacy_cover_unlock">Odkleni</string>
     <string name="servers_title">Strežniki</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d shranjena povezava s strežnikom</item>
-        <item quantity="two">%1$d shranjeni povezavi s strežnikom</item>
-        <item quantity="few">%1$d shranjene povezave s strežnikom</item>
-        <item quantity="other">%1$d shranjenih povezav s strežnikom</item>
-    </plurals>
-    <string name="servers_saved">Shranjeni</string>
     <string name="server_health_title">Stanje strežnika</string>
     <string name="server_health_now">zdaj</string>
     <string name="server_health_range_hour">1 h</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Brez povezave</string>
     <string name="server_health_status_auth_failed">Prijava ni uspela</string>
     <string name="server_health_status_stopped">Brez merjenja</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Čas delovanja %1$s · %2$d ponovna povezava danes</item>
-        <item quantity="two">Čas delovanja %1$s · %2$d ponovni povezavi danes</item>
-        <item quantity="few">Čas delovanja %1$s · %2$d ponovne povezave danes</item>
-        <item quantity="other">Čas delovanja %1$s · %2$d ponovnih povezav danes</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d ponovna povezava v 24 h</item>
+        <item quantity="two">%1$d ponovni povezavi v 24 h</item>
+        <item quantity="few">%1$d ponovne povezave v 24 h</item>
+        <item quantity="other">%1$d ponovnih povezav v 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Merjenje …</string>
-    <string name="server_health_details">Podrobnosti</string>
     <string name="server_health_open_details">Odprite stanje strežnika</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">pred %1$s</string>
@@ -281,8 +272,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Izbrano</string>
     <string name="home_sessions_title">Seje</string>
-    <string name="home_servers_sheet_using_now">Trenutno v uporabi</string>
-    <string name="home_servers_sheet_switch_to">Preklopi na</string>
     <string name="home_servers_sheet_manage">Upravljaj v nastavitvah</string>
     <string name="home_servers_sheet_sign_in_failed">Prijava ni uspela</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Strežnik je zavrnil shranjeno prijavo.</string>
@@ -312,12 +301,6 @@
         <item quantity="other">%1$d projektov</item>
     </plurals>
     <string name="home_main_checkout">glavni checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="two">%1$d worktree-a</item>
-        <item quantity="few">%1$d worktree-i</item>
-        <item quantity="other">%1$d worktree-ov</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Vsi %1$d worktree</item>
         <item quantity="two">Vsa %1$d worktree-a</item>
@@ -330,15 +313,7 @@
         <item quantity="few">%1$d tečejo</item>
         <item quantity="other">%1$d teče</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Pokaži vse (%1$d)</item>
-        <item quantity="two">Pokaži vse (%1$d)</item>
-        <item quantity="few">Pokaži vse (%1$d)</item>
-        <item quantity="other">Pokaži vse (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Pokaži manj</string>
-    <string name="home_show_worktrees">Pokaži worktree-e za %1$s</string>
-    <string name="home_hide_worktrees">Skrij worktree-e za %1$s</string>
     <string name="home_reorder_note">Tapnite projekt, da spremenite njegovo ikono. Povlecite za preurejanje. Worktree-i ostanejo pri svojem projektu.</string>
     <string name="home_session_actions_title">Dejanja seje</string>
     <string name="home_session_actions_rename">Preimenuj sejo</string>
@@ -623,6 +598,7 @@
     <string name="session_chat_variant_default">Privzeto</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Nalaganje modela …</string>
+    <string name="session_chat_folder_missing">Mape ni mogoče najti na strežniku. Morda je bila premaknjena ali izbrisana.</string>
     <string name="session_chat_model_notice_load_failed">Modelov ni mogoče naložiti. Dotaknite se možnosti Model za ponoven poskus.</string>
     <string name="session_chat_model_notice_none_usable">Na voljo ni uporabnih modelov. Dotaknite se možnosti Model za ponoven poskus.</string>
     <string name="session_chat_model_notice_variant_unavailable">Zapomnjena varianta ni na voljo. Uporabljena je privzeta.</string>
@@ -669,6 +645,7 @@
     <string name="session_chat_activity_review_permission_request">Preglej zahtevo za dovoljenje</string>
     <string name="session_chat_activity_answer_question">Odgovori na vprašanje</string>
     <string name="session_chat_activity_request_failed">Zahteva ni uspela</string>
+    <string name="session_chat_activity_usage_limit">Omejitev uporabe dosežena</string>
     <string name="session_chat_activity_btw_failed">/btw ni uspel · Poskusi znova</string>
     <string name="session_chat_activity_btw_failed_count">/btw ni uspel ×%1$d · Poskusi znova</string>
     <string name="session_chat_activity_btw_ready">Odgovor /btw je pripravljen</string>
@@ -749,6 +726,7 @@
     <string name="new_session_discard_draft">Zavrzi osnutek</string>
     <string name="new_session_run_in_caption">Zaženite sejo v</string>
     <string name="new_session_project">Projekt</string>
+    <string name="new_session_choose_project">Izberi projekt</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Izhodišče</string>
     <string name="new_session_local">Lokalno</string>
@@ -757,6 +735,7 @@
     <string name="new_session_created_on_send">Ustvarjeno ob pošiljanju</string>
     <string name="new_session_search_projects">Išči projekte</string>
     <string name="new_session_no_project_matches">Ni ujemajočih se projektov</string>
+    <string name="new_session_folder_not_found">Mape ni mogoče najti</string>
     <string name="new_session_add_project">Dodajte projekt …</string>
     <string name="new_session_run_in_project">Zaženite v %1$s</string>
     <string name="new_session_current_checkout">%1$s · trenutni checkout</string>
@@ -1006,6 +985,60 @@
     <string name="timeline_step_skill_named">Spretnost %1$s</string>
     <string name="timeline_step_thought_duration">Razmišljanje · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Urejeno %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Urejena %1$d datoteka</item>
+        <item quantity="two">Urejeni %1$d datoteki</item>
+        <item quantity="few">Urejene %1$d datoteke</item>
+        <item quantity="other">Urejenih %1$d datotek</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Izveden %1$d ukaz</item>
+        <item quantity="two">Izvedena %1$d ukaza</item>
+        <item quantity="few">Izvedeni %1$d ukazi</item>
+        <item quantity="other">Izvedenih %1$d ukazov</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Uporabljen %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Uporabljen %1$d agent</item>
+        <item quantity="two">Uporabljena %1$d agenta</item>
+        <item quantity="few">Uporabljeni %1$d agenti</item>
+        <item quantity="other">Uporabljenih %1$d agentov</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Prebrano %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Prebrana %1$d datoteka</item>
+        <item quantity="two">Prebrani %1$d datoteki</item>
+        <item quantity="few">Prebrane %1$d datoteke</item>
+        <item quantity="other">Prebranih %1$d datotek</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Iskano %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Iskano %1$d-krat</item>
+        <item quantity="two">Iskano %1$d-krat</item>
+        <item quantity="few">Iskano %1$d-krat</item>
+        <item quantity="other">Iskano %1$d-krat</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Pridobljeno %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Pridobljena %1$d stran</item>
+        <item quantity="two">Pridobljeni %1$d strani</item>
+        <item quantity="few">Pridobljene %1$d strani</item>
+        <item quantity="other">Pridobljenih %1$d strani</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Uporabljeno %1$d orodje</item>
+        <item quantity="two">Uporabljeni %1$d orodji</item>
+        <item quantity="few">Uporabljena %1$d orodja</item>
+        <item quantity="other">Uporabljenih %1$d orodij</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Razmišljano %1$d-krat</item>
+        <item quantity="two">Razmišljano %1$d-krat</item>
+        <item quantity="few">Razmišljano %1$d-krat</item>
+        <item quantity="other">Razmišljano %1$d-krat</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Raziskano — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Vi</string>
@@ -1057,6 +1090,13 @@
     <string name="timeline_failure_session_work_failed">Delo seje ni uspelo</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Izberite model</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d-krat</item>
+        <item quantity="two">%1$d-krat</item>
+        <item quantity="few">%1$d-krat</item>
+        <item quantity="other">%1$d-krat</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Strni</string>
     <string name="session_chat_compact_status">Strnjevanje …</string>
     <string name="session_chat_turn_sending">Pošiljanje …</string>
@@ -1255,6 +1295,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Ena vrstica na korak na tirnici, sproti med delom agenta</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Kartica dejavnosti</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Koraki v teku na eni živi kartici, ki se strne v povzetek</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimalno</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Ena nevsiljiva vrstica za vsak niz korakov, podrobnosti pa so en dotik stran</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Način agenta</string>
     <string name="session_chat_sheet_picker_back_to_providers">Nazaj na ponudnike</string>
@@ -1441,6 +1483,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Ena vrstica na korak na tirnici, sproti med delom agenta</string>
     <string name="settings_timeline_style_activity_card_title">Kartica dejavnosti</string>
     <string name="settings_timeline_style_activity_card_subtitle">Koraki v teku na eni živi kartici, ki se strne v povzetek</string>
+    <string name="settings_timeline_style_minimal_title">Minimalno</string>
+    <string name="settings_timeline_style_minimal_subtitle">Ena nevsiljiva vrstica za vsak niz korakov, podrobnosti pa so en dotik stran</string>
     <string name="settings_follow_up_title">Pošiljanje med delom</string>
     <string name="settings_follow_up_steer">Usmeri</string>
     <string name="settings_follow_up_queue">Čakalna vrsta</string>
@@ -1492,6 +1536,11 @@
     <string name="settings_rate_app_subtitle">Ocena pomaga drugim najti aplikacijo</string>
     <string name="settings_star_on_github_title">Dodajte zvezdico na GitHubu</string>
     <string name="settings_follow_on_x_title">Sledite na X</string>
+    <string name="settings_support_us_title">Podprite nas</string>
+    <string name="settings_support_us_subtitle">Ocenite, dodajte zvezdico ali sledite</string>
+    <string name="support_us_body">OpenCode Mobile je brezplačen in odprtokoden. Pomagate lahko na nekaj hitrih načinov.</string>
+    <string name="support_prompt_see_how">Oglejte si, kako pomagati</string>
+    <string name="support_prompt_not_now">Morda naslednjič</string>
     <string name="diagnostics_title">Diagnostični dnevniki</string>
     <string name="diagnostics_loading">Nalaganje diagnostičnih dnevnikov</string>
     <string name="diagnostics_entries_title">Vnosi</string>
@@ -1855,11 +1904,17 @@
     <string name="dictation_record_more">Posnemi še</string>
     <string name="dictation_rerecord">Posnemi znova</string>
     <string name="dictation_insert_all">Vstavi vse</string>
+    <string name="dictation_send_all">Pošlji vse</string>
+    <string name="dictation_review_instead">Najprej preglej</string>
+    <string name="dictation_will_send">Sporočilo bo poslano, ko bo pripravljeno</string>
+    <string name="dictation_changed">Prepis se je spremenil. Pred pošiljanjem ga preglejte.</string>
+    <string name="dictation_incomplete">Prepisovanje se je predčasno ustavilo. Nič ni bilo poslano.</string>
     <string name="dictation_discard">Zavrzi narekovanje</string>
     <string name="dictation_clear_selection">Počisti izbor</string>
     <string name="dictation_delete_recording">Izbriši posnetek</string>
     <string name="dictation_cancel_recording">Prekliči snemanje</string>
     <string name="dictation_done">Končano</string>
+    <string name="dictation_review">Preglej</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d posnetek</item>
         <item quantity="two">%d posnetka</item>
@@ -1895,6 +1950,12 @@
     <string name="component_composer_model_effort">Model %1$s, zahtevnost %2$s</string>
     <string name="component_activity_card_working">V teku</string>
     <string name="component_activity_card_opens_activity">%1$s, odpre aktivnost</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d ni uspel</item>
+        <item quantity="two">%1$d nista uspela</item>
+        <item quantity="few">%1$d niso uspeli</item>
+        <item quantity="other">%1$d ni uspelo</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, nalaganje</string>
     <string name="session_list_dock_new_session">Nova seja</string>
     <string name="component_composer_always_allows">Vedno dovoli: %1$s</string>
@@ -2072,6 +2133,15 @@
     <string name="component_truncation_row_full_message_title">Pokaži celotno sporočilo</string>
     <string name="component_truncation_row_full_message_caption">Prikazanih %1$s od %2$s znakov</string>
     <string name="component_truncation_row_full_message_hint">Odpre celotno sporočilo</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Zadeva · %1$s</string>
+    <string name="component_link_card_repository">Repozitorij · %1$s</string>
+    <string name="component_link_card_file">Datoteka · %1$s</string>
+    <string name="component_link_card_folder">Mapa · %1$s</string>
+    <string name="component_link_card_release">Izdaja · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Razprava · %1$s</string>
+    <string name="component_link_card_local_server">Lokalni strežnik · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Še %1$d povezava</item>
         <item quantity="two">Še %1$d povezavi</item>
@@ -2150,6 +2220,21 @@
     <string name="component_activity_sheet_working_count">V teku: %1$d</string>
     <string name="session_list_status_retrying">Ponovni poskus</string>
     <string name="component_attachment_remove">Odstrani %1$s</string>
+    <string name="component_composer_attachments_show_all">Pokaži vse</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Pokaži vse, %1$d priloga</item>
+        <item quantity="two">Pokaži vse, %1$d prilogi</item>
+        <item quantity="few">Pokaži vse, %1$d priloge</item>
+        <item quantity="other">Pokaži vse, %1$d prilog</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d priloga</item>
+        <item quantity="two">%1$d prilogi</item>
+        <item quantity="few">%1$d priloge</item>
+        <item quantity="other">%1$d prilog</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Odstrani vse</string>
+    <string name="component_composer_attachments_remove_all_title">Odstranim vse priloge?</string>
     <string name="component_composer_send_steer">Pošlji kot Usmeri</string>
     <string name="component_composer_next_permission">Naslednja zahteva za dovoljenje</string>
     <string name="session_list_dock_project_filter">Filter projektov</string>

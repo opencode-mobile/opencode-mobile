@@ -36,6 +36,17 @@ enum ServerHealthText {
         }
     }
 
+    static func statusColor(_ state: ServerHealthConnectionState) -> Color {
+        switch statusTone(state) {
+        case .success: OpenCodeColors.success
+        case .interactive: OpenCodeColors.interactive
+        case .warning: OpenCodeColors.warning
+        case .error: OpenCodeColors.error
+        case .info: OpenCodeColors.textBase
+        case .stale: OpenCodeColors.textWeaker
+        }
+    }
+
     static func category(_ category: ServerHealthFailureCategory) -> OpenCodeText {
         switch category {
         case .network: OpenCodeText(LocalizedStringResource("server_health.category_network", defaultValue: "Network"))
@@ -68,28 +79,11 @@ enum ServerHealthText {
 struct ServerHealthStatusChip: View {
     let state: ServerHealthConnectionState
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dimmed = false
-
-    private var color: Color {
-        switch ServerHealthText.statusTone(state) {
-        case .success: OpenCodeColors.success
-        case .interactive: OpenCodeColors.interactive
-        case .warning: OpenCodeColors.warning
-        case .error: OpenCodeColors.error
-        case .info: OpenCodeColors.textBase
-        case .stale: OpenCodeColors.textWeaker
-        }
-    }
-
-    private var pulses: Bool { state == .live && !reduceMotion }
+    private var color: Color { ServerHealthText.statusColor(state) }
 
     var body: some View {
         HStack(spacing: 6) {
-            Circle()
-                .fill(color)
-                .frame(width: 7, height: 7)
-                .opacity(pulses && dimmed ? 0.35 : 1)
+            ServerHealthStatusDot(state: state)
             Text(openCode: ServerHealthText.status(state))
                 .font(OpenCodeTypography.caption.weight(.semibold))
                 .foregroundStyle(color)
@@ -99,8 +93,25 @@ struct ServerHealthStatusChip: View {
         .padding(.vertical, 4)
         .background(color.opacity(state == .stopped ? 0.08 : 0.12), in: Capsule())
         .accessibilityElement(children: .combine)
-        .onAppear { updatePulse() }
-        .onChange(of: pulses) { _, _ in updatePulse() }
+    }
+}
+
+/// The state's dot, pulsing while live unless Reduce Motion is on.
+struct ServerHealthStatusDot: View {
+    let state: ServerHealthConnectionState
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dimmed = false
+
+    private var pulses: Bool { state == .live && !reduceMotion }
+
+    var body: some View {
+        Circle()
+            .fill(ServerHealthText.statusColor(state))
+            .frame(width: 7, height: 7)
+            .opacity(pulses && dimmed ? 0.35 : 1)
+            .onAppear { updatePulse() }
+            .onChange(of: pulses) { _, _ in updatePulse() }
     }
 
     private func updatePulse() {

@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile 已鎖定</string>
     <string name="privacy_cover_unlock">解鎖</string>
     <string name="servers_title">伺服器</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">%1$d 個伺服器連線</item>
-    </plurals>
-    <string name="servers_saved">已儲存</string>
     <string name="server_health_title">伺服器健康狀態</string>
     <string name="server_health_now">現在</string>
     <string name="server_health_range_hour">1 小時</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">離線</string>
     <string name="server_health_status_auth_failed">驗證失敗</string>
     <string name="server_health_status_stopped">未量測</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">運作時間 %1$s · 今日重新連線 %2$d 次</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">24 小時內重新連線 %1$d 次</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">量測中…</string>
-    <string name="server_health_details">詳細資料</string>
     <string name="server_health_open_details">開啟伺服器健康狀態</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s前</string>
@@ -272,8 +266,6 @@
     <string name="common_terminal">終端機</string>
     <string name="common_selected">已選取</string>
     <string name="home_sessions_title">工作階段</string>
-    <string name="home_servers_sheet_using_now">使用中</string>
-    <string name="home_servers_sheet_switch_to">切換至</string>
     <string name="home_servers_sheet_manage">在設定中管理</string>
     <string name="home_servers_sheet_sign_in_failed">登入失敗</string>
     <string name="home_servers_sheet_sign_in_failed_hint">伺服器拒絕了已儲存的登入資訊。</string>
@@ -300,21 +292,13 @@
         <item quantity="other">%1$d 個專案</item>
     </plurals>
     <string name="home_main_checkout">主要 checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">%1$d 個 worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">全部 %1$d 個 worktree</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">%1$d 個執行中</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">顯示全部 %1$d 個</item>
-    </plurals>
     <string name="home_show_fewer">顯示較少</string>
-    <string name="home_show_worktrees">顯示 %1$s 的 worktree</string>
-    <string name="home_hide_worktrees">隱藏 %1$s 的 worktree</string>
     <string name="home_reorder_note">點一下專案即可更改圖示。拖曳以重新排序。worktree 會跟著所屬專案。</string>
     <string name="home_session_actions_title">工作階段操作</string>
     <string name="home_session_actions_rename">重新命名工作階段</string>
@@ -584,6 +568,7 @@
     <string name="session_chat_variant_default">預設</string>
     <string name="session_chat_model_chip_placeholder">模型</string>
     <string name="session_chat_model_chip_loading">正在載入模型…</string>
+    <string name="session_chat_folder_missing">在伺服器上找不到該資料夾，它可能已被移動或刪除。</string>
     <string name="session_chat_model_notice_load_failed">無法載入模型。點一下「模型」重試。</string>
     <string name="session_chat_model_notice_none_usable">沒有可用的模型。點一下「模型」重試。</string>
     <string name="session_chat_model_notice_variant_unavailable">先前記住的變體已無法使用，改用預設。</string>
@@ -621,6 +606,7 @@
     <string name="session_chat_activity_review_permission_request">檢視權限請求</string>
     <string name="session_chat_activity_answer_question">回答問題</string>
     <string name="session_chat_activity_request_failed">請求失敗</string>
+    <string name="session_chat_activity_usage_limit">已達用量上限</string>
     <string name="session_chat_activity_btw_failed">/btw 失敗 · 重試</string>
     <string name="session_chat_activity_btw_failed_count">/btw 失敗 ×%1$d · 重試</string>
     <string name="session_chat_activity_btw_ready">/btw 回答已就緒</string>
@@ -674,6 +660,7 @@
     <string name="new_session_discard_draft">捨棄草稿</string>
     <string name="new_session_run_in_caption">工作階段執行位置</string>
     <string name="new_session_project">專案</string>
+    <string name="new_session_choose_project">選擇專案</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">起始自</string>
     <string name="new_session_local">本機</string>
@@ -682,6 +669,7 @@
     <string name="new_session_created_on_send">傳送時建立</string>
     <string name="new_session_search_projects">搜尋專案</string>
     <string name="new_session_no_project_matches">沒有符合的專案</string>
+    <string name="new_session_folder_not_found">找不到資料夾</string>
     <string name="new_session_add_project">新增專案…</string>
     <string name="new_session_run_in_project">在 %1$s 中執行</string>
     <string name="new_session_current_checkout">%1$s · 目前的 checkout</string>
@@ -847,6 +835,36 @@
     <string name="timeline_step_skill_named">技能 %1$s</string>
     <string name="timeline_step_thought_duration">思考 · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">已編輯 %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="other">已編輯 %1$d 個檔案</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="other">已執行 %1$d 個命令</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">已使用 %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="other">已使用 %1$d 個代理程式</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">已讀取 %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="other">已讀取 %1$d 個檔案</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">已搜尋 %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="other">已搜尋 %1$d 次</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">已擷取 %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="other">已擷取 %1$d 個網頁</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="other">已使用 %1$d 個工具</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="other">已思考 %1$d 次</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s：%2$s</string>
     <string name="timeline_explore_title">已探索 — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">你</string>
@@ -886,6 +904,10 @@
     <string name="timeline_failure_session_work_failed">工作階段執行失敗</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">選擇模型</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="other">%1$d 次</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">壓縮</string>
     <string name="session_chat_compact_status">正在壓縮…</string>
     <string name="session_chat_turn_sending">正在傳送…</string>
@@ -1069,6 +1091,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">每個步驟一行排在軌道上，代理程式作業時即時更新</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">活動卡片</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">執行中的步驟集中在一張即時卡片，完成後收合成摘要</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">極簡</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">每組連續步驟只佔簡潔的一行，點一下即可查看詳細資訊</string>
     <string name="session_chat_sheet_picker_model">模型</string>
     <string name="session_chat_sheet_picker_agent_mode">代理程式模式</string>
     <string name="session_chat_sheet_picker_back_to_providers">返回提供者</string>
@@ -1222,6 +1246,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">每個步驟一行排在軌道上，代理程式作業時即時更新</string>
     <string name="settings_timeline_style_activity_card_title">活動卡片</string>
     <string name="settings_timeline_style_activity_card_subtitle">執行中的步驟集中在一張即時卡片，完成後收合成摘要</string>
+    <string name="settings_timeline_style_minimal_title">極簡</string>
+    <string name="settings_timeline_style_minimal_subtitle">每組連續步驟只佔簡潔的一行，點一下即可查看詳細資訊</string>
     <string name="settings_follow_up_title">執行中傳送</string>
     <string name="settings_follow_up_steer">引導</string>
     <string name="settings_follow_up_queue">佇列</string>
@@ -1270,6 +1296,11 @@
     <string name="settings_rate_app_subtitle">一則評論能幫助更多人發現這個 App</string>
     <string name="settings_star_on_github_title">在 GitHub 上加星號</string>
     <string name="settings_follow_on_x_title">在 X 上追蹤</string>
+    <string name="settings_support_us_title">支持我們</string>
+    <string name="settings_support_us_subtitle">評分、加星號或追蹤</string>
+    <string name="support_us_body">OpenCode Mobile 免費且開源。你可以透過幾種簡單的方式支持我們。</string>
+    <string name="support_prompt_see_how">看看如何支持</string>
+    <string name="support_prompt_not_now">下次再說</string>
     <string name="diagnostics_title">診斷記錄</string>
     <string name="diagnostics_loading">正在載入診斷記錄</string>
     <string name="diagnostics_entries_title">項目</string>
@@ -1579,11 +1610,17 @@
     <string name="dictation_record_more">繼續錄音</string>
     <string name="dictation_rerecord">重錄</string>
     <string name="dictation_insert_all">全部插入</string>
+    <string name="dictation_send_all">全部傳送</string>
+    <string name="dictation_review_instead">先檢查</string>
+    <string name="dictation_will_send">轉錄完成後將自動傳送</string>
+    <string name="dictation_changed">轉錄文字已變更。請檢查後再傳送。</string>
+    <string name="dictation_incomplete">轉錄提前中止，未傳送任何內容。</string>
     <string name="dictation_discard">捨棄聽寫</string>
     <string name="dictation_clear_selection">取消選取</string>
     <string name="dictation_delete_recording">刪除錄音</string>
     <string name="dictation_cancel_recording">取消錄音</string>
     <string name="dictation_done">完成</string>
+    <string name="dictation_review">檢查</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">%d 段錄音</item>
     </plurals>
@@ -1616,6 +1653,9 @@
     <string name="component_composer_model_effort">模型 %1$s，強度 %2$s</string>
     <string name="component_activity_card_working">處理中</string>
     <string name="component_activity_card_opens_activity">%1$s，開啟活動</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="other">%1$d 個失敗</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s，載入中</string>
     <string name="session_list_dock_new_session">新增工作階段</string>
     <string name="component_composer_always_allows">一律允許：%1$s</string>
@@ -1769,6 +1809,15 @@
     <string name="component_truncation_row_full_message_title">顯示完整訊息</string>
     <string name="component_truncation_row_full_message_caption">已顯示 %1$s／%2$s 個字元</string>
     <string name="component_truncation_row_full_message_hint">開啟整則訊息</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">儲存庫 · %1$s</string>
+    <string name="component_link_card_file">檔案 · %1$s</string>
+    <string name="component_link_card_folder">資料夾 · %1$s</string>
+    <string name="component_link_card_release">發行版本 · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">討論 · %1$s</string>
+    <string name="component_link_card_local_server">本機伺服器 · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">還有 %1$d 個連結</item>
     </plurals>
@@ -1838,6 +1887,15 @@
     <string name="component_activity_sheet_working_count">處理中 %1$d</string>
     <string name="session_list_status_retrying">重試中</string>
     <string name="component_attachment_remove">移除 %1$s</string>
+    <string name="component_composer_attachments_show_all">顯示全部</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">顯示全部，%1$d 個附件</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">%1$d 個附件</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">全部移除</string>
+    <string name="component_composer_attachments_remove_all_title">要移除所有附件嗎？</string>
     <string name="component_composer_send_steer">以引導方式傳送</string>
     <string name="component_composer_next_permission">下一個權限請求</string>
     <string name="session_list_dock_project_filter">專案篩選</string>

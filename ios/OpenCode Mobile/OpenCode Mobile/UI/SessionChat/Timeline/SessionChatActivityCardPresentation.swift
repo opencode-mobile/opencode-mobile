@@ -24,15 +24,7 @@ struct SessionChatActivityCardPresentation: Equatable {
                 stepCount: card.steps.count
             )
             summary = SessionChatActivityCardBlock.usedToolNamesText(card.steps).resolved
-            agents = card.childSteps.map { step in
-                let detail: String? = step.detail?.resolved
-                return OpenCodeActivityAgentRow(
-                    id: step.id,
-                    agentName: step.agentDisplayName,
-                    action: step.childSession?.result ?? step.childSession?.description ?? detail,
-                    startedAtMs: nil
-                )
-            }
+            agents = card.childSteps.map(Self.finishedAgentRow)
             current = nil
             idleText = nil
             return
@@ -40,7 +32,10 @@ struct SessionChatActivityCardPresentation: Equatable {
         state = .live(startedAtMs: ToolStartTime.normalizeEpochMs(card.startedAtMs))
         summary = SessionChatActivityCardBlock.summary(card.steps).resolved
         let runningChildren = card.runningChildren
-        agents = runningChildren.map { step in
+        // Finished children stay listed: dropping each one as it ended shrank the card under the
+        // reader, and it grew back when the run settled.
+        agents = card.childSteps.map { step in
+            guard step.status.isInFlight else { return Self.finishedAgentRow(step) }
             let childID = step.childSession?.childSessionId
             let detail: String? = step.detail?.resolved
             return OpenCodeActivityAgentRow(
@@ -89,6 +84,17 @@ struct SessionChatActivityCardPresentation: Equatable {
                 awaitingUser: awaitingUser
             ).resolved
         }
+    }
+
+    /// A finished child: its result line, else its description, with no elapsed time.
+    private static func finishedAgentRow(_ step: SessionChatStep) -> OpenCodeActivityAgentRow {
+        let detail: String? = step.detail?.resolved
+        return OpenCodeActivityAgentRow(
+            id: step.id,
+            agentName: step.agentDisplayName,
+            action: step.childSession?.result ?? step.childSession?.description ?? detail,
+            startedAtMs: nil
+        )
     }
 
     /// The card the activity sheet shows: looked up by id in the current rows

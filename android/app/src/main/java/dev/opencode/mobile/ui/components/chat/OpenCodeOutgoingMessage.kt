@@ -49,6 +49,7 @@ import dev.opencode.mobile.markdown.MarkdownDocument
 import dev.opencode.mobile.markdown.MarkdownLinkPreview
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
+import dev.opencode.mobile.theme.ProseTextStyle
 import dev.opencode.mobile.theme.openCodeColor
 
 private const val OUTGOING_MESSAGE_MAX_WIDTH_FRACTION = 0.80f
@@ -285,7 +286,7 @@ fun OpenCodeOutgoingMessage(
                                                         }
                                                     },
                                                 // A message reads in its own direction, as Rendered Markdown does.
-                                                style = MaterialTheme.typography.bodyLarge.ownParagraphDirection(),
+                                                style = ProseTextStyle.ownParagraphDirection(),
                                                 color = bubbleTextColor,
                                                 overflow = TextOverflow.Clip,
                                                 modifier = Modifier.widthIn(max = maxBubbleWidth - OutgoingMessagePaddingHorizontal * 2),
@@ -314,7 +315,7 @@ fun OpenCodeOutgoingMessage(
                                             modifier =
                                                 Modifier
                                                     .widthIn(max = maxBubbleWidth - OutgoingMessagePaddingHorizontal * 2)
-                                                    .padding(top = 10.dp),
+                                                    .padding(top = 12.dp),
                                         )
                                     }
                                 }

@@ -7,6 +7,7 @@ enum OpenCodeSkeletonIllustrationTopic: String, CaseIterable, Hashable {
     case timelineStandard
     case timelineStepRail
     case timelineActivityCard
+    case timelineMinimal
     case recentsHome
 }
 
@@ -98,6 +99,8 @@ private extension GraphicsContext {
             drawTimelineStepRailSkeleton(palette: palette)
         case .timelineActivityCard:
             drawTimelineActivityCardSkeleton(palette: palette)
+        case .timelineMinimal:
+            drawTimelineMinimalSkeleton(palette: palette)
         case .recentsHome:
             drawRecentsHomeSkeleton(palette: palette)
         }
@@ -450,6 +453,28 @@ private extension GraphicsContext {
             [CGPoint(x: 256, y: 154), CGPoint(x: 260, y: 158), CGPoint(x: 256, y: 162)],
             palette: palette
         )
+    }
+
+    /// Minimal timeline: the agent's messages, with one lit line of text and a chevron between them.
+    mutating func drawTimelineMinimalSkeleton(palette: SkeletonIllustrationPalette) {
+        skeletonFrame(palette: palette)
+        skeletonUserBubble(palette: palette)
+        skeletonBar(x: 64, y: 62, w: 196, h: 7, palette: palette)
+        skeletonBar(x: 64, y: 75, w: 120, h: 7, palette: palette)
+        skeletonBar(x: 64, y: 97, w: 88, h: 5, color: palette.textWeaker, palette: palette)
+        skeletonChevron(
+            [CGPoint(x: 159, y: 96), CGPoint(x: 162.5, y: 99.5), CGPoint(x: 159, y: 103)],
+            palette: palette
+        )
+        skeletonBar(x: 64, y: 118, w: 176, h: 7, palette: palette)
+        skeletonBar(x: 64, y: 131, w: 204, h: 7, palette: palette)
+        skeletonSpotlight(x: 58, y: 145, w: 160, h: 22, cornerRadius: 6, palette: palette)
+        skeletonBar(x: 66, y: 153.5, w: 126, h: 5, color: palette.textBase, palette: palette)
+        skeletonChevron(
+            [CGPoint(x: 200, y: 152.5), CGPoint(x: 203.5, y: 156), CGPoint(x: 200, y: 159.5)],
+            palette: palette
+        )
+        skeletonBar(x: 64, y: 178, w: 150, h: 7, palette: palette)
     }
 
     /// Recents Home (#1238): the recent rows lit, older sessions stacked behind All sessions.

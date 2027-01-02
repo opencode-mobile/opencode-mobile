@@ -69,18 +69,21 @@ struct SessionStatusLiveStoreTests {
         )
         let collector = ActivityCollector(store: store, directory: "/repo")
         _ = try await collector.awaitEmission { $0.seeded }
+        let loaded = Locked(false)
+        let updates = messageSync.observeMessages(sessionID: "ses-1", directory: "/repo")
         let chat = Task {
-            for await _ in messageSync.observeMessages(sessionID: "ses-1", directory: "/repo") {}
+            for await update in updates {
+                if case .messages(_, isFromCache: false) = update { loaded.value = true }
+            }
         }
-        let deadline = ContinuousClock.now + .seconds(2)
-        while messageSync.peekStoreMessages(sessionID: "ses-1", directory: "/repo").isEmpty,
-              ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        // The load has to be over: one still running could fill the transcript after its release.
+        #expect(await holds { loaded.value })
         chat.cancel()
-        try await Task.sleep(for: .milliseconds(50))
-        messageSync.releaseClosedSessions()
-        #expect(!messageSync.retainsTranscript(sessionID: "ses-1", directory: "/repo"))
+        // Only a session whose observer has left is released, and it leaves on its own task.
+        #expect(await holds {
+            messageSync.releaseClosedSessions()
+            return !messageSync.retainsTranscript(sessionID: "ses-1", directory: "/repo")
+        })
 
         eventStream.emit(busyStatusEvent("ses-1"))
         let running = try await collector.awaitEmission { $0.entries["ses-1"]?.activity == .running }
@@ -88,6 +91,14 @@ struct SessionStatusLiveStoreTests {
 
         #expect(running.entries["ses-1"]?.activity == .running)
         #expect(!messageSync.retainsTranscript(sessionID: "ses-1", directory: "/repo"))
+    }
+
+    private func holds(_ condition: @MainActor () -> Bool) async -> Bool {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while !condition(), ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return condition()
     }
 
     @Test func observeActivity_appliesStatusEventLocallyWithoutWaitingForGet() async throws {
@@ -189,7 +200,9 @@ struct SessionStatusLiveStoreTests {
         let eventStream = FakeForegroundEventStream()
         let store = DefaultSessionStatusLiveStore(
             sessionRepository: repository,
-            eventStream: eventStream
+            eventStream: eventStream,
+            // Stands still, so the optimistic entry cannot expire on a slow machine.
+            clock: ControllableSyncClock(now: 1_000)
         )
 
         let collector = ActivityCollector(store: store, directory: "/repo")
@@ -268,7 +281,9 @@ struct SessionStatusLiveStoreTests {
         let eventStream = FakeForegroundEventStream()
         let store = DefaultSessionStatusLiveStore(
             sessionRepository: repository,
-            eventStream: eventStream
+            eventStream: eventStream,
+            // Stands still, so the optimistic entry cannot expire on a slow machine.
+            clock: ControllableSyncClock(now: 1_000)
         )
 
         let collector = ActivityCollector(store: store, directory: "/repo")
@@ -294,7 +309,9 @@ struct SessionStatusLiveStoreTests {
         let eventStream = FakeForegroundEventStream()
         let store = DefaultSessionStatusLiveStore(
             sessionRepository: repository,
-            eventStream: eventStream
+            eventStream: eventStream,
+            // Stands still, so the optimistic entry cannot expire on a slow machine.
+            clock: ControllableSyncClock(now: 1_000)
         )
 
         let collector = ActivityCollector(store: store, directory: "/repo")
@@ -549,7 +566,9 @@ struct SessionStatusLiveStoreTests {
         let eventStream = FakeForegroundEventStream()
         let store = DefaultSessionStatusLiveStore(
             sessionRepository: repository,
-            eventStream: eventStream
+            eventStream: eventStream,
+            // Stands still, so the optimistic entry cannot expire on a slow machine.
+            clock: ControllableSyncClock(now: 1_000)
         )
         let collector = ActivityCollector(store: store, directory: "/repo")
         _ = try await collector.awaitEmission { $0.seeded }
@@ -579,7 +598,9 @@ struct SessionStatusLiveStoreTests {
         let eventStream = FakeForegroundEventStream()
         let store = DefaultSessionStatusLiveStore(
             sessionRepository: repository,
-            eventStream: eventStream
+            eventStream: eventStream,
+            // Held still, or on a busy machine the entry expires before it is read.
+            clock: ControllableSyncClock()
         )
 
         store.setOptimistic(directory: "/repo", sessionID: "ses-1", activity: .running)

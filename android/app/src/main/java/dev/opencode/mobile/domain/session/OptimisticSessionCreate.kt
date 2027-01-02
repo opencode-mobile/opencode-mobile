@@ -15,6 +15,15 @@ object OptimisticSessionCreate {
     fun isPlaceholder(sessionId: String): Boolean = sessionId == PLACEHOLDER_SESSION_ID
 
     /**
+     * The session a Session Chat shows. A chat opened by New session keeps the placeholder as its
+     * route id after the first send, so the id of the created session ([currentId]) wins (#1427).
+     */
+    fun currentSessionId(
+        routeId: String,
+        currentId: String,
+    ): String = if (isPlaceholder(routeId) && currentId.isNotEmpty()) currentId else routeId
+
+    /**
      * [title] for display. The placeholder travels as a plain string (navigation routes, state)
      * and reads as the keyed `session_new_title`; any other title is server content.
      */

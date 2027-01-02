@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { AUTH_PASSWORD } from "../store-screenshots/fixture-server.mjs";
 
 const PLATFORMS = ["ios", "android"];
-const ACTIONS = ["tap", "scroll", "wait"];
+const ACTIONS = ["tap", "scroll", "scrollUp", "wait"];
 
 export function loadScreens(file = join(import.meta.dirname, "screens.json")) {
   return JSON.parse(readFileSync(file, "utf8"));

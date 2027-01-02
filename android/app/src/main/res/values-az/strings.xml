@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile kilidlənib</string>
     <string name="privacy_cover_unlock">Kilidi aç</string>
     <string name="servers_title">Serverlər</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d saxlanmış server bağlantısı</item>
-        <item quantity="other">%1$d saxlanmış server bağlantısı</item>
-    </plurals>
-    <string name="servers_saved">Saxlanmış</string>
     <string name="server_health_title">Server vəziyyəti</string>
     <string name="server_health_now">indi</string>
     <string name="server_health_range_hour">1 saat</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Oflayn</string>
     <string name="server_health_status_auth_failed">Autentifikasiya uğursuz</string>
     <string name="server_health_status_stopped">Ölçülmür</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">İşləmə müddəti %1$s · bu gün %2$d yenidən qoşulma</item>
-        <item quantity="other">İşləmə müddəti %1$s · bu gün %2$d yenidən qoşulma</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 saatda %1$d yenidən qoşulma</item>
+        <item quantity="other">24 saatda %1$d yenidən qoşulma</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Ölçülür…</string>
-    <string name="server_health_details">Ətraflı</string>
     <string name="server_health_open_details">Server vəziyyətini açın</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s əvvəl</string>
@@ -275,8 +268,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Seçilib</string>
     <string name="home_sessions_title">Sessiyalar</string>
-    <string name="home_servers_sheet_using_now">İndi istifadədə</string>
-    <string name="home_servers_sheet_switch_to">Keçid et</string>
     <string name="home_servers_sheet_manage">Tənzimləmələrdə idarə et</string>
     <string name="home_servers_sheet_sign_in_failed">Giriş alınmadı</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Server saxlanılan girişi rədd etdi.</string>
@@ -304,10 +295,6 @@
         <item quantity="other">%1$d layihə</item>
     </plurals>
     <string name="home_main_checkout">əsas checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Bütün %1$d worktree</item>
         <item quantity="other">Bütün %1$d worktree</item>
@@ -316,13 +303,7 @@
         <item quantity="one">%1$d işləyir</item>
         <item quantity="other">%1$d işləyir</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Hamısını göstər (%1$d)</item>
-        <item quantity="other">Hamısını göstər (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Daha az göstər</string>
-    <string name="home_show_worktrees">%1$s worktree-lərini göstər</string>
-    <string name="home_hide_worktrees">%1$s worktree-lərini gizlət</string>
     <string name="home_reorder_note">İkonasını dəyişmək üçün layihəyə toxunun. Sıranı dəyişmək üçün sürüşdürün. Worktree-lər layihəsi ilə qalır.</string>
     <string name="home_session_actions_title">Sessiya əməliyyatları</string>
     <string name="home_session_actions_rename">Sessiyanın adını dəyiş</string>
@@ -597,6 +578,7 @@
     <string name="session_chat_variant_default">Defolt</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Model yüklənir…</string>
+    <string name="session_chat_folder_missing">Qovluq serverdə tapılmadı. O, köçürülmüş və ya silinmiş ola bilər.</string>
     <string name="session_chat_model_notice_load_failed">Modellər yüklənmədi. Yenidən cəhd etmək üçün Modelə toxunun.</string>
     <string name="session_chat_model_notice_none_usable">İstifadə edilə bilən model yoxdur. Yenidən cəhd etmək üçün Modelə toxunun.</string>
     <string name="session_chat_model_notice_variant_unavailable">Yadda saxlanan variant əlçatan deyil. Standart istifadə olunur.</string>
@@ -637,6 +619,7 @@
     <string name="session_chat_activity_review_permission_request">İcazə sorğusuna bax</string>
     <string name="session_chat_activity_answer_question">Suala cavab ver</string>
     <string name="session_chat_activity_request_failed">Sorğu uğursuz oldu</string>
+    <string name="session_chat_activity_usage_limit">İstifadə limitinə çatıldı</string>
     <string name="session_chat_activity_btw_failed">/btw uğursuz oldu · Yenidən cəhd edin</string>
     <string name="session_chat_activity_btw_failed_count">/btw uğursuz oldu ×%1$d · Yenidən cəhd edin</string>
     <string name="session_chat_activity_btw_ready">/btw cavabı hazırdır</string>
@@ -699,6 +682,7 @@
     <string name="new_session_discard_draft">Qaralamanı sil</string>
     <string name="new_session_run_in_caption">Sessiyanı burada işlədin</string>
     <string name="new_session_project">Layihə</string>
+    <string name="new_session_choose_project">Layihə seçin</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Başlanğıc nöqtəsi</string>
     <string name="new_session_local">Lokal</string>
@@ -707,6 +691,7 @@
     <string name="new_session_created_on_send">Göndərəndə yaradılır</string>
     <string name="new_session_search_projects">Layihələrdə axtar</string>
     <string name="new_session_no_project_matches">Uyğun layihə yoxdur</string>
+    <string name="new_session_folder_not_found">Qovluq tapılmadı</string>
     <string name="new_session_add_project">Layihə əlavə edin…</string>
     <string name="new_session_run_in_project">%1$s daxilində işlədin</string>
     <string name="new_session_current_checkout">%1$s · cari checkout</string>
@@ -900,6 +885,44 @@
     <string name="timeline_step_skill_named">%1$s bacarığı</string>
     <string name="timeline_step_thought_duration">Düşünüldü · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s redaktə edildi</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d fayl redaktə edildi</item>
+        <item quantity="other">%1$d fayl redaktə edildi</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d əmr icra edildi</item>
+        <item quantity="other">%1$d əmr icra edildi</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s istifadə edildi</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d agent istifadə edildi</item>
+        <item quantity="other">%1$d agent istifadə edildi</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s oxundu</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d fayl oxundu</item>
+        <item quantity="other">%1$d fayl oxundu</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s axtarıldı</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d dəfə axtarıldı</item>
+        <item quantity="other">%1$d dəfə axtarıldı</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s gətirildi</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d səhifə gətirildi</item>
+        <item quantity="other">%1$d səhifə gətirildi</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d alət istifadə edildi</item>
+        <item quantity="other">%1$d alət istifadə edildi</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">%1$d dəfə düşünüldü</item>
+        <item quantity="other">%1$d dəfə düşünüldü</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Araşdırıldı — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Siz</string>
@@ -943,6 +966,11 @@
     <string name="timeline_failure_session_work_failed">Sessiya işi uğursuz oldu</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Model seçin</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d dəfə</item>
+        <item quantity="other">%1$d dəfə</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Yığcamlaşdır</string>
     <string name="session_chat_compact_status">Yığcamlaşdırılır…</string>
     <string name="session_chat_turn_sending">Göndərilir…</string>
@@ -1131,6 +1159,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Xətt üzərində hər addım üçün bir sətir, agent işlədikcə canlı</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Fəaliyyət kartı</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">İcra olunan addımlar xülasəyə qatlanan bir canlı kartda</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimal</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Hər addım silsiləsi üçün bir sadə sətir, təfərrüatlar isə bir toxunuşla</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Agent rejimi</string>
     <string name="session_chat_sheet_picker_back_to_providers">Provayderlərə qayıt</string>
@@ -1295,6 +1325,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Xətt üzərində hər addım üçün bir sətir, agent işlədikcə canlı</string>
     <string name="settings_timeline_style_activity_card_title">Fəaliyyət kartı</string>
     <string name="settings_timeline_style_activity_card_subtitle">İşləyən addımlar xülasəyə yığılan bir canlı kartda</string>
+    <string name="settings_timeline_style_minimal_title">Minimal</string>
+    <string name="settings_timeline_style_minimal_subtitle">Hər addım silsiləsi üçün bir sadə sətir, təfərrüatlar isə bir toxunuşla</string>
     <string name="settings_follow_up_title">İş zamanı göndərmə</string>
     <string name="settings_follow_up_steer">İstiqamətləndir</string>
     <string name="settings_follow_up_queue">Növbə</string>
@@ -1344,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">Rəy başqalarının tətbiqi tapmasına kömək edir</string>
     <string name="settings_star_on_github_title">GitHub-da ulduzla</string>
     <string name="settings_follow_on_x_title">X-də izlə</string>
+    <string name="settings_support_us_title">Bizi dəstəkləyin</string>
+    <string name="settings_support_us_subtitle">Qiymətləndir, ulduzla və ya izlə</string>
+    <string name="support_us_body">OpenCode Mobile pulsuz və açıq mənbəlidir. Kömək etməyin bir neçə sürətli yolu var.</string>
+    <string name="support_prompt_see_how">Necə kömək edəcəyinizə baxın</string>
+    <string name="support_prompt_not_now">Bəlkə növbəti dəfə</string>
     <string name="diagnostics_title">Diaqnostika jurnalları</string>
     <string name="diagnostics_loading">Diaqnostika jurnalları yüklənir</string>
     <string name="diagnostics_entries_title">Qeydlər</string>
@@ -1671,11 +1708,17 @@
     <string name="dictation_record_more">Daha yaz</string>
     <string name="dictation_rerecord">Yenidən yaz</string>
     <string name="dictation_insert_all">Hamısını daxil et</string>
+    <string name="dictation_send_all">Hamısını göndər</string>
+    <string name="dictation_review_instead">Əvvəlcə yoxla</string>
+    <string name="dictation_will_send">Mesaj hazır olan kimi göndəriləcək</string>
+    <string name="dictation_changed">Mətn dəyişib. Göndərməzdən əvvəl yoxlayın.</string>
+    <string name="dictation_incomplete">Transkripsiya tamamlanmadan dayandı. Heç nə göndərilmədi.</string>
     <string name="dictation_discard">Səslə yazmanı sil</string>
     <string name="dictation_clear_selection">Seçimi təmizlə</string>
     <string name="dictation_delete_recording">Qeydi sil</string>
     <string name="dictation_cancel_recording">Yazmanı ləğv et</string>
     <string name="dictation_done">Hazır</string>
+    <string name="dictation_review">Yoxla</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d qeyd</item>
         <item quantity="other">%d qeyd</item>
@@ -1709,6 +1752,10 @@
     <string name="component_composer_model_effort">Model %1$s, düşünmə səviyyəsi %2$s</string>
     <string name="component_activity_card_working">İşləyir</string>
     <string name="component_activity_card_opens_activity">%1$s, fəaliyyəti açır</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d uğursuz oldu</item>
+        <item quantity="other">%1$d uğursuz oldu</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, yüklənir</string>
     <string name="session_list_dock_new_session">Yeni sessiya</string>
     <string name="component_composer_always_allows">Həmişə icazə verir: %1$s</string>
@@ -1870,6 +1917,15 @@
     <string name="component_truncation_row_full_message_title">Mesajın hamısını göstər</string>
     <string name="component_truncation_row_full_message_caption">%2$s simvoldan %1$s simvol göstərilir</string>
     <string name="component_truncation_row_full_message_hint">Mesajın hamısını açır</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repozitoriya · %1$s</string>
+    <string name="component_link_card_file">Fayl · %1$s</string>
+    <string name="component_link_card_folder">Qovluq · %1$s</string>
+    <string name="component_link_card_release">Buraxılış · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Müzakirə · %1$s</string>
+    <string name="component_link_card_local_server">Yerli server · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Daha %1$d link</item>
         <item quantity="other">Daha %1$d link</item>
@@ -1942,6 +1998,17 @@
     <string name="component_activity_sheet_working_count">İşləyir: %1$d</string>
     <string name="session_list_status_retrying">Yenidən cəhd edilir</string>
     <string name="component_attachment_remove">%1$s faylını çıxar</string>
+    <string name="component_composer_attachments_show_all">Hamısını göstər</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Hamısını göstər, %1$d qoşma</item>
+        <item quantity="other">Hamısını göstər, %1$d qoşma</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d qoşma</item>
+        <item quantity="other">%1$d qoşma</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Hamısını çıxar</string>
+    <string name="component_composer_attachments_remove_all_title">Bütün qoşmalar çıxarılsın?</string>
     <string name="component_composer_send_steer">İstiqamətləndirmə kimi göndər</string>
     <string name="component_composer_next_permission">Növbəti icazə sorğusu</string>
     <string name="session_list_dock_project_filter">Layihə filtri</string>

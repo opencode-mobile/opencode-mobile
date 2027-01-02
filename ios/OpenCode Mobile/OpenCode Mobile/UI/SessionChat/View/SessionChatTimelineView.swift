@@ -33,7 +33,7 @@ struct SessionChatTimelineViewProps {
     /// Extra bottom inset so the timeline can scroll under a floating composer.
     let bottomOverlayInset: CGFloat
     /// Set while the composer morphs between modes: the end-pinned list follows its edge on this curve.
-    let bottomOverlayAnimation: Animation?
+    let bottomOverlayCurve: MessageListTimelineInsetCurve?
     /// Solid height of the composer scrim, drawn over the list and under the floating pills.
     /// Nil when the composer style has no scrim.
     let composerScrimHeight: CGFloat?
@@ -102,7 +102,7 @@ struct SessionChatTimelineViewProps {
         hideLiveRetryFailures: Bool = false,
         hideRetryCountdown: Bool = false,
         bottomOverlayInset: CGFloat = 0,
-        bottomOverlayAnimation: Animation? = nil,
+        bottomOverlayCurve: MessageListTimelineInsetCurve? = nil,
         composerScrimHeight: CGFloat? = nil,
         activityItems: [SessionChatActivityItem] = [],
         keyboardVisible: Bool = false,
@@ -158,7 +158,7 @@ struct SessionChatTimelineViewProps {
         self.hideLiveRetryFailures = hideLiveRetryFailures
         self.hideRetryCountdown = hideRetryCountdown
         self.bottomOverlayInset = bottomOverlayInset
-        self.bottomOverlayAnimation = bottomOverlayAnimation
+        self.bottomOverlayCurve = bottomOverlayCurve
         self.composerScrimHeight = composerScrimHeight
         self.activityItems = activityItems
         self.keyboardVisible = keyboardVisible
@@ -251,6 +251,7 @@ struct SessionChatTimelineView: View {
             \.retryCountdownBlockID,
             props.hideRetryCountdown ? nil : SessionChatTimelineBlocks.retryCountdownBlockID(in: props.messages)
         )
+        .environment(\.endingFailureBlockID, SessionChatPillSlots.endingFailure(in: props.messages)?.blockID)
     }
 }
 
@@ -259,6 +260,11 @@ private struct HideLiveRetryFailuresKey: EnvironmentKey {
 }
 
 private struct RetryCountdownBlockIDKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
+/// The failure that ended the last turn; every other failure caption is history and drawn weak.
+private struct EndingFailureBlockIDKey: EnvironmentKey {
     static let defaultValue: String? = nil
 }
 
@@ -271,6 +277,11 @@ private extension EnvironmentValues {
     var retryCountdownBlockID: String? {
         get { self[RetryCountdownBlockIDKey.self] }
         set { self[RetryCountdownBlockIDKey.self] = newValue }
+    }
+
+    var endingFailureBlockID: String? {
+        get { self[EndingFailureBlockIDKey.self] }
+        set { self[EndingFailureBlockIDKey.self] = newValue }
     }
 }
 
@@ -318,14 +329,14 @@ private struct SessionChatTimelineReadyView: View {
         !contextItems.isEmpty
     }
 
-    private var latestFailure: (rowID: String, blockID: String)? {
+    private var latestFailure: (rowID: String, blockID: String, isUsageLimit: Bool)? {
         SessionChatPillSlots.latestFailure(in: props.messages, isRetrying: props.hideRetryCountdown)
     }
 
     private var activityItems: [SessionChatActivityItem] {
         var items: [SessionChatActivityItem] = []
         if let failure = latestFailure, !dismissedFailureBlockIDs.contains(failure.blockID) {
-            items.append(.requestFailed(rowID: failure.rowID, blockID: failure.blockID))
+            items.append(.requestFailed(rowID: failure.rowID, blockID: failure.blockID, isUsageLimit: failure.isUsageLimit))
         }
         items.append(contentsOf: props.activityItems)
         return items
@@ -480,7 +491,7 @@ private struct SessionChatTimelineReadyView: View {
                 onNearOldestVisible: props.onLoadOlder,
                 bottomContentPadding: 0,
                 bottomOverlayInset: listBottomInset,
-                bottomOverlayAnimation: props.bottomOverlayAnimation,
+                bottomOverlayCurve: props.bottomOverlayCurve,
                 topOverlayInset: topOverlayInset,
                 isLocalSend: { $0.row.role == .user && $0.row.isPending }
             ) { item in
@@ -643,7 +654,7 @@ private struct SessionChatTimelineReadyView: View {
     }
 
     private func handleActivityTap(_ item: SessionChatActivityItem) {
-        if case let .requestFailed(rowID, _) = item {
+        if case let .requestFailed(rowID, _, _) = item {
             let listID = props.timelineFrame.listIDAliases[rowID] ?? rowID
             scrollController.revealItem(id: listID)
             return
@@ -652,7 +663,7 @@ private struct SessionChatTimelineReadyView: View {
     }
 
     private func handleActivityClose(_ item: SessionChatActivityItem) {
-        if case let .requestFailed(_, blockID) = item {
+        if case let .requestFailed(_, blockID, _) = item {
             dismissedFailureBlockIDs.insert(blockID)
             return
         }
@@ -945,6 +956,8 @@ private struct SessionChatMessageActionsGestureModifier: ViewModifier {
                 .environment(\.markdownCodeBlockTapAction) { code in onOpenMessageActions(.codeBlock(code)) }
                 .onLongPressGesture { onOpenMessageActions(.text) }
                 .openCodeMessageSecondaryClick(onOpenMessageActions)
+                // Without a container the label replaces that of every text and button inside.
+                .accessibilityElement(children: .contain)
                 .accessibilityLabel(Text(accessibilityLabel))
                 .accessibilityHint(Text("timeline.message.actions_hint_long_press"))
         } else {
@@ -963,6 +976,7 @@ private struct AssistantMessageContent: View {
     let onToolDetailTap: (SessionChatToolDetailTarget) -> Void
     @Environment(\.hideLiveRetryFailures) private var hideLiveRetryFailures
     @Environment(\.retryCountdownBlockID) private var retryCountdownBlockID
+    @Environment(\.endingFailureBlockID) private var endingFailureBlockID
     let onToolGroupTap: (SessionChatToolGroupTarget) -> Void
     let onChildSessionTap: (String, String) -> Void
     let onChangesReviewTap: (String, String?) -> Void
@@ -1084,23 +1098,28 @@ private struct AssistantMessageContent: View {
                 case .notice(_, let notice):
                     SessionChatNoticeLine(notice: notice, modelNames: .empty)
                 case .failureLine(
-                    let id, let text, let providerBody, let isNeutral, let action, let actionLabel, let covered, let retryAt
+                    let id, let text, let providerBody, let isNeutral, let action, let actionLabel, let covered, let retryAt,
+                    let info
                 ):
                     if !(hideLiveRetryFailures && covered) {
                         FailureLineBlock(
                             text: text,
                             providerBody: providerBody,
-                            isNeutral: isNeutral,
+                            isNeutral: isNeutral || id != endingFailureBlockID,
                             action: action,
                             actionLabel: actionLabel,
                             retryAtEpochMs: id == retryCountdownBlockID ? retryAt : nil,
+                            repeatInfo: info.repeatInfo,
                             onToolDetailTap: onToolDetailTap
                         )
                     }
                 case .stepRail(_, let block):
                     stepRail(block.withLive(block.id == stepRailState.liveRailID))
                 case .activityCard(_, let block):
-                    activityCard(block)
+                    switch block.style {
+                    case .card: activityCard(block)
+                    case .minimal: minimalLine(block)
+                    }
                 }
             }
         }
@@ -1144,6 +1163,32 @@ private struct AssistantMessageContent: View {
             onAgentTap: { id in card.steps.first { $0.id == id }.flatMap(stepAction(for:))?() },
             onOpen: { onOpenActivityCard(card.id) }
         )
+    }
+
+    /// Minimal (#1403): the run's line opens the same activity sheet; a running child session's
+    /// line pushes that session, or opens the sheet until its session is known.
+    private func minimalLine(_ card: SessionChatActivityCardBlock) -> some View {
+        let line = SessionChatMinimalLine(
+            card: card,
+            childActions: stepRailState.childActions,
+            footer: stepRailState.activityFooters[card.id]
+        )
+        let openActivity = { onOpenActivityCard(card.id) }
+        return OpenCodeActivityLineStack {
+            // One view for both states, so the line stays put when the run settles.
+            if let run = line.run {
+                OpenCodeActivityLine(text: run.text.resolved, state: run.state, onTap: openActivity)
+            }
+            ForEach(line.children) { child in
+                let openChild = card.steps.first { $0.id == child.id }.flatMap(stepAction(for:))
+                OpenCodeActivityLine(
+                    text: child.text.resolved,
+                    state: .running(startedAtMs: child.startedAtMs),
+                    destination: openChild == nil ? .activity : .childSession,
+                    onTap: openChild ?? openActivity
+                )
+            }
+        }
     }
 
     private var tapActions: SessionChatStepTapActions {
@@ -1384,11 +1429,14 @@ private extension ToolStatus {
 private struct FailureLineBlock: View {
     let text: TimelineText
     let providerBody: String?
+    /// Draws the dot weak: a denied permission, or a failure a later one replaced.
     let isNeutral: Bool
     let action: FailureAction?
     let actionLabel: TimelineText?
     /// Adds a "Try again in …" line below the caption until this time passes.
     let retryAtEpochMs: Int64?
+    /// Adds how often the failure ended a run in a row, and from when to when.
+    let repeatInfo: SessionChatFailureRepeat?
     let onToolDetailTap: (SessionChatToolDetailTarget) -> Void
 
     private static let dotSize: CGFloat = 6
@@ -1412,6 +1460,13 @@ private struct FailureLineBlock: View {
                     .lineLimit(3)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if let repeatInfo {
+                Text(repeatInfo.label())
+                    .font(OpenCodeTypography.caption)
+                    .foregroundStyle(OpenCodeColors.textWeak)
+                    .lineLimit(1)
+                    .padding(.leading, Self.dotSize + Self.dotGap)
+            }
             if let retryAtEpochMs {
                 FailureRetryAfterLine(retryAtEpochMs: retryAtEpochMs)
                     .padding(.leading, Self.dotSize + Self.dotGap)
@@ -1422,6 +1477,18 @@ private struct FailureLineBlock: View {
         .modifier(FailureMarkTap(target: target, onToolDetailTap: onToolDetailTap))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(target == nil ? [] : .isButton)
+    }
+}
+
+extension SessionChatFailureRepeat {
+    /// "5 times · 15:30 – 15:40"; the count alone when the times are missing or within one minute.
+    func label(calendar: Calendar = .current, locale: Locale = .current) -> String {
+        let times = String(localized: "timeline.failure.repeat_count", defaultValue: "\(count) times")
+        guard let firstAtEpochMs, let lastAtEpochMs else { return times }
+        let from = OpenCodeMessageTime(sentAtEpochMs: firstAtEpochMs, calendar: calendar, locale: locale).time
+        let to = OpenCodeMessageTime(sentAtEpochMs: lastAtEpochMs, calendar: calendar, locale: locale).time
+        guard from != to else { return times }
+        return String(localized: "timeline.failure.repeat_span", defaultValue: "\(times) · \(from) – \(to)")
     }
 }
 

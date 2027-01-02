@@ -71,6 +71,24 @@ class HomeSessionRowsTest {
         }
 
     @Test
+    fun aRememberedRootMarksItsRowBeforeTheBusyChildIsLookedUp() =
+        runTest(dispatcher) {
+            val lookup = SessionLookupFake(emptyMap())
+            val ancestry = ancestry(lookup)
+            val window = listOf(session("parent", updated = 1L))
+            ancestry.record(window)
+            ancestry.recordRoots(mapOf("child" to "parent", "far-child" to "far-root"))
+
+            val rows = build(ancestry, SessionListSnapshot(window), busy("child", "far-child"))
+
+            assertEquals(SessionBusyStatus.Running, rows.summaries.single().busyStatus)
+            assertEquals(mapOf("child" to "parent"), rows.busyRoots)
+            // A root outside the window is still looked up, so its row can join.
+            assertEquals(listOf("far-child"), rows.unresolvedBusyIds)
+            assertTrue(lookup.fetched.isEmpty())
+        }
+
+    @Test
     fun busyRootOutsideTheWindowIsShownUntilItsFamilyIsIdle() =
         runTest(dispatcher) {
             val lookup =

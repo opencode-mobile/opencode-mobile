@@ -2,7 +2,7 @@ import SwiftUI
 
 enum OpenCodeDictationCardPhase: Equatable {
     case recording
-    /// Done was tapped; the final text is on its way. The actions wait.
+    /// Done or Send was tapped; the final text is on its way.
     case transcribing
     case review
     case unavailable(OpenCodeDictationUnavailableReason)
@@ -26,8 +26,19 @@ struct OpenCodeDictationCardTake: Equatable {
     var durationSeconds: Double?
 }
 
+enum DictationReviewWarning: Equatable {
+    case changed, incomplete
+}
+
 struct OpenCodeDictationCardState: Equatable {
     var phase: OpenCodeDictationCardPhase
+    /// Only chat offers Send. A blocked composer still offers Done and Insert.
+    var sendEnabled: Bool?
+    var sending = false
+    var warning: DictationReviewWarning?
+    /// The prompt's text around the cursor, where the dictation goes in.
+    var draftBefore = ""
+    var draftAfter = ""
     var recordings: [OpenCodeDictationCardRecording] = []
     var selectedID: Int?
     var take: OpenCodeDictationCardTake?
@@ -44,6 +55,8 @@ struct OpenCodeDictationCardState: Equatable {
 enum OpenCodeDictationCardAction: Equatable {
     case cancelRecording
     case done
+    case send
+    case reviewInstead
     case discard
     case clearSelection
     case recordMore
@@ -91,8 +104,14 @@ extension OpenCodeDictationCardState {
     /// Clear sits in the review header unless a recording is selected.
     var showsClear: Bool { isReview && selectedID == nil }
 
+    var sendTitle: OpenCodeText {
+        let adding = take != nil && take?.replacesID == nil
+        return recordings.count + (adding ? 1 : 0) > 1 ? "dictation.send_all" : "component.composer.send"
+    }
+
     var primaryTitle: OpenCodeText {
-        if isCapturing { return "dictation.done" }
+        // Beside Send, the button says where it leads instead.
+        if isCapturing { return sendEnabled == nil ? "dictation.done" : "dictation.review" }
         if tryOutTag != nil { return "speech_models.back_to_models" }
         return selectedID != nil && recordings.count > 1 ? "dictation.insert_all" : "dictation.insert"
     }
@@ -270,7 +289,6 @@ struct OpenCodeDictationCard: View {
                     .openCodeFont(.caption)
                     .foregroundStyle(OpenCodeColors.textWeak)
                     .lineLimit(1)
-                    .padding(.horizontal, 4)
                     .padding(.bottom, 8)
             }
             if state.isReview {
@@ -286,6 +304,12 @@ struct OpenCodeDictationCard: View {
             }
             .transition(.opacity)
             .padding(.bottom, 14)
+            if let warning = state.warning {
+                Text(warning == .changed ? "dictation.changed" : "dictation.incomplete" as LocalizedStringKey)
+                    .openCodeFont(.bodySecondary)
+                    .foregroundStyle(OpenCodeColors.textStrong)
+                    .padding(.bottom, 8)
+            }
             transcript
             if showsActions {
                 OpenCodeDictationCardActionRow(state: state, onAction: onAction)
@@ -298,9 +322,11 @@ struct OpenCodeDictationCard: View {
     }
 
     private var transcript: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             OpenCodeDictationTranscript(
                 recordings: state.recordings,
+                draftBefore: state.draftBefore,
+                draftAfter: state.draftAfter,
                 selectedID: state.selectedID,
                 live: state.take.map { take in
                     OpenCodeDictationTranscript.Live(
@@ -312,16 +338,16 @@ struct OpenCodeDictationCard: View {
                 },
                 interactive: state.isReview,
                 maxHeight: state.isReview ? Self.reviewMaxHeight : Self.recordingMaxHeight,
-                minHeight: state.isReview ? 0 : Self.recordingMinHeight,
                 onSelect: { onAction(.select($0)) }
             )
             if state.showsPauseTip {
                 Text("dictation.pause_hint")
                     .openCodeFont(.caption)
                     .foregroundStyle(OpenCodeColors.textWeak)
-                    .padding(.horizontal, 4)
             }
         }
+        // Spare room goes below the tip, so the tip stays with the text it explains.
+        .frame(minHeight: state.isReview ? 0 : Self.recordingMinHeight, alignment: .top)
     }
 
     /// Spoken when the phase or the selection changes; the clock is never announced.
@@ -337,7 +363,7 @@ struct OpenCodeDictationCard: View {
     private static let resizeAnimation = Animation.timingCurve(0.22, 0.72, 0.24, 1, duration: 0.36)
     private static let recordingMaxHeight: CGFloat = 215
     private static let reviewMaxHeight: CGFloat = 286
-    private static let recordingMinHeight: CGFloat = 64
+    private static let recordingMinHeight: CGFloat = 88
 }
 
 /// The live mark, Recording / Re-recording N / Transcribing and the elapsed time above the dot field.
@@ -346,19 +372,21 @@ struct OpenCodeDictationRecordingHeader: View {
     let take: OpenCodeDictationCardTake
 
     @Environment(\.openCodeTextScale) private var textScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Rectangle()
-                    .fill(OpenCodeColors.textStrong)
-                    .frame(width: 9, height: 9)
-                    .accessibilityHidden(true)
+                OpenCodePulsingDot(
+                    color: OpenCodeColors.textStrong,
+                    diameter: 8,
+                    animated: !reduceMotion && take.durationSeconds == nil
+                )
                 Text(verbatim: label)
                     .font(statusFont)
                     .tracking(1.2)
                     .textCase(.uppercase)
-                    .foregroundStyle(OpenCodeColors.textStrong)
+                    .foregroundStyle(OpenCodeColors.textBase)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 8)
@@ -367,8 +395,8 @@ struct OpenCodeDictationRecordingHeader: View {
             .padding(.bottom, 10)
             .overlay(alignment: .bottom) {
                 Rectangle()
-                    .fill(OpenCodeColors.textStrong)
-                    .frame(height: 2)
+                    .fill(OpenCodeColors.textWeak)
+                    .frame(height: 1)
             }
             OpenCodeDictationDotField(
                 level: take.level,
@@ -397,11 +425,11 @@ struct OpenCodeDictationRecordingHeader: View {
         Text(verbatim: OpenCodeDictationCardState.clock(seconds))
             .font(statusFont)
             .monospacedDigit()
-            .foregroundStyle(OpenCodeColors.textStrong)
+            .foregroundStyle(OpenCodeColors.textBase)
     }
 
     private var statusFont: Font {
-        OpenCodeTypography.Style.caption.font(scale: textScale).monospaced().weight(.bold)
+        OpenCodeTypography.Style.caption.font(scale: textScale).monospaced().weight(.medium)
     }
 }
 
@@ -448,7 +476,7 @@ struct OpenCodeDictationReviewHeader: View {
         .padding(.bottom, 4)
         .overlay(alignment: .bottom) {
             Rectangle()
-                .fill(OpenCodeColors.textStrong)
+                .fill(OpenCodeColors.textWeak)
                 .frame(height: 1)
         }
     }
@@ -494,6 +522,19 @@ struct OpenCodeDictationCardActionRow: View {
                     action: { onAction(.unavailableAction) }
                 )
             }
+        case .transcribing where state.sending:
+            HStack(spacing: 8) {
+                Text("dictation.will_send")
+                    .openCodeFont(.bodySecondary)
+                    .foregroundStyle(OpenCodeColors.textBase)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                OpenCodeButton(
+                    variant: .pillText(title: "dictation.review_instead", fillsWidth: true),
+                    size: .large,
+                    contrast: .low,
+                    action: { onAction(.reviewInstead) }
+                )
+            }
         case .recording, .transcribing:
             let recording = state.phase == .recording
             HStack(spacing: 8) {
@@ -532,13 +573,23 @@ struct OpenCodeDictationCardActionRow: View {
         )
     }
 
+    @ViewBuilder
     private func pill(enabled: Bool, action: OpenCodeDictationCardAction) -> some View {
         OpenCodeButton(
             variant: .pillText(title: state.primaryTitle, fillsWidth: true),
             size: .large,
             enabled: enabled,
+            contrast: state.sendEnabled == nil ? .high : .low,
             action: { onAction(action) }
         )
+        if let sendEnabled = state.sendEnabled, state.phase != .transcribing {
+            OpenCodeButton(
+                variant: .pillText(title: state.sendTitle, fillsWidth: true),
+                size: .large,
+                enabled: sendEnabled && enabled,
+                action: { onAction(.send) }
+            )
+        }
     }
 }
 

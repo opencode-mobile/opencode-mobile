@@ -126,11 +126,33 @@ struct NewSessionDraftPresentationTests {
         #expect(NewSessionDraftPresentation.filter(options, query: "zzz").isEmpty)
     }
 
+    @Test func projectSheetOffersSearchFromEightProjects() {
+        #expect(!NewSessionDraftPresentation.showsProjectSearch(projectCount: 7))
+        #expect(NewSessionDraftPresentation.showsProjectSearch(projectCount: 8))
+    }
+
+    @Test func projectLocationDropsAFolderThatRepeatsTheName() {
+        #expect(NewSessionDraftPresentation.projectLocation(name: "app", path: "/src/app") == "/src")
+        #expect(NewSessionDraftPresentation.projectLocation(name: "app", path: "/src/my-app") == "/src/my-app")
+        #expect(NewSessionDraftPresentation.projectLocation(name: "Renamed", path: "/src/app") == "/src/app")
+        #expect(NewSessionDraftPresentation.projectLocation(name: "app", path: "/app") == "/app")
+    }
+
     @Test func unknownProjectFallsBackToTheFolderName() {
         let state = uiState(NewSessionDraft(projectKey: nil, projectDirectory: "/elsewhere/tool"), projects: [])
 
         #expect(state.rows.map(\.kind) == [.project])
         #expect(state.rows[0].row.value.resolved == "tool")
+    }
+
+    @Test func projectOptions_markAProjectWhoseFolderIsGone() {
+        let options = NewSessionDraftPresentation.projectOptions(
+            projects: [repo, notes],
+            selectedKey: nil,
+            missingDirectories: [notes.mainCheckoutDirectory]
+        )
+
+        #expect(options.map(\.isMissing) == [false, true])
     }
 
     // MARK: Fixtures

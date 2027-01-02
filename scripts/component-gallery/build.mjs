@@ -48,10 +48,10 @@ function resolve({ palette: p, overrides = {} }, dark) {
     "syntax-constant": dark ? "#93E9F6" : "#007B80", "syntax-number": dark ? "#93E9F6" : "#007B80", "syntax-attribute": warning,
     "syntax-variable": dark ? "#E06C75" : "#D1383D", "syntax-operator": dark ? "#56B6C2" : "#318795", "syntax-punctuation": strong,
     "syntax-critical": dark ? primary : "#FF8C00", "syntax-diff-delete": dark ? primary : "#FF8C00", "syntax-diff-unknown": info,
-    "markdown-h1": strong, "markdown-h2": strong, "markdown-h3": strong, "markdown-link-text": strong, "markdown-link-underline": strong,
+    "markdown-h1": strong, "markdown-h2": strong, "markdown-h3": strong, "markdown-link-text": strong, "markdown-link-underline": mix(n, k, dark ? 0.54 : 0.45),
     "markdown-code-text": strong, "markdown-code-bg": dark ? "#FFFFFF14" : "#00000014", "markdown-quote-text": textBase,
-    "markdown-quote-bar": mix(n, k, dark ? 0.06 : 0.12), "markdown-list-marker": textBase, "markdown-image": mix(k, n, dark ? 0.58 : 0.62),
-    "markdown-hr": mix(n, k, dark ? 0.03 : 0.07), "markdown-strong": strong, "markdown-em": textBase,
+    "markdown-code-border": mix(n, k, dark ? 0.13 : 0.16), "markdown-quote-bar": mix(n, k, dark ? 0.38 : 0.34), "markdown-list-marker": textBase, "markdown-image": mix(k, n, dark ? 0.58 : 0.62),
+    "markdown-hr": mix(n, k, dark ? 0.22 : 0.2), "markdown-strong": strong, "markdown-em": strong,
   };
   return { ...t, ...overrides };
 }
@@ -107,7 +107,6 @@ for (const e of iosEntries) if (!entries.some((x) => x.id === e.id)) entries.pus
 const PAGES = [
   { id: "step-slider", title: "Step Slider", category: "Controls", description: "Slider that snaps to named steps, used for text size. Android calls it Text Size Slider.", native: { ios: "step-slider", android: "text-size-slider" }, replaces: true },
   { id: "run-session-in-card", title: "Run Session In Card", category: "Lists", description: "Where a New session draft runs: project, worktree and base rows with icon tiles. Android calls it Picker Card.", native: { ios: "run-session-in-card", android: "picker-card" }, replaces: true },
-  { id: "expand-pill", title: "Expand Pill", category: "Controls", description: "Small capsule on a row that shows or hides the rows nested under it, such as a project's worktrees.", native: { ios: "action-pill", android: "action-pill" } },
 ];
 const nativeEntries = entries.slice();
 for (const p of PAGES) for (const [os, id] of Object.entries(p.native)) {

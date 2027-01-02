@@ -1101,58 +1101,33 @@ nonisolated extension NativeMarkdownDocument {
     /// Copies stable fence colors onto a newly parsed structure so a growing stream does not flash plain.
     func carryingCodeSpans(from previous: NativeMarkdownDocument?) -> NativeMarkdownDocument {
         guard let previous else { return self }
-        let oldFences = previous.blocks.compactMap { block -> (code: String, spans: [NativeCodeSpan])? in
-            guard case .codeBlock(_, let code, let spans) = block else { return nil }
-            return (code, spans)
-        }
+        let oldFences = previous.blocks.codeBlocks
         guard !oldFences.isEmpty else { return self }
-        var fence = 0
         var changed = false
-        let updated = blocks.map { block -> NativeMarkdownBlock in
-            guard case .codeBlock(let language, let code, let spans) = block else { return block }
-            guard fence < oldFences.count else { return block }
-            let old = oldFences[fence]
-            fence += 1
-            let carried = carryCodeSpans(oldCode: old.code, oldSpans: old.spans, newCode: code)
-            guard !carried.isEmpty, carried != spans else { return block }
+        let updated = blocks.mappingCodeSpans { index, fence in
+            guard index < oldFences.count else { return nil }
+            let old = oldFences[index]
+            let carried = carryCodeSpans(oldCode: old.code, oldSpans: old.spans, newCode: fence.code)
+            guard !carried.isEmpty, carried != fence.spans else { return nil }
             changed = true
-            return .codeBlock(language: language, code: code, spans: carried)
+            return carried
         }
-        guard changed else { return self }
-        return NativeMarkdownDocument(
-            renderTreeVersion: renderTreeVersion,
-            sourceHash: sourceHash,
-            blocks: updated,
-            diagnostics: diagnostics,
-            direction: direction
-        )
+        return changed ? replacingBlocks(updated) : self
     }
 
     func hasCodeFence() -> Bool {
-        blocks.contains { block in
-            if case .codeBlock = block { return true }
-            return false
-        }
+        !blocks.codeBlocks.isEmpty
     }
 
     func hasUncoloredCodeFence() -> Bool {
-        blocks.contains { block in
-            guard case .codeBlock(_, let code, let spans) = block else { return false }
-            return spans.isEmpty && !code.isEmpty
-        }
+        blocks.codeBlocks.contains { $0.spans.isEmpty && !$0.code.isEmpty }
     }
 
     func hasSameCodeSpans(as other: NativeMarkdownDocument) -> Bool {
-        let left = blocks.compactMap { block -> (String, [NativeCodeSpan])? in
-            guard case .codeBlock(_, let code, let spans) = block else { return nil }
-            return (code, spans)
-        }
-        let right = other.blocks.compactMap { block -> (String, [NativeCodeSpan])? in
-            guard case .codeBlock(_, let code, let spans) = block else { return nil }
-            return (code, spans)
-        }
+        let left = blocks.codeBlocks
+        let right = other.blocks.codeBlocks
         guard left.count == right.count else { return false }
-        return zip(left, right).allSatisfy { $0.0 == $1.0 && $0.1 == $1.1 }
+        return zip(left, right).allSatisfy { $0.code == $1.code && $0.spans == $1.spans }
     }
 }
 

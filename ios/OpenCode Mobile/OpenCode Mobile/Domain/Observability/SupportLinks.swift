@@ -1,6 +1,6 @@
 import Foundation
 
-/// Links on Settings → About that let people support the project.
+/// Links on Settings → About → Support us that let people support the project.
 enum SupportLinks {
     /// App Store write-a-review page for this app.
     static let appStoreReview = URL(string: "https://apps.apple.com/app/id6799246544?action=write-review")!

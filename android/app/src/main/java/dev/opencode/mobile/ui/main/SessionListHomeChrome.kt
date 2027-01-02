@@ -2,7 +2,6 @@ package dev.opencode.mobile.ui.main
 
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.filesystem.ServerPathPolicy
-import dev.opencode.mobile.domain.home.HomeProjectPickerState
 import dev.opencode.mobile.domain.home.HomeScope
 import dev.opencode.mobile.domain.home.HomeWorktree
 import dev.opencode.mobile.domain.home.HomeWorktreeCopy
@@ -26,7 +25,7 @@ object SessionListHomeChrome {
         val load: SessionListScopeLoad? = null,
         /** Scope id (the Home project key). */
         val id: String = worktree,
-        /** The project's worktrees; the picker lists them only when there is more than one. */
+        /** The project's worktrees; worktree scopes exist only when there is more than one. */
         val worktrees: List<Worktree> = emptyList(),
     ) {
         val hasManyWorktrees: Boolean
@@ -111,7 +110,7 @@ object SessionListHomeChrome {
         return base.copy(dockSubtitle = HomeText.allWorktrees(project.worktrees.size).resolve(text))
     }
 
-    /** [project]'s worktree scopes, listed under it in the picker; none while worktrees are off. */
+    /** [project]'s worktree scopes, set from the Worktrees screen; none while worktrees are off. */
     fun worktreeTabs(
         project: Project,
         text: UiTextLookup,
@@ -141,68 +140,42 @@ object SessionListHomeChrome {
     ): List<SessionListFilterTab> = projects.flatMap { worktreeTabs(it, text, worktreesEnabled) }
 
     /**
-     * Rows of the project picker: the reorder note while editing, All and the projects
-     * ([filterTabs]), and under the expanded project its first worktrees plus "Show all N" /
-     * "Show fewer" past the limit. No worktree rows or pills while worktrees are off.
+     * Rows of the project picker: All and the projects ([filterTabs]), the current filter selected.
+     * A worktree filter selects its project. Editing adds the reorder note and marks no row, since
+     * a tap there edits an icon instead of filtering.
      */
     fun pickerRows(
         projects: List<Project>,
-        state: HomeProjectPickerState,
+        selectedFilterId: String,
+        isEditing: Boolean,
         text: UiTextLookup,
         worktreesEnabled: Boolean = true,
     ): List<SessionListProjectPickerRow> {
-        val byId = projects.associateBy { it.id }
+        val worktree =
+            worktreeTabs(projects, text, worktreesEnabled).firstOrNull { it.id == selectedFilterId }?.takeUnless { isEditing }
         return buildList {
-            if (state.isEditing) add(SessionListProjectPickerRow.Note(HomeText.reorderNote.resolve(text)))
+            if (isEditing) add(SessionListProjectPickerRow.Note(HomeText.reorderNote.resolve(text)))
             filterTabs(projects, text, worktreesEnabled).forEach { tab ->
-                val project = byId[tab.id]
-                val worktreeCount = if (worktreesEnabled && project != null && project.hasManyWorktrees) project.worktrees.size else 0
-                val expanded = worktreeCount > 0 && state.isExpanded(tab.id)
-                add(SessionListProjectPickerRow.Scope(tab, worktreeCount = worktreeCount, expanded = expanded))
-                if (project == null || !expanded) return@forEach
-                state.visibleWorktrees(project.id, worktreeTabs(project, text, worktreesEnabled)).forEach {
-                    add(SessionListProjectPickerRow.Worktree(it))
-                }
-                showAllLabel(state, project.id, project.worktrees.size)?.let { title ->
-                    add(SessionListProjectPickerRow.ShowAll(projectId = project.id, title = title.resolve(text)))
-                }
+                val narrowed = worktree?.takeIf { it.parentId == tab.id }
+                add(
+                    SessionListProjectPickerRow.Scope(
+                        tab = tab,
+                        selected = !isEditing && (tab.id == selectedFilterId || narrowed != null),
+                        worktreeFilter = narrowed?.dockSubtitle,
+                    ),
+                )
             }
         }
     }
 
-    /**
-     * Worktrees whose branch the picker and dock show now (#1124): the expanded project's listed
-     * worktrees while the picker is open, and the selected worktree scope (the dock pill).
-     */
+    /** The selected worktree scope's directory, whose branch the dock and picker show now (#1124). */
     fun shownBranchDirectories(
         projects: List<Project>,
-        state: HomeProjectPickerState,
-        pickerShown: Boolean,
         selectedFilterId: String,
         worktreesEnabled: Boolean = true,
     ): List<String> {
         if (!worktreesEnabled) return emptyList()
-        val listed =
-            if (pickerShown) {
-                projects
-                    .filter { it.hasManyWorktrees && state.isExpanded(it.id) }
-                    .flatMap { project -> state.visibleWorktrees(project.id, project.worktrees).map { it.directory } }
-            } else {
-                emptyList()
-            }
-        val selected =
-            projects.flatMap { it.worktrees }.firstOrNull { it.scopeId == selectedFilterId }?.directory
-        return (listed + listOfNotNull(selected)).distinct()
-    }
-
-    /** "Show all N" / "Show fewer" under expanded project [key] with more than the limit; null otherwise. */
-    fun showAllLabel(
-        state: HomeProjectPickerState,
-        key: String,
-        worktreeCount: Int,
-    ): UiText? {
-        if (worktreeCount <= HomeProjectPickerState.COLLAPSED_WORKTREE_LIMIT) return null
-        return if (key in state.showAllProjectKeys) HomeText.showFewer else HomeText.showAll(worktreeCount)
+        return listOfNotNull(projects.flatMap { it.worktrees }.firstOrNull { it.scopeId == selectedFilterId }?.directory)
     }
 
     /** [selectedId] when it names a scope in [tabs] or [worktreeTabs], else the first scope. */

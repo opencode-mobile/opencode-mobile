@@ -103,33 +103,39 @@ private struct NewSessionDraftSheets: ViewModifier {
         content
             .openCodeBottomSheet(
                 isPresented: binding(.project),
-                title: OpenCodeText(NewSessionDraftCopy.project),
-                height: .half,
-                keyboard: .keep,
+                title: OpenCodeText(NewSessionDraftCopy.chooseProject),
+                // A searched list keeps its height while results come and go.
+                height: showsProjectSearch ? .half : .fitAllContent,
+                keyboard: showsProjectSearch ? .expand : .dismiss,
                 pinnedTop: {
-                    OpenCodeTextInput(
-                        text: $projectQuery,
-                        hint: OpenCodeText(NewSessionDraftCopy.searchProjects),
-                        kind: .search
-                    )
-                    .openCodeBottomSheetContentInset()
-                    .padding(.bottom, 8)
-                    .accessibilityIdentifier("newSessionProjectSearch")
+                    if showsProjectSearch {
+                        OpenCodeTextInput(
+                            text: $projectQuery,
+                            hint: OpenCodeText(NewSessionDraftCopy.searchProjects),
+                            kind: .search
+                        )
+                        .openCodeBottomSheetContentInset()
+                        .padding(.bottom, 8)
+                        .accessibilityIdentifier("newSessionProjectSearch")
+                    }
                 },
                 content: {
                     NewSessionProjectSheet(
                         options: draft.map { NewSessionDraftPresentation.filter($0.projectOptions, query: projectQuery) } ?? [],
                         showsNoMatches: !projectQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                        canAddProject: addProject != nil,
                         onSelect: { key in
                             presented = nil
                             onSelectProject(key)
-                        },
-                        onAddProject: {
-                            presented = nil
-                            addProject?.start(onProjectAdded)
                         }
                     )
+                },
+                pinnedBottom: {
+                    if let addProject {
+                        NewSessionAddProjectFooter {
+                            presented = nil
+                            addProject.start(onProjectAdded)
+                        }
+                    }
                 }
             )
             .openCodeBottomSheet(
@@ -170,6 +176,10 @@ private struct NewSessionDraftSheets: ViewModifier {
             }
     }
 
+    private var showsProjectSearch: Bool {
+        NewSessionDraftPresentation.showsProjectSearch(projectCount: draft?.projectOptions.count ?? 0)
+    }
+
     private func binding(_ kind: NewSessionCardRowKind) -> Binding<Bool> {
         Binding(
             get: { presented == kind && draft != nil },
@@ -180,13 +190,15 @@ private struct NewSessionDraftSheets: ViewModifier {
     }
 }
 
-/// Project sheet body: Home's projects (Filter by project look), then Add project….
+/// List rows inset their content by 16 pt; the sheet's header, search and footer by 20 pt.
+private let listItemContentInset: CGFloat = 16
+private let listItemSheetInset: CGFloat = 4
+
+/// Project sheet body: Home's projects (Filter by project look).
 struct NewSessionProjectSheet: View {
     let options: [NewSessionProjectOption]
     let showsNoMatches: Bool
-    let canAddProject: Bool
     let onSelect: (String) -> Void
-    let onAddProject: () -> Void
 
     @State private var homeDisplayPreferences = HomeDisplayPreferences.shared
 
@@ -198,8 +210,8 @@ struct NewSessionProjectSheet: View {
             ForEach(options) { option in
                 OpenCodeListItem(
                     title: .verbatim(option.name),
-                    subtitle: .verbatim(compactHomePath(
-                        option.path,
+                    subtitle: option.isMissing ? OpenCodeText(NewSessionDraftCopy.folderNotFound) : .verbatim(compactHomePath(
+                        NewSessionDraftPresentation.projectLocation(name: option.name, path: option.path),
                         hideUserDirectoryPrefix: homeDisplayPreferences.hideUserDirectoryPrefix
                     )),
                     selected: option.selected,
@@ -210,14 +222,28 @@ struct NewSessionProjectSheet: View {
                 .accessibilityAddTraits(option.selected ? .isSelected : [])
                 .accessibilityIdentifier("newSessionProjectOption")
             }
-            if canAddProject {
-                OpenCodeListItem(
-                    title: OpenCodeText(NewSessionDraftCopy.addProject),
-                    startDecorator: .iconCircle(.createNewFolder),
-                    action: onAddProject
-                )
-                .accessibilityIdentifier("newSessionAddProject")
-            }
+        }
+        .padding(.horizontal, listItemSheetInset)
+    }
+}
+
+/// Add project…, pinned under the list and set apart from it: an action, not one more project.
+private struct NewSessionAddProjectFooter: View {
+    let action: () -> Void
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Rectangle()
+                .fill(OpenCodeColors.borderWeakBase)
+                .frame(height: 1)
+            OpenCodeListItem(
+                title: OpenCodeText(NewSessionDraftCopy.addProject),
+                titleTone: .interactive,
+                startDecorator: .iconCircle(.createNewFolder, tone: .interactive),
+                action: action
+            )
+            .padding(.horizontal, -listItemContentInset)
+            .accessibilityIdentifier("newSessionAddProject")
         }
     }
 }
@@ -305,7 +331,6 @@ private func selectedCheck(_ selected: Bool) -> some View {
     if selected {
         OpenCodeIconImage(icon: .check, size: 18)
             .foregroundStyle(OpenCodeColors.textInteractiveBase)
-            .padding(.trailing, 16)
             .accessibilityHidden(true)
     }
 }

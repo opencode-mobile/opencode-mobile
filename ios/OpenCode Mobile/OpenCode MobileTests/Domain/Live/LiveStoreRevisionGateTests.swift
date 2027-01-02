@@ -105,7 +105,7 @@ private final class RestGate: @unchecked Sendable {
 
 @MainActor
 private func poll(
-    timeout: Duration = .seconds(30),
+    timeout: Duration = TestWait.backstop,
     predicate: () -> Bool
 ) async throws {
     let deadline = ContinuousClock.now + timeout
@@ -132,7 +132,7 @@ private final class StatusEmissionCollector {
     }
 
     func awaitEmission(
-        timeout: Duration = .seconds(30),
+        timeout: Duration = TestWait.backstop,
         matching predicate: @escaping (SessionActivitySnapshot) -> Bool
     ) async throws -> SessionActivitySnapshot {
         let deadline = ContinuousClock.now + timeout
@@ -165,7 +165,7 @@ private final class PermissionEmissionCollector {
     }
 
     func awaitEmission(
-        timeout: Duration = .seconds(30),
+        timeout: Duration = TestWait.backstop,
         matching predicate: @escaping ([PermissionRequest]) -> Bool
     ) async throws -> [PermissionRequest] {
         let deadline = ContinuousClock.now + timeout

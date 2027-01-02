@@ -160,7 +160,7 @@ private final class QuestionCollector {
 
     /// Waits for an emission the store's tasks will publish; the timeout only ends a broken test.
     func awaitEmission(
-        timeout: Duration = .seconds(30),
+        timeout: Duration = TestWait.backstop,
         matching predicate: @escaping ([QuestionRequest]) -> Bool
     ) async throws -> [QuestionRequest] {
         let deadline = ContinuousClock.now + timeout
@@ -183,7 +183,7 @@ private struct QuestionLiveStoreTimeoutError: Error {}
 
 @MainActor
 private func pollUntil(
-    timeout: Duration = .seconds(30),
+    timeout: Duration = TestWait.backstop,
     predicate: () -> Bool
 ) async throws {
     let deadline = ContinuousClock.now + timeout

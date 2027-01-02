@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile لاک اے</string>
     <string name="privacy_cover_unlock">انلاک کرو</string>
     <string name="servers_title">سرور</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d محفوظ سرور کنکشن</item>
-        <item quantity="other">%1$d محفوظ سرور کنکشن</item>
-    </plurals>
-    <string name="servers_saved">محفوظ</string>
     <string name="server_health_title">سرور دی صحت</string>
     <string name="server_health_now">ہُݨ</string>
     <string name="server_health_range_hour">1 گھنٹہ</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">آف لائن</string>
     <string name="server_health_status_auth_failed">تصدیق ناکام</string>
     <string name="server_health_status_stopped">پیمائش بند</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">اپ ٹائم %1$s · اج %2$d دوبارہ کنکشن</item>
-        <item quantity="other">اپ ٹائم %1$s · اج %2$d دوبارہ کنکشن</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 گھنٹیاں وچ %1$d دوبارہ کنکشن</item>
+        <item quantity="other">24 گھنٹیاں وچ %1$d دوبارہ کنکشن</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">ناپ رہیا اے…</string>
-    <string name="server_health_details">تفصیل</string>
     <string name="server_health_open_details">سرور دی صحت کھولو</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s پہلاں</string>
@@ -275,8 +268,6 @@
     <string name="common_terminal">ٹرمینل</string>
     <string name="common_selected">چُنیا ہویا</string>
     <string name="home_sessions_title">سیشن</string>
-    <string name="home_servers_sheet_using_now">ہُݨ ورتیا جا رہیا اے</string>
-    <string name="home_servers_sheet_switch_to">ایس تے جاؤ</string>
     <string name="home_servers_sheet_manage">ترتیبات وچ سنبھالو</string>
     <string name="home_servers_sheet_sign_in_failed">سائن اِن ناکام</string>
     <string name="home_servers_sheet_sign_in_failed_hint">سرور نے محفوظ سائن اِن رد کر دتا۔</string>
@@ -304,10 +295,6 @@
         <item quantity="other">%1$d پروجیکٹ</item>
     </plurals>
     <string name="home_main_checkout">مین چیک آؤٹ</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">سارے %1$d worktree</item>
         <item quantity="other">سارے %1$d worktree</item>
@@ -316,13 +303,7 @@
         <item quantity="one">%1$d چل رہیا اے</item>
         <item quantity="other">%1$d چل رہے نیں</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">سارے %1$d وکھاؤ</item>
-        <item quantity="other">سارے %1$d وکھاؤ</item>
-    </plurals>
     <string name="home_show_fewer">گھٹ وکھاؤ</string>
-    <string name="home_show_worktrees">%1$s دے worktree وکھاؤ</string>
-    <string name="home_hide_worktrees">%1$s دے worktree لکاؤ</string>
     <string name="home_reorder_note">پروجیکٹ دا آئیکن بدلن لئی اوہدے تے ٹیپ کرو۔ ترتیب بدلن لئی گھسیٹو۔ worktree اپنے پروجیکٹ نال ای رہندے نیں۔</string>
     <string name="home_session_actions_title">سیشن دے ایکشن</string>
     <string name="home_session_actions_rename">سیشن دا ناں بدلو</string>
@@ -597,6 +578,7 @@
     <string name="session_chat_variant_default">ڈیفالٹ</string>
     <string name="session_chat_model_chip_placeholder">ماڈل</string>
     <string name="session_chat_model_chip_loading">ماڈل لوڈ ہو رہیا اے…</string>
+    <string name="session_chat_folder_missing">سرور تے فولڈر نہیں لبھیا۔ ہو سکدا اے ایہہ منتقل ہو گیا ہووے یا مکا دتا گیا ہووے۔</string>
     <string name="session_chat_model_notice_load_failed">ماڈل لوڈ نہیں ہو سکے۔ فیر کوشش لئی ماڈل تے ٹیپ کرو۔</string>
     <string name="session_chat_model_notice_none_usable">کوئی ورتن جوگ ماڈل موجود نہیں۔ فیر کوشش لئی ماڈل تے ٹیپ کرو۔</string>
     <string name="session_chat_model_notice_variant_unavailable">یاد رکھیا ویرینٹ موجود نہیں۔ ڈیفالٹ ورتیا جا رہیا اے۔</string>
@@ -637,6 +619,7 @@
     <string name="session_chat_activity_review_permission_request">اجازت دی درخواست ویکھو</string>
     <string name="session_chat_activity_answer_question">سوال دا جواب دیو</string>
     <string name="session_chat_activity_request_failed">درخواست ناکام</string>
+    <string name="session_chat_activity_usage_limit">ورتوں دی حد پوری ہو گئی</string>
     <string name="session_chat_activity_btw_failed">/btw ناکام · فیر کوشش کرو</string>
     <string name="session_chat_activity_btw_failed_count">/btw ناکام ×%1$d · فیر کوشش کرو</string>
     <string name="session_chat_activity_btw_ready">/btw دا جواب تیار</string>
@@ -699,6 +682,7 @@
     <string name="new_session_discard_draft">ڈرافٹ رد کرو</string>
     <string name="new_session_run_in_caption">سیشن کتھے چلاؤ</string>
     <string name="new_session_project">پروجیکٹ</string>
+    <string name="new_session_choose_project">پروجیکٹ چُنو</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">کتھوں شروع</string>
     <string name="new_session_local">لوکل</string>
@@ -707,6 +691,7 @@
     <string name="new_session_created_on_send">گھلن تے بنے گا</string>
     <string name="new_session_search_projects">پروجیکٹ لبھو</string>
     <string name="new_session_no_project_matches">کوئی پروجیکٹ نہیں ملدا</string>
+    <string name="new_session_folder_not_found">فولڈر نہیں لبھیا</string>
     <string name="new_session_add_project">پروجیکٹ شامل کرو…</string>
     <string name="new_session_run_in_project">%1$s وچ چلاؤ</string>
     <string name="new_session_current_checkout">%1$s · موجودہ چیک آؤٹ</string>
@@ -900,6 +885,44 @@
     <string name="timeline_step_skill_named">مہارت %1$s</string>
     <string name="timeline_step_thought_duration">سوچ · %1$s</string>
     <string name="timeline_step_tool_named">‏%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s ایڈٹ کیتی</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d فائل ایڈٹ کیتی</item>
+        <item quantity="other">%1$d فائلاں ایڈٹ کیتیاں</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d کمانڈ چلائی</item>
+        <item quantity="other">%1$d کمانڈاں چلائیاں</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s ورتیا</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d ایجنٹ ورتیا</item>
+        <item quantity="other">%1$d ایجنٹ ورتے</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s پڑھی</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d فائل پڑھی</item>
+        <item quantity="other">%1$d فائلاں پڑھیاں</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s لبھیا</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d واری لبھیا</item>
+        <item quantity="other">%1$d واری لبھیا</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s لیایا</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d صفحہ لیایا</item>
+        <item quantity="other">%1$d صفحے لیائے</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d ٹول ورتیا</item>
+        <item quantity="other">%1$d ٹول ورتے</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">%1$d واری سوچیا</item>
+        <item quantity="other">%1$d واری سوچیا</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">‏%1$s: %2$s</string>
     <string name="timeline_explore_title">کھوجیا — %1$s</string>
     <string name="timeline_list_separator">‏%1$s · %2$s</string>
     <string name="timeline_role_you">تُسیں</string>
@@ -943,6 +966,11 @@
     <string name="timeline_failure_session_work_failed">سیشن دا کم ناکام ہو گیا</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">ماڈل چُنو</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d واری</item>
+        <item quantity="other">%1$d واری</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">‏%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">مختصر کرو</string>
     <string name="session_chat_compact_status">مختصر ہو رہیا اے…</string>
     <string name="session_chat_turn_sending">گھل رہیا اے…</string>
@@ -1131,6 +1159,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">ریل تے ہر قدم دی اک لائن، ایجنٹ دے کم دوران لائیو</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">سرگرمی کارڈ</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">چلدے قدم اک لائیو کارڈ تے، جو خلاصے وچ سمٹ جاندا اے</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">سادہ</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">قدماں دے ہر سلسلے لئی اک سادہ لائن، تفصیل بس اک ٹیپ دور</string>
     <string name="session_chat_sheet_picker_model">ماڈل</string>
     <string name="session_chat_sheet_picker_agent_mode">ایجنٹ موڈ</string>
     <string name="session_chat_sheet_picker_back_to_providers">پرووائیڈراں ول واپس</string>
@@ -1295,6 +1325,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">ریل تے ہر قدم دی اک لائن، ایجنٹ دے کم دوران لائیو</string>
     <string name="settings_timeline_style_activity_card_title">سرگرمی کارڈ</string>
     <string name="settings_timeline_style_activity_card_subtitle">چلدے قدم اک لائیو کارڈ تے، جو خلاصے وچ سمٹ جاندا اے</string>
+    <string name="settings_timeline_style_minimal_title">سادہ</string>
+    <string name="settings_timeline_style_minimal_subtitle">قدماں دے ہر سلسلے لئی اک سادہ لائن، تفصیل بس اک ٹیپ دور</string>
     <string name="settings_follow_up_title">کم دوران گھلنا</string>
     <string name="settings_follow_up_steer">رُخ دیو</string>
     <string name="settings_follow_up_queue">قطار</string>
@@ -1344,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">ریویو نال دوجیاں نوں ایپ لبھن وچ مدد ملدی اے</string>
     <string name="settings_star_on_github_title">GitHub تے سٹار دیو</string>
     <string name="settings_follow_on_x_title">X تے فالو کرو</string>
+    <string name="settings_support_us_title">ساڈی حمایت کرو</string>
+    <string name="settings_support_us_subtitle">ریٹ کرو، سٹار دیو یا فالو کرو</string>
+    <string name="support_us_body">OpenCode Mobile مفت تے اوپن سورس اے۔ مدد کرن دے کجھ سوکھے طریقے نیں۔</string>
+    <string name="support_prompt_see_how">ویکھو کیویں مدد کرنی اے</string>
+    <string name="support_prompt_not_now">شاید اگلی وار</string>
     <string name="diagnostics_title">تشخیصی لاگ</string>
     <string name="diagnostics_loading">تشخیصی لاگ لوڈ ہو رہے نیں</string>
     <string name="diagnostics_entries_title">اندراج</string>
@@ -1671,11 +1708,17 @@
     <string name="dictation_record_more">ہور ریکارڈ کرو</string>
     <string name="dictation_rerecord">دوبارہ ریکارڈ کرو</string>
     <string name="dictation_insert_all">سارے پاؤ</string>
+    <string name="dictation_send_all">ساری لکھت گھلو</string>
+    <string name="dictation_review_instead">پہلاں ویکھ لو</string>
+    <string name="dictation_will_send">تیار ہوندیاں ای سنیہا گھل دِتا جاوے گا</string>
+    <string name="dictation_changed">لکھت بدل گئی اے۔ گھلن توں پہلاں ویکھ لو۔</string>
+    <string name="dictation_incomplete">آواز نوں لکھت وچ بدلن دا کم ادھ وچ رک گیا۔ کجھ وی نئیں گھلیا گیا۔</string>
     <string name="dictation_discard">بول کے لکھنا رد کرو</string>
     <string name="dictation_clear_selection">انتخاب ہٹاؤ</string>
     <string name="dictation_delete_recording">ریکارڈنگ مکاؤ</string>
     <string name="dictation_cancel_recording">ریکارڈنگ منسوخ کرو</string>
     <string name="dictation_done">ہو گیا</string>
+    <string name="dictation_review">ویکھ لو</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d ریکارڈنگ</item>
         <item quantity="other">%d ریکارڈنگاں</item>
@@ -1709,6 +1752,10 @@
     <string name="component_composer_model_effort">ماڈل %1$s، زور %2$s</string>
     <string name="component_activity_card_working">کم ہو رہیا اے</string>
     <string name="component_activity_card_opens_activity">%1$s، سرگرمی کھولدا اے</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d ناکام</item>
+        <item quantity="other">%1$d ناکام</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s، لوڈ ہو رہی اے</string>
     <string name="session_list_dock_new_session">نواں سیشن</string>
     <string name="component_composer_always_allows">ہمیشہ اجازت: %1$s</string>
@@ -1870,6 +1917,15 @@
     <string name="component_truncation_row_full_message_title">پورا سنیہا وکھاؤ</string>
     <string name="component_truncation_row_full_message_caption">%2$s وچوں %1$s اکھر وکھائے گئے</string>
     <string name="component_truncation_row_full_message_hint">پورا سنیہا کھولدا اے</string>
+    <string name="component_link_card_pull_request">پُل ریکوئسٹ · %1$s</string>
+    <string name="component_link_card_issue">ایشو · %1$s</string>
+    <string name="component_link_card_repository">ریپوزٹری · %1$s</string>
+    <string name="component_link_card_file">فائل · %1$s</string>
+    <string name="component_link_card_folder">فولڈر · %1$s</string>
+    <string name="component_link_card_release">ریلیز · %1$s</string>
+    <string name="component_link_card_commit">کمٹ · %1$s</string>
+    <string name="component_link_card_discussion">گل بات · %1$s</string>
+    <string name="component_link_card_local_server">لوکل سرور · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d ہور لنک</item>
         <item quantity="other">+%1$d ہور لنک</item>
@@ -1942,6 +1998,17 @@
     <string name="component_activity_sheet_working_count">کم جاری اے %1$d</string>
     <string name="session_list_status_retrying">فیر کوشش ہو رہی اے</string>
     <string name="component_attachment_remove">%1$s ہٹاؤ</string>
+    <string name="component_composer_attachments_show_all">سارے وکھاؤ</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">سارے وکھاؤ، %1$d اٹیچمنٹ</item>
+        <item quantity="other">سارے وکھاؤ، %1$d اٹیچمنٹاں</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d اٹیچمنٹ</item>
+        <item quantity="other">%1$d اٹیچمنٹاں</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">سارے ہٹاؤ</string>
+    <string name="component_composer_attachments_remove_all_title">ساریاں اٹیچمنٹاں ہٹانیاں نیں؟</string>
     <string name="component_composer_send_steer">رُخ دین لئی گھلو</string>
     <string name="component_composer_next_permission">اجازت دی اگلی درخواست</string>
     <string name="session_list_dock_project_filter">پروجیکٹ فلٹر</string>

@@ -26,6 +26,7 @@ import dev.opencode.mobile.domain.home.HomeProjectAdded
 import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
 import dev.opencode.mobile.domain.home.HomeWorktreesFeed
 import dev.opencode.mobile.domain.home.RecentsActiveReason
+import dev.opencode.mobile.domain.home.SupportPromptPolicy
 import dev.opencode.mobile.domain.home.WorktreeLayout
 import dev.opencode.mobile.domain.live.DefaultSessionLiveStore
 import dev.opencode.mobile.domain.live.DefaultSessionReadyStore
@@ -50,6 +51,8 @@ import dev.opencode.mobile.domain.model.ModelSelectionCatalog
 import dev.opencode.mobile.domain.model.ModelSelectionConnectionIdentity
 import dev.opencode.mobile.domain.model.SessionModelSelection
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
+import dev.opencode.mobile.domain.preferences.InMemoryPreferences
+import dev.opencode.mobile.domain.preferences.SupportPromptPreferences
 import dev.opencode.mobile.domain.project.Project
 import dev.opencode.mobile.domain.project.ProjectRepository
 import dev.opencode.mobile.domain.project.ServerProbeError
@@ -74,6 +77,7 @@ import dev.opencode.mobile.domain.session.VcsInfo
 import dev.opencode.mobile.domain.sessioncache.DefaultSessionCache
 import dev.opencode.mobile.domain.sessioncache.InMemorySessionCacheStore
 import dev.opencode.mobile.domain.sessioncache.NoOpSessionCache
+import dev.opencode.mobile.domain.sessioncache.SessionActivityCacheEntry
 import dev.opencode.mobile.domain.sessioncache.SessionCache
 import dev.opencode.mobile.domain.sync.testSyncCoordinator
 import dev.opencode.mobile.domain.text.UiText
@@ -487,6 +491,75 @@ class MainScreenViewModelTest {
         }
 
     @Test
+    fun switchProfile_paintsSessionsRunningAgainAsRunningNotTheirLastDone() =
+        runTest(testDispatcher) {
+            val store = SwitchingProfileStore()
+            store.add(ConnectionProfile(id = "a", baseUrl = serverUrl, username = "opencode", password = "", name = "A"), listOf("/a"))
+            store.add(
+                ConnectionProfile(
+                    id = "b",
+                    baseUrl = "http://192.0.2.2:4096/",
+                    username = "opencode",
+                    password = "",
+                    name = "B",
+                    serverProtocol = ServerProtocol.V2,
+                ),
+                listOf("/b"),
+            )
+            store.applyProfile("a")
+            // All three finished a run nobody opened. "own" runs again; "parent" waits on a busy sub-agent.
+            val sessions =
+                listOf("own", "parent", "done").map {
+                    Session(id = it, title = it, directory = "/b", updatedAtEpochMs = 1L, idleAtEpochMs = 30L)
+                }
+            val viewModel =
+                createViewModel(
+                    connectionProfileStore = store,
+                    initialProfile = store.profile("a"),
+                    sessionCache =
+                        object : SessionCache by NoOpSessionCache {
+                            override suspend fun seedSessions(
+                                worktree: String,
+                                connectionId: String,
+                            ): List<Session>? = sessions
+
+                            override suspend fun seedActivity(
+                                directory: String,
+                                connectionId: String,
+                            ) = listOf("own", "child").map { SessionActivityCacheEntry(it, SessionActivity.Running, 1L) }
+
+                            override suspend fun seedBusyRoots(
+                                worktree: String,
+                                connectionId: String?,
+                            ): Map<String, String>? = if (connectionId == "b") mapOf("child" to "parent") else null
+                        },
+                )
+            advanceUntilIdle()
+            val holdBind = CompletableDeferred<Unit>()
+            store.holdApply = holdBind
+
+            viewModel.switchProfile("b")
+            runCurrent()
+
+            val painted =
+                (viewModel.uiState.value.content as MainScreenUiState.Loaded)
+                    .sections
+                    .single()
+                    .allSessions
+                    .associate { it.id to it.toSessionListStatus() }
+            assertEquals(
+                mapOf(
+                    "own" to SessionListStatus.Running,
+                    "parent" to SessionListStatus.Running,
+                    "done" to SessionListStatus.Done,
+                ),
+                painted,
+            )
+            holdBind.complete(Unit)
+            advanceUntilIdle()
+        }
+
+    @Test
     fun staleHomeLoad_fromThePreviousServer_doesNotPaintOverTheNewOne() =
         runTest(testDispatcher) {
             val other = "http://192.0.2.2:4096/"
@@ -729,6 +802,88 @@ class MainScreenViewModelTest {
                 assertFalse(viewModel.uiState.value.recentsPromoVisible)
             } finally {
                 prefs.initialize(dev.opencode.mobile.domain.preferences.InMemoryPreferences())
+                prefs.clear()
+            }
+        }
+
+    @Test
+    fun supportPrompt_waitsADayAfterTheRecentsPromoWasClosed() =
+        runTest(testDispatcher) {
+            val day = SupportPromptPolicy.DELAY_MS
+            var now = 1_785_967_200_000L
+            val homePrefs = dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+            homePrefs.initialize(InMemoryPreferences())
+            homePrefs.resolveRecentsPromo(existingInstall = true)
+            SupportPromptPreferences.initialize(InMemoryPreferences(), "1.7.0")
+            SupportPromptPreferences.resolve(existingInstall = true, nowMs = now - 2 * day)
+            try {
+                val session = Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo")
+                val viewModel =
+                    createViewModel(
+                        connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                        sessionsByWorktree = mapOf("/repo" to listOf(session)),
+                    )
+                viewModel.clock = { now }
+                viewModel.refresh()
+                advanceUntilIdle()
+
+                viewModel.onHomeIdleForRecentsPromo(whatsNewOfferedThisLaunch = false)
+                assertTrue(viewModel.uiState.value.recentsPromoVisible)
+                viewModel.dismissRecentsPromo()
+                viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch = false)
+                assertFalse(viewModel.uiState.value.supportPromptVisible)
+
+                now += day
+                viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch = false)
+                assertTrue(viewModel.uiState.value.supportPromptVisible)
+            } finally {
+                homePrefs.initialize(InMemoryPreferences())
+                homePrefs.clear()
+                SupportPromptPreferences.initialize(InMemoryPreferences(), "1.0")
+                SupportPromptPreferences.clear()
+            }
+        }
+
+    @Test
+    fun supportPrompt_showsOnceOverLoadedHome_aDayAfterWhatsNew() =
+        runTest(testDispatcher) {
+            val prefs = SupportPromptPreferences
+            val day = SupportPromptPolicy.DELAY_MS
+            var now = 1_785_967_200_000L
+            prefs.initialize(InMemoryPreferences(), "1.7.0")
+            prefs.resolve(existingInstall = true, nowMs = now - 2 * day)
+            try {
+                val viewModel =
+                    createViewModel(
+                        connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                        sessionsByWorktree =
+                            mapOf(
+                                "/repo" to
+                                    listOf(
+                                        Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo"),
+                                    ),
+                            ),
+                    )
+                viewModel.clock = { now }
+                viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch = false)
+                assertFalse(viewModel.uiState.value.supportPromptVisible)
+                viewModel.refresh()
+                advanceUntilIdle()
+
+                viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch = true)
+                assertFalse(viewModel.uiState.value.supportPromptVisible)
+
+                now += day
+                viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch = true)
+                assertTrue(viewModel.uiState.value.supportPromptVisible)
+                assertTrue(prefs.record.done)
+
+                viewModel.closeSupportPrompt(opensSupportUs = false)
+                assertFalse(viewModel.uiState.value.supportPromptVisible)
+                viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch = false)
+                assertFalse(viewModel.uiState.value.supportPromptVisible)
+            } finally {
+                prefs.initialize(InMemoryPreferences(), "1.0")
                 prefs.clear()
             }
         }

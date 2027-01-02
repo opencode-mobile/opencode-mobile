@@ -59,16 +59,6 @@ private extension ComponentCaptureRegistry {
         ])
     }
 
-    static func expandPill(expanded: Bool, enabled: Bool = true) -> some View {
-        OpenCodeExpandPill(
-            title: "3 worktrees",
-            isExpanded: expanded,
-            enabled: enabled,
-            accessibilityLabel: expanded ? "Hide worktrees" : "Show worktrees",
-            action: {}
-        )
-    }
-
     static var actionPillEntry: ComponentCaptureEntry {
         ComponentCaptureEntry(componentID: "action-pill", alignment: .center, states: [
             ComponentCaptureState("enabled") { OpenCodeActionPill(variant: .scrollToEnd, action: {}) },
@@ -76,9 +66,6 @@ private extension ComponentCaptureRegistry {
                 OpenCodeActionPill(variant: .scrollToEnd, action: {}).openCodePressedPreview()
             },
             ComponentCaptureState("disabled") { OpenCodeActionPill(variant: .scrollToEnd, enabled: false, action: {}) },
-            ComponentCaptureState("expand-collapsed") { expandPill(expanded: false) },
-            ComponentCaptureState("expand-open") { expandPill(expanded: true) },
-            ComponentCaptureState("expand-disabled") { expandPill(expanded: false, enabled: false) },
         ])
     }
 
@@ -230,9 +217,12 @@ private extension ComponentCaptureRegistry {
     static func badge(
         _ variant: OpenCodeChoiceBadgeVariant = .standard,
         selected: Bool = false,
-        enabled: Bool = true
+        enabled: Bool = true,
+        status: OpenCodeChoiceBadgeStatus = .default
     ) -> some View {
-        OpenCodeChoiceBadge(label: "Build", selected: selected, enabled: enabled, variant: variant, action: {})
+        OpenCodeChoiceBadge(
+            label: "Build", selected: selected, enabled: enabled, variant: variant, status: status, action: {}
+        )
     }
 
     static var choiceBadgeEntry: ComponentCaptureEntry {
@@ -240,10 +230,12 @@ private extension ComponentCaptureRegistry {
             ComponentCaptureState("standard") { badge() },
             ComponentCaptureState("standard-selected") { badge(selected: true) },
             ComponentCaptureState("standard-disabled") { badge(enabled: false) },
+            ComponentCaptureState("standard-error") { badge(status: .error) },
             ComponentCaptureState("glass") { badge(.glass) },
             ComponentCaptureState("glass-selected") { badge(.glass, selected: true) },
             ComponentCaptureState("glass-pressed") { badge(.glass).openCodePressedPreview() },
             ComponentCaptureState("glass-disabled") { badge(.glass, enabled: false) },
+            ComponentCaptureState("glass-error") { badge(.glass, status: .error) },
         ])
     }
 

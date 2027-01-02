@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,6 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -30,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.lists.DSListItem
@@ -42,12 +48,14 @@ import dev.opencode.designsystem.components.lists.DSListItemRun
 import dev.opencode.designsystem.components.lists.DSListItemRunTone
 import dev.opencode.designsystem.components.lists.DSListItemStatus
 import dev.opencode.designsystem.components.lists.DSListItemStatusTone
+import dev.opencode.designsystem.components.lists.DSListItemTone
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.draw.DSPressHook
 import dev.opencode.designsystem.draw.LocalDSPressHook
 import dev.opencode.designsystem.spec.DSListItemLook
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.LetterAccent
+import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.theme.openCodeTextScaled
@@ -164,6 +172,8 @@ fun OpenCodeListItem(
      * language (`~/Projects/app` stays whole in a right-to-left layout). Pass the plain string.
      */
     subtitleReadsLeftToRight: Boolean = false,
+    /** Where a one-line Standard [subtitle] is cut. MiddleEllipsis keeps both ends of a server address. */
+    subtitleOverflow: TextOverflow = TextOverflow.Ellipsis,
     /** Optional third line under the subtitle, such as a branch. Truncates on its own. */
     detailSegments: List<OpenCodeListItemSubtitleSegment>? = null,
     status: OpenCodeListItemStatus? = null,
@@ -194,8 +204,9 @@ fun OpenCodeListItem(
     /** Standard rows only; Compact keeps its two fixed lines. */
     textFlow: OpenCodeListItemTextFlow = OpenCodeListItemTextFlow.SingleLine,
     /**
-     * Content below the row, inside the card and under a divider. It owns its own taps; the row
-     * click does not cover it.
+     * Content below the row, inside the card and under a divider. A selected Plain row has no
+     * divider: one highlight covers the row and its footer. It owns its own taps; the row click
+     * does not cover it.
      */
     footer: (@Composable () -> Unit)? = null,
     /**
@@ -203,11 +214,43 @@ fun OpenCodeListItem(
      * selected when true. Null for ordinary rows. Visual only via the caller's trailing indicator.
      */
     choiceSelected: Boolean? = null,
+    /** Standard rows: colours the title of an action that sits next to choices, such as Add project…. */
+    titleTone: OpenCodeListItemStatusTone? = null,
 ) {
     require(subtitle == null || subtitleSegments == null) {
         "List Item accepts either a plain subtitle or semantic segments"
     }
     val isCompact = variant == OpenCodeListItemVariant.Compact
+    if (selected && footer != null && !isCompact && style == OpenCodeListItemStyle.Plain) {
+        // The library fills the row alone and draws a line above the footer.
+        Column(modifier.listItemSelectionBackground(openCodeColor("surface-raised-base"))) {
+            OpenCodeListItem(
+                title = title,
+                subtitle = subtitle,
+                subtitleSegments = subtitleSegments,
+                subtitleReadsLeftToRight = subtitleReadsLeftToRight,
+                subtitleOverflow = subtitleOverflow,
+                detailSegments = detailSegments,
+                status = status,
+                caption = caption,
+                titleTag = titleTag,
+                captionMark = captionMark,
+                isNew = isNew,
+                enabled = enabled,
+                startDecorator = startDecorator,
+                accessory = accessory,
+                onClick = onClick,
+                onLongPress = onLongPress,
+                trailing = trailing,
+                titleHighlight = titleHighlight,
+                textFlow = textFlow,
+                choiceSelected = choiceSelected,
+                titleTone = titleTone,
+            )
+            footer()
+        }
+        return
+    }
     val wraps = !isCompact && textFlow == OpenCodeListItemTextFlow.Wrapped
     val mostLines = if (!isCompact && (style == OpenCodeListItemStyle.Card || wraps)) Int.MAX_VALUE else 1
     val toggle = accessory as? OpenCodeListItemAccessory.Toggle
@@ -226,7 +269,8 @@ fun OpenCodeListItem(
     CompositionLocalProvider(LocalDSPressHook provides OpenCodeLibraryPressHook, LocalContentColor provides ink) {
         DSListItem(
             title = title,
-            modifier = modifier,
+            // The chosen row may have no click to merge its text for it.
+            modifier = if (choiceSelected != null && onClick == null) modifier.semantics(mergeDescendants = true) {} else modifier,
             subtitle = subtitle.takeUnless { isCompact && (path != null || it.isNullOrEmpty()) },
             lines = DSListItemLines.two,
             leading =
@@ -254,13 +298,19 @@ fun OpenCodeListItem(
             enabled = enabled,
             onClick = if (rowToggle == null) onClick else ({ rowToggle.onCheckedChange(!rowToggle.checked) }),
             look = listItemLook(style, isCompact),
+            tone = titleTone?.titleTone ?: DSListItemTone.default,
             emphasized = isCompact && titleEmphasized,
             wrap = wraps,
             highlight = titleHighlight?.let { listItemTitleHighlightRange(title, it) },
             titleContent =
                 if (isCompact || (titleTag.isNullOrBlank() && !isNew)) null else ({ ListItemTags(titleTag, isNew) }),
             subtitleRuns = if (isCompact) null else subtitleSegments?.let { listItemRuns(it) },
-            subtitleContent = if (isCompact) compactSecondLine(path, subtitle) else null,
+            subtitleContent =
+                when {
+                    isCompact -> compactSecondLine(path, subtitle)
+                    subtitleOverflow == TextOverflow.Ellipsis || subtitle.isNullOrEmpty() || mostLines > 1 -> null
+                    else -> ({ CutSubtitle(subtitle, subtitleReadsLeftToRight, subtitleOverflow) })
+                },
             detailRuns = if (isCompact) null else detailSegments?.let { listItemRuns(it) },
             caption = caption,
             captionMark = captionMark?.let { DSListItemCaptionMark(it.icon.requiredGlyph, it.description) },
@@ -275,6 +325,45 @@ fun OpenCodeListItem(
         )
     }
 }
+
+private val ListItemSelectionHorizontalInset = 8.dp
+private val ListItemSelectionVerticalInset = 2.dp
+
+/** A subtitle that is cut elsewhere than at its end, which the library always does. */
+@Composable
+private fun CutSubtitle(
+    text: String,
+    readsLeftToRight: Boolean,
+    overflow: TextOverflow,
+) = Text(
+    text = text,
+    style = MaterialTheme.typography.labelMedium.let { if (readsLeftToRight) it.leftToRightLiteral() else it },
+    color = openCodeColor("text-base"),
+    maxLines = 1,
+    overflow = overflow,
+)
+
+/** The inset selection highlight, drawn behind everything the item holds. */
+private fun Modifier.listItemSelectionBackground(color: Color): Modifier =
+    drawBehind {
+        val inset = Offset(ListItemSelectionHorizontalInset.toPx(), ListItemSelectionVerticalInset.toPx())
+        drawRoundRect(
+            color = color,
+            topLeft = inset,
+            size = Size(size.width - inset.x * 2, size.height - inset.y * 2),
+            cornerRadius = CornerRadius(OpenCodeRadius.medium.toPx()),
+        )
+    }
+
+/** The library colours a title in one of these, or not at all. */
+private val OpenCodeListItemStatusTone.titleTone: DSListItemTone
+    get() =
+        when (this) {
+            OpenCodeListItemStatusTone.Interactive -> DSListItemTone.accent
+            OpenCodeListItemStatusTone.Error -> DSListItemTone.danger
+            OpenCodeListItemStatusTone.Stale -> DSListItemTone.muted
+            OpenCodeListItemStatusTone.Success, OpenCodeListItemStatusTone.Warning, OpenCodeListItemStatusTone.Info -> DSListItemTone.default
+        }
 
 private fun listItemLook(
     style: OpenCodeListItemStyle,

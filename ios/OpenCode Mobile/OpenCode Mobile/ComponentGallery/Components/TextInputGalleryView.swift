@@ -11,14 +11,12 @@ struct TextInputGalleryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(OpenCodeTextInputKind.allCases, id: \.self) { option in
-                        OpenCodeChoiceBadge(label: .verbatim(Self.label(option)), selected: kind == option) {
-                            kind = option
-                            if option != .text { multiline = false }
-                            text = isEmpty ? "" : Self.sampleValue(option)
-                        }
+            OpenCodeChipFlowLayout(spacing: 8, lineSpacing: 8) {
+                ForEach(OpenCodeTextInputKind.allCases, id: \.self) { option in
+                    OpenCodeChoiceBadge(label: .verbatim(Self.label(option)), selected: kind == option) {
+                        kind = option
+                        if option != .text { multiline = false }
+                        text = isEmpty ? "" : Self.sampleValue(option)
                     }
                 }
             }

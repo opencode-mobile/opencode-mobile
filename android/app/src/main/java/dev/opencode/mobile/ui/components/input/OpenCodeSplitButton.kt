@@ -43,6 +43,7 @@ fun OpenCodeSplitButton(
                     OpenCodeButtonContrast.Accent -> DSSplitButtonEmphasis.accent
                     // The library has no red and no bare one, and neither has the app.
                     OpenCodeButtonContrast.Low,
+                    OpenCodeButtonContrast.Quiet,
                     OpenCodeButtonContrast.Destructive,
                     OpenCodeButtonContrast.Text,
                     -> DSSplitButtonEmphasis.secondary

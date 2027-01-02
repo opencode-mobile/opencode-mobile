@@ -23,6 +23,8 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
     private var volatile = ""
     /// Set while `finish()` drains the last results, so the end of input is not an error.
     private var finishing = false
+    /// The analyzer failed or timed out while `finish()` drained it, so the text may miss words.
+    private var finishFailed = false
     /// The language to listen for, read at each probe and take: Speech models' "I speak".
     private let locale: @MainActor () -> Locale
 
@@ -61,6 +63,7 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
         let runID = self.runID
         guard listening else { throw CancellationError() }
         finishing = true
+        finishFailed = false
         // Stop feeding audio; the analyzer then works through what it already has.
         inputBridge.setLevelHandler(nil)
         if tapInstalled {
@@ -73,14 +76,23 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
         inputBridge.finish()
         if let analyzer, let results = resultsTask {
             // A stuck finalize must not hold the card in Transcribing: keep what was heard.
-            await Self.waitAtMost(seconds: Self.finalizeTimeoutSeconds) {
-                try? await analyzer.finalizeAndFinishThroughEndOfInput()
-                await results.value
+            let completed = await Self.waitAtMost(seconds: Self.finalizeTimeoutSeconds) {
+                do {
+                    try await analyzer.finalizeAndFinishThroughEndOfInput()
+                    await results.value
+                    return true
+                } catch {
+                    return false
+                }
             }
+            guard self.runID == runID else { throw CancellationError() }
+            if !completed { finishFailed = true }
         }
         guard self.runID == runID else { throw CancellationError() }
         let text = committed + volatile
+        let incomplete = finishFailed || !volatile.isEmpty
         stop()
+        if incomplete { throw DictationIncompleteError() }
         return text
     }
 
@@ -252,7 +264,11 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
     }
 
     private func fail(_ message: String?, runID: UUID) {
-        guard self.runID == runID, listening, !finishing else { return }
+        guard self.runID == runID, listening else { return }
+        if finishing {
+            finishFailed = true
+            return
+        }
         let report = onError
         stop()
         report?(message)
@@ -261,17 +277,16 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
     private static let finalizeTimeoutSeconds = 3.0
 
     /// Runs `work` and returns when it ends or after `seconds`, whichever is first.
-    private static func waitAtMost(seconds: Double, _ work: @escaping @MainActor () async -> Void) async {
+    private static func waitAtMost(seconds: Double, _ work: @escaping @MainActor () async -> Bool) async -> Bool {
         let gate = DictationOnceGate()
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+        return await withCheckedContinuation { continuation in
             gate.continuation = continuation
             let worker = Task { @MainActor in
-                await work()
-                gate.resume()
+                gate.resume(await work())
             }
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(seconds))
-                if gate.resume() { worker.cancel() }
+                if gate.resume(false) { worker.cancel() }
             }
         }
     }
@@ -288,14 +303,14 @@ final class IOS26ComposerDictationSession: ComposerDictationSession {
 /// Resumes a continuation once, from whichever of two tasks gets there first.
 @MainActor
 private final class DictationOnceGate {
-    var continuation: CheckedContinuation<Void, Never>?
+    var continuation: CheckedContinuation<Bool, Never>?
 
     /// True for the call that resumed it.
     @discardableResult
-    func resume() -> Bool {
+    func resume(_ completed: Bool) -> Bool {
         guard let continuation else { return false }
         self.continuation = nil
-        continuation.resume()
+        continuation.resume(returning: completed)
         return true
     }
 }

@@ -77,6 +77,24 @@ class DefaultModelRepositoryTest {
             assertEquals(1, calls)
         }
 
+    /** The app's client does not check the status: the error body must not decode as an empty catalog. */
+    @Test
+    fun jsonErrorBody_isAnErrorWithItsBody_notAnEmptyCatalog() =
+        runTest {
+            val body = """{"_tag":"LocationNotFoundError","message":"Location not found: /repo"}"""
+            val repository =
+                repository(expectSuccess = false) {
+                    respond(body, HttpStatusCode.NotFound, headersOf(HttpHeaders.ContentType, "application/json"))
+                }
+
+            try {
+                repository.listModelOptions("/repo")
+                fail("expected an http error")
+            } catch (error: ModelSelectionError) {
+                assertEquals(ModelSelectionError.Http(404, body), error)
+            }
+        }
+
     @Test
     fun v1ConfigModel_isTheServerDefault() =
         runTest {
@@ -96,6 +114,7 @@ class DefaultModelRepositoryTest {
     /** `GET /config` (the v1 config model) answers [configBody] and is left out of [handler]'s count. */
     private fun repository(
         configBody: String? = null,
+        expectSuccess: Boolean = true,
         handler: MockRequestHandler,
     ): DefaultModelRepository {
         val json = Json { ignoreUnknownKeys = true }
@@ -113,7 +132,7 @@ class DefaultModelRepositoryTest {
             }
         val client =
             HttpClient(engine) {
-                expectSuccess = true
+                this.expectSuccess = expectSuccess
                 install(ContentNegotiation) { json(json) }
             }
         return DefaultModelRepository(ModelsApi(client, json), ModelDomainAdapter())

@@ -145,6 +145,8 @@ sealed class SessionChatTimelineBlock {
      * detail sheet. [isNeutral] is a permission rejection. [coveredByLiveRetry]
      * is a rate-limit or quota the composer status already shows.
      * [retryAtEpochMs] is when the provider said to try again.
+     * [isUsageLimit] is a model out of its usage allowance. [repeat] is set when
+     * the same failure ended several runs in a row ([SessionChatFailureRuns]).
      */
     data class FailureLine(
         override val blockID: String,
@@ -156,6 +158,8 @@ sealed class SessionChatTimelineBlock {
         val actionLabel: UiText? = null,
         val coveredByLiveRetry: Boolean = false,
         val retryAtEpochMs: Long? = null,
+        val isUsageLimit: Boolean = false,
+        val repeat: SessionChatFailureRepeat? = null,
     ) : SessionChatTimelineBlock()
 
     /**
@@ -249,6 +253,7 @@ sealed class SessionChatTimelineBlock {
         val isLive: Boolean = false,
         /** Live with nothing running: the card shows a Thinking… line. */
         val thinking: Boolean = false,
+        val style: SessionChatActivityCardStyle = SessionChatActivityCardStyle.Card,
     ) : SessionChatTimelineBlock() {
         /** Failed if any step failed, else completed. */
         val worstStatus: SessionChatStepStatus
@@ -346,7 +351,18 @@ data class SessionChatStep(
     val childSession: SessionChatStepChildSession? = null,
     val card: SessionChatTimelineBlock.ToolCard? = null,
     val thoughtText: String? = null,
+    /** Files a read or edit step touched, for the Minimal line's file counts; empty when unknown. */
+    val filePaths: List<String> = emptyList(),
 )
+
+/** How a run of steps on a [SessionChatTimelineBlock.ActivityCard] is drawn. */
+enum class SessionChatActivityCardStyle {
+    /** Activity Card (#779): a live card that settles into a summary. */
+    Card,
+
+    /** Minimal (#1403): one muted line, also for a run with one step. */
+    Minimal,
+}
 
 object SessionChatTimelineBlocks {
     /**
@@ -372,7 +388,7 @@ object SessionChatTimelineBlocks {
                 .takeIf { it.isNotBlank() }
                 ?.let(UiText::verbatim)
                 ?: UiText.resource(R.string.timeline_failure_session_work_failed)
-        val status = failure.status ?: return shown
+        val status = failure.shownStatus ?: return shown
         return UiText.resource(R.string.timeline_failure_http_status, status, shown)
     }
 
@@ -460,6 +476,7 @@ object SessionChatTimelineBlocks {
         collapseConsecutiveToolCalls: Boolean = false,
         stepRail: Boolean = false,
         activityCard: Boolean = false,
+        activityCardStyle: SessionChatActivityCardStyle = SessionChatActivityCardStyle.Card,
         messageStarts: Set<Int> = emptySet(),
     ): SessionChatTimelineBlocksResult {
         if (parts.isEmpty()) return SessionChatTimelineBlocksResult.Ok(emptyList())
@@ -476,6 +493,7 @@ object SessionChatTimelineBlocks {
                 SessionChatTimelineBlock.ActivityCard(
                     blockID = PresentationBlockId.activityCard(steps.first().id),
                     steps = steps,
+                    style = activityCardStyle,
                 )
             }
         }
@@ -618,10 +636,10 @@ object SessionChatTimelineBlocks {
      * steps, a lone child session, or a step still in flight) stays the card. Liveness is only known
      * after the build, so the Screen Model's live pass
      * ([SessionChatStepRail.markLive]) applies this to every card it leaves
-     * settled; a live card always stays a card.
+     * settled; a live card always stays a card. Minimal draws every run as its line.
      */
     fun settledActivityBlock(card: SessionChatTimelineBlock.ActivityCard): SessionChatTimelineBlock {
-        if (card.isLive) return card
+        if (card.isLive || card.style == SessionChatActivityCardStyle.Minimal) return card
         val step = card.steps.singleOrNull() ?: return card
         // A step still in flight outside a live turn (a stale running tool) keeps the card.
         if (step.status.isInFlight) return card
@@ -734,7 +752,27 @@ object SessionChatTimelineBlocks {
             startedAtMs = tool.timeStartEpochMs,
             isInterrupted = card.isInterrupted,
             card = card,
+            filePaths = stepFilePaths(name, tool, card),
         )
+    }
+
+    /** The files a read or edit touched: every file of a patch, else the card's one path. */
+    private fun stepFilePaths(
+        name: String,
+        tool: MessagePart.Tool,
+        card: SessionChatTimelineBlock.ToolCard,
+    ): List<String> {
+        val path =
+            when (name) {
+                "read" -> readPath(tool)
+                "list", "ls" -> tool.inputSearchPath
+                "edit", "write", "apply_patch", "patch" -> {
+                    if ((tool.patchFileCount ?: 0) > 1) return tool.patchFiles.map { it.path }
+                    (card.subtitle as? UiText.Verbatim)?.value.takeUnless { card.isReceivingArguments }
+                }
+                else -> null
+            }
+        return listOfNotNull(path?.takeIf { it.isNotEmpty() })
     }
 
     /** Null for a question: it asks the user rather than doing work, so it is not counted. */
@@ -937,7 +975,7 @@ object SessionChatTimelineBlocks {
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
 
-    private fun lastPathComponent(path: String): String = path.trimEnd('/').substringAfterLast('/').ifEmpty { path }
+    internal fun lastPathComponent(path: String): String = path.trimEnd('/').substringAfterLast('/').ifEmpty { path }
 
     private fun urlHost(url: String): String =
         runCatching { java.net.URI(url).host }
@@ -954,6 +992,7 @@ object SessionChatTimelineBlocks {
         collapseConsecutiveToolCalls: Boolean = false,
         stepRail: Boolean = false,
         activityCard: Boolean = false,
+        activityCardStyle: SessionChatActivityCardStyle = SessionChatActivityCardStyle.Card,
     ): List<SessionChatTimelineBlock> {
         fun fallbackBlocks(): List<SessionChatTimelineBlock> =
             if (fallbackText.isNotBlank()) {
@@ -967,7 +1006,7 @@ object SessionChatTimelineBlocks {
                 emptyList()
             }
 
-        return when (val result = build(role, parts, collapseConsecutiveToolCalls, stepRail, activityCard)) {
+        return when (val result = build(role, parts, collapseConsecutiveToolCalls, stepRail, activityCard, activityCardStyle)) {
             is SessionChatTimelineBlocksResult.Ok ->
                 result.blocks.ifEmpty { fallbackBlocks() }
             SessionChatTimelineBlocksResult.MissingPartIds -> fallbackBlocks()
@@ -1049,7 +1088,11 @@ object SessionChatTimelineBlocks {
         collapseConsecutiveToolCalls: Boolean,
         stepRail: Boolean = false,
         activityCard: Boolean = false,
-    ): List<DisplayMessageBody> = mergeBodies(bodies, collapseConsecutiveToolCalls, stepRail, activityCard).map(::withStopNote)
+        activityCardStyle: SessionChatActivityCardStyle = SessionChatActivityCardStyle.Card,
+    ): List<DisplayMessageBody> =
+        SessionChatFailureRuns.fold(
+            mergeBodies(bodies, collapseConsecutiveToolCalls, stepRail, activityCard, activityCardStyle).map(::withStopNote),
+        )
 
     /** An assistant reply that ended early keeps a note under its last block, then any failure caption. */
     private fun withStopNote(body: DisplayMessageBody): DisplayMessageBody {
@@ -1097,6 +1140,7 @@ object SessionChatTimelineBlocks {
                     actionLabel = failureActionLabel(failure.action()),
                     coveredByLiveRetry = failure.coversLiveRetry(),
                     retryAtEpochMs = failure.retryAtEpochMs(),
+                    isUsageLimit = failure.isUsageLimit,
                 )
         }
         return if (blocks === body.blocks) body else body.copy(blocks = blocks)
@@ -1107,9 +1151,16 @@ object SessionChatTimelineBlocks {
         collapseConsecutiveToolCalls: Boolean,
         stepRail: Boolean,
         activityCard: Boolean,
+        activityCardStyle: SessionChatActivityCardStyle,
     ): List<DisplayMessageBody> {
         if (stepRail || activityCard) {
-            return mergeConsecutiveAssistantBodies(bodies, collapseConsecutiveToolCalls, stepRail = stepRail, activityCard = activityCard)
+            return mergeConsecutiveAssistantBodies(
+                bodies,
+                collapseConsecutiveToolCalls,
+                stepRail = stepRail,
+                activityCard = activityCard,
+                activityCardStyle = activityCardStyle,
+            )
         }
         if (!collapseConsecutiveToolCalls || bodies.size < 2) return bodies
         val merged = mutableListOf<DisplayMessageBody>()
@@ -1149,6 +1200,7 @@ object SessionChatTimelineBlocks {
                             failure = run.lastOrNull { it.message.failure != null }?.message?.failure,
                         ),
                     blocks = blocks,
+                    failedAtEpochMs = failedAt(run),
                 )
             index = end
         }
@@ -1166,6 +1218,7 @@ object SessionChatTimelineBlocks {
         collapseConsecutiveToolCalls: Boolean,
         stepRail: Boolean,
         activityCard: Boolean,
+        activityCardStyle: SessionChatActivityCardStyle,
     ): List<DisplayMessageBody> {
         if (bodies.size < 2) return bodies
         val merged = mutableListOf<DisplayMessageBody>()
@@ -1199,6 +1252,7 @@ object SessionChatTimelineBlocks {
                     collapseConsecutiveToolCalls = collapseConsecutiveToolCalls,
                     stepRail = stepRail,
                     activityCard = activityCard,
+                    activityCardStyle = activityCardStyle,
                     messageStarts = messageStarts,
                 )
             when (result) {
@@ -1215,6 +1269,7 @@ object SessionChatTimelineBlocks {
                                     failure = run.lastOrNull { it.message.failure != null }?.message?.failure,
                                 ),
                             blocks = reattachMarkdown(result.blocks, run),
+                            failedAtEpochMs = failedAt(run),
                         )
                 SessionChatTimelineBlocksResult.MissingPartIds -> merged += run
             }
@@ -1222,6 +1277,10 @@ object SessionChatTimelineBlocks {
         }
         return merged
     }
+
+    /** When the merged turn's failure happened: the failing step's time, not the first step's. */
+    private fun failedAt(run: List<DisplayMessageBody>): Long? =
+        run.lastOrNull { it.message.failure != null }?.let(SessionChatFailureRuns::failedAt)
 
     /**
      * The text of every merged message, so Copy message and Select text cover the
@@ -1293,6 +1352,7 @@ object SessionChatTimelineBlocks {
         collapseConsecutiveToolCalls: Boolean = false,
         stepRail: Boolean = false,
         activityCard: Boolean = false,
+        activityCardStyle: SessionChatActivityCardStyle = SessionChatActivityCardStyle.Card,
     ): List<SessionChatTimelineBlock> {
         val built =
             buildOrFallback(
@@ -1303,6 +1363,7 @@ object SessionChatTimelineBlocks {
                 collapseConsecutiveToolCalls = collapseConsecutiveToolCalls,
                 stepRail = stepRail,
                 activityCard = activityCard,
+                activityCardStyle = activityCardStyle,
             )
         val collapsed =
             collapseCommandInvocations(

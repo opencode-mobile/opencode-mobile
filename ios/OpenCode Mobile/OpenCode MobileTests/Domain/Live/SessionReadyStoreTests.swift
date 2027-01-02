@@ -1,3 +1,4 @@
+import Testing
 import XCTest
 @testable import OpenCode_Mobile
 
@@ -5,14 +6,14 @@ import XCTest
 final class SessionReadyStoreTests: XCTestCase {
     func testNotifyPromptSent_idleAfterBusyWhileUnfocused_setsReady() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
 
         store.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "idle")])
         await ready.waitUntil { $0.contains("ses-1") }
         ready.cancel()
@@ -22,6 +23,7 @@ final class SessionReadyStoreTests: XCTestCase {
 
     func testSnapshotFromTheLeftServer_doesNotMarkTheNewProfilesWatchReady() async {
         let statusStore = FakeReadyStatusStore()
+        let eventStream = FakeReadyEventStream()
         let persistence = InMemorySessionReadyPersistence()
         let now = Date().timeIntervalSince1970 * 1000
         persistence.save(SessionReadyPersistedState(
@@ -30,7 +32,7 @@ final class SessionReadyStoreTests: XCTestCase {
         ))
         let store = DefaultSessionReadyStore(
             sessionStatusLiveStore: statusStore,
-            eventStream: FakeForegroundEventStream(),
+            eventStream: eventStream,
             persistence: persistence
         )
         store.bindProfile(profileID: "a")
@@ -41,8 +43,9 @@ final class SessionReadyStoreTests: XCTestCase {
         statusStore.emit(directory: "/repo", statuses: [:])
         statusStore.clearCache()
         store.bindProfile(profileID: "b")
-        await settle()
-        XCTAssertFalse(ready.latest.contains("ses-b"))
+        await settle(statusStore, eventStream)
+        let readyAfterSwitch = await readyNow(store)
+        XCTAssertFalse(readyAfterSwitch.contains("ses-b"))
 
         // A real answer from B is what restores it.
         statusStore.emit(directory: "/repo", statuses: [:])
@@ -61,7 +64,7 @@ final class SessionReadyStoreTests: XCTestCase {
         ))
         let store = DefaultSessionReadyStore(
             sessionStatusLiveStore: FakeReadyStatusStore(),
-            eventStream: FakeForegroundEventStream(),
+            eventStream: FakeReadyEventStream(),
             persistence: persistence
         )
         store.bindProfile(profileID: "a")
@@ -127,7 +130,7 @@ final class SessionReadyStoreTests: XCTestCase {
         ))
         let store = DefaultSessionReadyStore(
             sessionStatusLiveStore: FakeReadyStatusStore(),
-            eventStream: FakeForegroundEventStream(),
+            eventStream: FakeReadyEventStream(),
             persistence: persistence
         )
         store.bindProfile(profileID: "a")
@@ -151,7 +154,7 @@ final class SessionReadyStoreTests: XCTestCase {
         ))
         let store = DefaultSessionReadyStore(
             sessionStatusLiveStore: FakeReadyStatusStore(),
-            eventStream: FakeForegroundEventStream(),
+            eventStream: FakeReadyEventStream(),
             persistence: persistence
         )
         store.bindProfile(profileID: "b")
@@ -164,7 +167,7 @@ final class SessionReadyStoreTests: XCTestCase {
 
     func testIdleWhileFocused_doesNotSetReady() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
@@ -172,27 +175,28 @@ final class SessionReadyStoreTests: XCTestCase {
         store.setFocusedSession(sessionID: "ses-1", directory: "/repo")
         store.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "idle")])
-        await settle()
+        await settle(statusStore, eventStream)
+        let readyIDs = await readyNow(store)
         ready.cancel()
 
-        XCTAssertTrue(ready.latest.isEmpty)
+        XCTAssertTrue(readyIDs.isEmpty)
     }
 
     func testFocusedStatusEvent_thenLeave_thenIdleEvent_setsReadyWithoutBusySnapshot() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
 
         store.setFocusedSession(sessionID: "ses-1", directory: "/repo")
-        await settle()
+        await settle(statusStore, eventStream)
         eventStream.emit(OpencodeEvent(type: "session.status", sessionID: "ses-1"))
-        await settle()
+        await settle(statusStore, eventStream)
         store.setFocusedSession(sessionID: nil, directory: nil)
-        await settle()
+        await settle(statusStore, eventStream)
         eventStream.emit(OpencodeEvent(type: "session.idle", sessionID: "ses-1"))
         await ready.waitUntil { $0.contains("ses-1") }
         ready.cancel()
@@ -202,23 +206,24 @@ final class SessionReadyStoreTests: XCTestCase {
 
     func testHomeOnlyBusy_neverWatched_staysQuiet() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
 
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "idle")])
-        await settle()
+        await settle(statusStore, eventStream)
+        let readyIDs = await readyNow(store)
         ready.cancel()
 
-        XCTAssertTrue(ready.latest.isEmpty)
+        XCTAssertTrue(readyIDs.isEmpty)
     }
 
     func testStaleRelease_afterReturningToParent_keepsParentFocused() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
@@ -226,7 +231,7 @@ final class SessionReadyStoreTests: XCTestCase {
         store.setFocusedSession(sessionID: "parent", directory: "/repo")
         store.notifyPromptSent(sessionID: "parent", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["parent": status(type: "busy", sessionID: "parent")])
-        await settle()
+        await settle(statusStore, eventStream)
         // Open the child, then "Back to main session": the parent re-focuses before the
         // leaving child (and the earlier parent appearance) release their focus.
         store.setFocusedSession(sessionID: "child", directory: "/repo")
@@ -234,22 +239,23 @@ final class SessionReadyStoreTests: XCTestCase {
         store.setFocusedSession(sessionID: "parent", directory: "/repo")
         store.releaseFocusedSession(sessionID: "child")
         statusStore.emit(directory: "/repo", statuses: ["parent": status(type: "idle", sessionID: "parent")])
-        await settle()
+        await settle(statusStore, eventStream)
+        let readyIDs = await readyNow(store)
         ready.cancel()
 
-        XCTAssertTrue(ready.latest.isEmpty)
+        XCTAssertTrue(readyIDs.isEmpty)
     }
 
     func testSwitchingFocusToAnotherSession_whileBusy_marksPriorReady() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
 
         store.setFocusedSession(sessionID: "parent", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["parent": status(type: "busy", sessionID: "parent")])
-        await settle()
+        await settle(statusStore, eventStream)
         store.setFocusedSession(sessionID: "child", directory: "/repo")
         store.releaseFocusedSession(sessionID: "parent")
         statusStore.emit(directory: "/repo", statuses: ["parent": status(type: "idle", sessionID: "parent")])
@@ -261,14 +267,14 @@ final class SessionReadyStoreTests: XCTestCase {
 
     func testSetFocusedSession_clearsReady() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
 
         store.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "idle")])
         await ready.waitUntil { $0.contains("ses-1") }
 
@@ -281,14 +287,14 @@ final class SessionReadyStoreTests: XCTestCase {
 
     func testOpenReady_thenStatusEvent_thenLeave_doesNotRestampReady() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
 
         store.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         // Idle sessions are often absent from the status map.
         statusStore.emit(directory: "/repo", statuses: [:])
         await ready.waitUntil { $0.contains("ses-1") }
@@ -297,19 +303,20 @@ final class SessionReadyStoreTests: XCTestCase {
         await ready.waitUntil { $0.isEmpty }
 
         eventStream.emit(OpencodeEvent(type: "session.status", sessionID: "ses-1"))
-        await settle()
+        await settle(statusStore, eventStream)
         store.setFocusedSession(sessionID: nil, directory: nil)
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: [:])
-        await settle()
+        await settle(statusStore, eventStream)
+        let readyIDs = await readyNow(store)
         ready.cancel()
 
-        XCTAssertTrue(ready.latest.isEmpty)
+        XCTAssertTrue(readyIDs.isEmpty)
     }
 
     func testBindProfile_switchAway_doesNotMarkReadyFromOtherServer() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
@@ -317,21 +324,22 @@ final class SessionReadyStoreTests: XCTestCase {
         store.bindProfile(profileID: "profile-a")
         store.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         store.bindProfile(profileID: "profile-b")
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: [:])
-        await settle()
+        await settle(statusStore, eventStream)
+        let readyIDs = await readyNow(store)
         ready.cancel()
 
-        XCTAssertTrue(ready.latest.isEmpty)
+        XCTAssertTrue(readyIDs.isEmpty)
     }
 
     func testBindProfile_parksWatch_newStoreOnOriginalProfile_idleCatchUpSetsReady() async {
         let persistence = InMemorySessionReadyPersistence()
         let first = DefaultSessionReadyStore(
             sessionStatusLiveStore: FakeReadyStatusStore(),
-            eventStream: FakeForegroundEventStream(),
+            eventStream: FakeReadyEventStream(),
             persistence: persistence
         )
         first.bindProfile(profileID: "profile-a")
@@ -341,7 +349,7 @@ final class SessionReadyStoreTests: XCTestCase {
         let statusStore = FakeReadyStatusStore()
         let second = DefaultSessionReadyStore(
             sessionStatusLiveStore: statusStore,
-            eventStream: FakeForegroundEventStream(),
+            eventStream: FakeReadyEventStream(),
             persistence: persistence
         )
         let ready = ReadyCollector(store: second, directory: "/repo")
@@ -356,7 +364,7 @@ final class SessionReadyStoreTests: XCTestCase {
 
     func testBindProfile_switchAwayAndBack_idleCatchUpSetsReady() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
@@ -364,13 +372,13 @@ final class SessionReadyStoreTests: XCTestCase {
         store.bindProfile(profileID: "profile-a")
         store.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         store.bindProfile(profileID: "profile-b")
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: [:])
-        await settle()
+        await settle(statusStore, eventStream)
         store.bindProfile(profileID: "profile-a")
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: [:])
         await ready.waitUntil { $0.contains("ses-1") }
         ready.cancel()
@@ -380,14 +388,14 @@ final class SessionReadyStoreTests: XCTestCase {
 
     func testClearCache_emptiesReady() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
 
         store.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "idle")])
         await ready.waitUntil { $0.contains("ses-1") }
         store.clearCache()
@@ -399,7 +407,7 @@ final class SessionReadyStoreTests: XCTestCase {
 
     func testReadySurvivesRestartViaPersistence() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let persistence = InMemorySessionReadyPersistence()
         let first = DefaultSessionReadyStore(
             sessionStatusLiveStore: statusStore,
@@ -411,14 +419,14 @@ final class SessionReadyStoreTests: XCTestCase {
 
         first.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "idle")])
         await ready.waitUntil { $0.contains("ses-1") }
         ready.cancel()
 
         let second = DefaultSessionReadyStore(
             sessionStatusLiveStore: FakeReadyStatusStore(),
-            eventStream: FakeForegroundEventStream(),
+            eventStream: FakeReadyEventStream(),
             persistence: persistence
         )
         let reloaded = ReadyCollector(store: second, directory: "/repo")
@@ -431,7 +439,7 @@ final class SessionReadyStoreTests: XCTestCase {
 
     func testWatchedSurvivesRestart_thenIdleCatchUp_setsReady() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let persistence = InMemorySessionReadyPersistence()
         let first = DefaultSessionReadyStore(
             sessionStatusLiveStore: statusStore,
@@ -443,13 +451,13 @@ final class SessionReadyStoreTests: XCTestCase {
 
         first.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         ready.cancel()
 
         let statusStore2 = FakeReadyStatusStore()
         let second = DefaultSessionReadyStore(
             sessionStatusLiveStore: statusStore2,
-            eventStream: FakeForegroundEventStream(),
+            eventStream: FakeReadyEventStream(),
             persistence: persistence
         )
         let reloaded = ReadyCollector(store: second, directory: "/repo")
@@ -463,26 +471,27 @@ final class SessionReadyStoreTests: XCTestCase {
 
     func testReadySurvivesLaterBusyUntilFocus() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
 
         store.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "idle")])
         await ready.waitUntil { $0.contains("ses-1") }
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
+        let readyIDs = await readyNow(store)
         ready.cancel()
 
-        XCTAssertTrue(ready.latest.contains("ses-1"))
+        XCTAssertTrue(readyIDs.contains("ses-1"))
     }
 
     func testReadyExpiresAfterTTL() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let persistence = InMemorySessionReadyPersistence()
         let clock = MutableSessionReadyClock(nowEpochMsValue: 1_000_000)
         let first = DefaultSessionReadyStore(
@@ -496,7 +505,7 @@ final class SessionReadyStoreTests: XCTestCase {
 
         first.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "idle")])
         await ready.waitUntil { $0.contains("ses-1") }
         ready.cancel()
@@ -504,34 +513,31 @@ final class SessionReadyStoreTests: XCTestCase {
         clock.nowEpochMsValue += DefaultSessionReadyStore.readyTTLMs
         let second = DefaultSessionReadyStore(
             sessionStatusLiveStore: FakeReadyStatusStore(),
-            eventStream: FakeForegroundEventStream(),
+            eventStream: FakeReadyEventStream(),
             persistence: persistence,
             clock: clock
         )
-        let reloaded = ReadyCollector(store: second, directory: "/repo")
-        await reloaded.waitForSubscription()
-        await settle()
-        reloaded.cancel()
+        let reloaded = await readyNow(second)
 
-        XCTAssertTrue(reloaded.latest.isEmpty)
+        XCTAssertTrue(reloaded.isEmpty)
     }
 
     func testProfileSwitch_statusStoreTearsDownStreams_readyStoreResubscribes() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
         store.bindProfile(profileID: "profile-a")
-        await settle()
+        await settle(statusStore, eventStream)
 
         store.bindProfile(profileID: "profile-b")
         statusStore.clearCache()
-        await settle()
+        await settle(statusStore, eventStream)
 
         store.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: [:])
         await ready.waitUntil { $0.contains("ses-1") }
         ready.cancel()
@@ -542,18 +548,18 @@ final class SessionReadyStoreTests: XCTestCase {
 
     func testClearCache_statusStoreTearsDownStreams_readyStoreResubscribes() async {
         let statusStore = FakeReadyStatusStore()
-        let eventStream = FakeForegroundEventStream()
+        let eventStream = FakeReadyEventStream()
         let store = DefaultSessionReadyStore(sessionStatusLiveStore: statusStore, eventStream: eventStream)
         let ready = ReadyCollector(store: store, directory: "/repo")
         await ready.waitForSubscription()
 
         statusStore.clearCache()
         store.clearCache()
-        await settle()
+        await settle(statusStore, eventStream)
 
         store.notifyPromptSent(sessionID: "ses-1", directory: "/repo")
         statusStore.emit(directory: "/repo", statuses: ["ses-1": status(type: "busy")])
-        await settle()
+        await settle(statusStore, eventStream)
         statusStore.emit(directory: "/repo", statuses: [:])
         await ready.waitUntil { $0.contains("ses-1") }
         ready.cancel()
@@ -566,8 +572,23 @@ final class SessionReadyStoreTests: XCTestCase {
         SessionStatus(sessionID: sessionID, raw: ["type": type])
     }
 
-    private func settle() async {
-        try? await Task.sleep(for: .milliseconds(20))
+    /// Waits until the store handled every event and status sent so far.
+    private func settle(
+        _ statusStore: FakeReadyStatusStore,
+        _ eventStream: FakeReadyEventStream,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async {
+        // Events first: handling one can start a status subscription.
+        let eventsHandled = await eventStream.waitUntilHandled()
+        let statusesHandled = await statusStore.waitUntilHandled(directory: "/repo")
+        XCTAssertTrue(eventsHandled && statusesHandled, "the store did not catch up", file: file, line: line)
+    }
+
+    /// What the store holds now; `ReadyCollector.latest` can still be a step behind.
+    private func readyNow(_ store: DefaultSessionReadyStore) async -> Set<String> {
+        var ids = store.observeReadyIds(directory: "/repo").makeAsyncIterator()
+        return await ids.next() ?? []
     }
 }
 
@@ -610,8 +631,9 @@ private final class ReadyCollector {
 
 @MainActor
 private final class FakeReadyStatusStore: SessionStatusLiveStore {
-    private var continuations: [String: [UUID: AsyncStream<SessionActivitySnapshot>.Continuation]] = [:]
+    private var subscribers: [String: [ConsumedStream<SessionActivitySnapshot>]] = [:]
     private var latest: [String: SessionActivitySnapshot] = [:]
+    private let changed = TestStateSignal()
 
     func emit(directory: String, statuses: [String: SessionStatus], seeded: Bool = true) {
         var entries: [String: SessionActivityEntry] = [:]
@@ -625,33 +647,65 @@ private final class FakeReadyStatusStore: SessionStatusLiveStore {
 
     func emit(directory: String, snapshot: SessionActivitySnapshot) {
         latest[directory] = snapshot
-        continuations[directory]?.values.forEach { $0.yield(snapshot) }
+        live(directory).forEach { $0.yield(snapshot) }
     }
 
     func liveSubscriberCount(directory: String) -> Int {
-        continuations[directory]?.count ?? 0
+        live(directory).count
+    }
+
+    /// The store is subscribed and has handled every snapshot. A profile switch or a cleared
+    /// cache ends the old subscription at once, so this also waits for the new one.
+    func waitUntilHandled(directory: String) async -> Bool {
+        await changed.wait(until: {
+            let live = self.live(directory)
+            return !live.isEmpty && live.allSatisfy(\.isCaughtUp)
+        })
     }
 
     func observeActivity(directory: String) -> AsyncStream<SessionActivitySnapshot> {
-        AsyncStream { continuation in
-            let id = UUID()
-            var bucket = continuations[directory] ?? [:]
-            bucket[id] = continuation
-            continuations[directory] = bucket
-            continuation.yield(latest[directory] ?? SessionActivitySnapshot.empty)
-            continuation.onTermination = { @Sendable _ in
-                Task { @MainActor in
-                    self.continuations[directory]?.removeValue(forKey: id)
-                }
-            }
-        }
+        let subscriber = ConsumedStream<SessionActivitySnapshot>(onChange: { [changed] in changed.notify() })
+        subscribers[directory] = live(directory) + [subscriber]
+        subscriber.yield(latest[directory] ?? SessionActivitySnapshot.empty)
+        return subscriber.stream
     }
 
     func clearCache() {
-        let live = continuations
-        continuations.removeAll()
+        let ended = subscribers.values.flatMap(\.self)
+        subscribers.removeAll()
         latest.removeAll()
-        live.values.forEach { bucket in bucket.values.forEach { $0.finish() } }
+        ended.forEach { $0.finish() }
+    }
+
+    private func live(_ directory: String) -> [ConsumedStream<SessionActivitySnapshot>] {
+        (subscribers[directory] ?? []).filter(\.isLive)
+    }
+}
+
+/// Events for the one store under test; ones sent before it subscribes wait for it.
+private nonisolated final class FakeReadyEventStream: ForegroundEventStream {
+    private let changed: TestStateSignal
+    private let stream: ConsumedStream<OpencodeEvent>
+
+    init() {
+        let changed = TestStateSignal()
+        self.changed = changed
+        stream = ConsumedStream(onChange: { changed.notify() })
+    }
+
+    var connectionState: EventStreamConnectionState { .connected }
+    func connectionStateUpdates() -> AsyncStream<EventStreamConnectionState> { AsyncStream { $0.finish() } }
+    func events() -> AsyncStream<OpencodeEvent> { stream.stream }
+    func start() {}
+    func stop() async {}
+
+    func emit(_ event: OpencodeEvent) {
+        stream.yield(event)
+    }
+
+    @MainActor
+    func waitUntilHandled() async -> Bool {
+        await changed.wait(until: { self.stream.isCaughtUp })
     }
 }
 

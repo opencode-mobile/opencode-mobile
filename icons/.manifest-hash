@@ -3,8 +3,13 @@ lucide/arrow-left/arrow_back:lucide_arrow_back:mirrors-in-rtl
 lucide/arrow-right/arrow_forward:lucide_arrow_forward:mirrors-in-rtl
 lucide/arrow-up/arrow_upward:lucide_arrow_upward
 lucide/arrow-up-right/arrow_warm_up:lucide_arrow_warm_up:mirrors-in-rtl
+lucide/git-pull-request/pull_request:lucide_pull_request
+lucide/circle-dot/issue:lucide_issue
+lucide/book-marked/repository:lucide_repository
+lucide/tag/tag:lucide_tag
+lucide/git-commit-horizontal/commit:lucide_commit
+lucide/server/server:lucide_server
 lucide/link/link:lucide_link
-lucide/external-link/external_link:lucide_external_link
 lucide/arrow-down/arrow_downward:lucide_arrow_downward
 lucide/check/check:lucide_check
 lucide/chevron-right/chevron_right:lucide_chevron_right:mirrors-in-rtl
@@ -57,6 +62,7 @@ lucide/rotate-ccw/restart:lucide_restart
 lucide/minimize-2/minimize:lucide_minimize
 lucide/grip-vertical/drag_handle:lucide_drag_handle
 lucide/star/star:lucide_star
+lucide/heart/heart:lucide_heart
 lucide/message-square-heart/rate_review:lucide_rate_review:mirrors-in-rtl
 lucide/at-sign/at_sign:lucide_at_sign
 lucide/sparkles/sparkles:lucide_sparkles

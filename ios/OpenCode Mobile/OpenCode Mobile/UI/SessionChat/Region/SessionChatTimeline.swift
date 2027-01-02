@@ -70,6 +70,8 @@ final class SessionChatTimeline {
     private(set) var stepRailTimeline = false
     /// Activity card timeline preference (#779); one live card per run of steps.
     private(set) var activityCardTimeline = false
+    /// How those runs are drawn: Activity Card, or Minimal's one line (#1403).
+    private(set) var activityCardStyle = SessionChatActivityCardStyle.card
     /// First message of a pending revert (v1 `session.revert`, v2 `session.revert.staged`): it and
     /// every later message stay hidden until the revert is cleared or committed (#619).
     private(set) var revertBoundaryMessageID: String?
@@ -194,9 +196,10 @@ final class SessionChatTimeline {
         }
     }
 
-    func updateActivityCardTimeline(_ enabled: Bool) {
-        guard enabled != activityCardTimeline else { return }
+    func updateActivityCardTimeline(_ enabled: Bool, style: SessionChatActivityCardStyle = .card) {
+        guard enabled != activityCardTimeline || style != activityCardStyle else { return }
         activityCardTimeline = enabled
+        activityCardStyle = style
         guard !lastLoadedDisplayMessages.isEmpty else { return }
         let snapshot = lastLoadedDisplayMessages
         let fromCache = state.messagesFromCache
@@ -565,6 +568,7 @@ final class SessionChatTimeline {
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
             stepRail: stepRailTimeline,
             activityCard: activityCardTimeline,
+            activityCardStyle: activityCardStyle,
             childSessions: childSessions,
             derivesChangeNotices: derivesChangeNotices()
         )
@@ -907,6 +911,7 @@ final class SessionChatTimeline {
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
             stepRail: stepRailTimeline,
             activityCard: activityCardTimeline,
+            activityCardStyle: activityCardStyle,
             childSessions: childSessions
         )
         guard !frame.messages.isEmpty else { return nil }
@@ -977,6 +982,7 @@ final class SessionChatTimeline {
         let collapse = collapseConsecutiveToolCalls
         let stepRail = stepRailTimeline
         let activityCard = activityCardTimeline
+        let cardStyle = activityCardStyle
         let children = childSessions
         let visibleDisplayMessages = Self.hidingReverted(displayMessages, from: revertBoundaryMessageID)
 
@@ -1010,6 +1016,7 @@ final class SessionChatTimeline {
                 collapseConsecutiveToolCalls: collapse,
                 stepRail: stepRail,
                 activityCard: activityCard,
+                activityCardStyle: cardStyle,
                 childSessions: children,
                 derivesChangeNotices: derivesNotices
             )
@@ -1136,6 +1143,7 @@ final class SessionChatTimeline {
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
             stepRail: stepRailTimeline,
             activityCard: activityCardTimeline,
+            activityCardStyle: activityCardStyle,
             childSessions: childSessions
         )
         let stillUnacked = SessionChatTimelineProjector.unmatchedPending(

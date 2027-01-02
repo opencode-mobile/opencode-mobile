@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile түгжигдсэн</string>
     <string name="privacy_cover_unlock">Түгжээ тайлах</string>
     <string name="servers_title">Серверүүд</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d хадгалсан серверийн холболт</item>
-        <item quantity="other">%1$d хадгалсан серверийн холболт</item>
-    </plurals>
-    <string name="servers_saved">Хадгалсан</string>
     <string name="server_health_title">Серверийн төлөв</string>
     <string name="server_health_now">одоо</string>
     <string name="server_health_range_hour">1 ц</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Офлайн</string>
     <string name="server_health_status_auth_failed">Нэвтрэлт амжилтгүй</string>
     <string name="server_health_status_stopped">Хэмжихгүй байна</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Ажилласан %1$s · өнөөдөр %2$d дахин холболт</item>
-        <item quantity="other">Ажилласан %1$s · өнөөдөр %2$d дахин холболт</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 цагт %1$d дахин холболт</item>
+        <item quantity="other">24 цагт %1$d дахин холболт</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Хэмжиж байна…</string>
-    <string name="server_health_details">Дэлгэрэнгүй</string>
     <string name="server_health_open_details">Серверийн төлөвийг нээх</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s өмнө</string>
@@ -275,8 +268,6 @@
     <string name="common_terminal">Терминал</string>
     <string name="common_selected">Сонгосон</string>
     <string name="home_sessions_title">Сессүүд</string>
-    <string name="home_servers_sheet_using_now">Одоо ашиглаж байна</string>
-    <string name="home_servers_sheet_switch_to">Шилжих</string>
     <string name="home_servers_sheet_manage">Тохиргооноос удирдах</string>
     <string name="home_servers_sheet_sign_in_failed">Нэвтрэлт амжилтгүй</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Сервер хадгалсан нэвтрэлтээс татгалзлаа.</string>
@@ -304,10 +295,6 @@
         <item quantity="other">%1$d төсөл</item>
     </plurals>
     <string name="home_main_checkout">үндсэн checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Бүх %1$d worktree</item>
         <item quantity="other">Бүх %1$d worktree</item>
@@ -316,13 +303,7 @@
         <item quantity="one">%1$d ажиллаж байна</item>
         <item quantity="other">%1$d ажиллаж байна</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Бүгдийг харуулах (%1$d)</item>
-        <item quantity="other">Бүгдийг харуулах (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Цөөн харуулах</string>
-    <string name="home_show_worktrees">Worktree харуулах: %1$s</string>
-    <string name="home_hide_worktrees">Worktree нуух: %1$s</string>
     <string name="home_reorder_note">Дүрсийг нь өөрчлөхийн тулд төсөл дээр дарна уу. Дарааллыг өөрчлөхийн тулд чирнэ үү. Worktree нь өөрийн төсөлтэй хамт байна.</string>
     <string name="home_session_actions_title">Сессийн үйлдлүүд</string>
     <string name="home_session_actions_rename">Сессийн нэрийг өөрчлөх</string>
@@ -597,6 +578,7 @@
     <string name="session_chat_variant_default">Өгөгдмөл</string>
     <string name="session_chat_model_chip_placeholder">Загвар</string>
     <string name="session_chat_model_chip_loading">Загварыг ачаалж байна…</string>
+    <string name="session_chat_folder_missing">Хавтас сервер дээр олдсонгүй. Үүнийг зөөсөн эсвэл устгасан байж магадгүй.</string>
     <string name="session_chat_model_notice_load_failed">Загваруудыг ачаалж чадсангүй. Дахин оролдохын тулд Загвар дээр дарна уу.</string>
     <string name="session_chat_model_notice_none_usable">Ашиглах боломжтой загвар алга. Дахин оролдохын тулд Загвар дээр дарна уу.</string>
     <string name="session_chat_model_notice_variant_unavailable">Сүүлд ашигласан хувилбар боломжгүй байна. Өгөгдмөлийг ашиглаж байна.</string>
@@ -637,6 +619,7 @@
     <string name="session_chat_activity_review_permission_request">Зөвшөөрлийн хүсэлтийг хянах</string>
     <string name="session_chat_activity_answer_question">Асуултад хариулах</string>
     <string name="session_chat_activity_request_failed">Хүсэлт амжилтгүй боллоо</string>
+    <string name="session_chat_activity_usage_limit">Хэрэглээний хязгаарт хүрлээ</string>
     <string name="session_chat_activity_btw_failed">/btw амжилтгүй · Дахин оролдох</string>
     <string name="session_chat_activity_btw_failed_count">/btw амжилтгүй ×%1$d · Дахин оролдох</string>
     <string name="session_chat_activity_btw_ready">/btw хариулт бэлэн</string>
@@ -699,6 +682,7 @@
     <string name="new_session_discard_draft">Ноорог устгах</string>
     <string name="new_session_run_in_caption">Сессийг ажиллуулах газар</string>
     <string name="new_session_project">Төсөл</string>
+    <string name="new_session_choose_project">Төсөл сонгох</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Эхлэх цэг</string>
     <string name="new_session_local">Локал</string>
@@ -707,6 +691,7 @@
     <string name="new_session_created_on_send">Илгээхэд үүснэ</string>
     <string name="new_session_search_projects">Төсөл хайх</string>
     <string name="new_session_no_project_matches">Тохирох төсөл алга</string>
+    <string name="new_session_folder_not_found">Хавтас олдсонгүй</string>
     <string name="new_session_add_project">Төсөл нэмэх…</string>
     <string name="new_session_run_in_project">%1$s дотор ажиллуулах</string>
     <string name="new_session_current_checkout">%1$s · одоогийн checkout</string>
@@ -900,6 +885,44 @@
     <string name="timeline_step_skill_named">Ур чадвар %1$s</string>
     <string name="timeline_step_thought_duration">Бодсон · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Зассан: %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d файл зассан</item>
+        <item quantity="other">%1$d файл зассан</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d тушаал ажиллуулсан</item>
+        <item quantity="other">%1$d тушаал ажиллуулсан</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Ашигласан: %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d агент ашигласан</item>
+        <item quantity="other">%1$d агент ашигласан</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Уншсан: %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d файл уншсан</item>
+        <item quantity="other">%1$d файл уншсан</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Хайсан: %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d удаа хайсан</item>
+        <item quantity="other">%1$d удаа хайсан</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Татсан: %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d хуудас татсан</item>
+        <item quantity="other">%1$d хуудас татсан</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d хэрэгсэл ашигласан</item>
+        <item quantity="other">%1$d хэрэгсэл ашигласан</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">%1$d удаа бодсон</item>
+        <item quantity="other">%1$d удаа бодсон</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Судалсан — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Та</string>
@@ -943,6 +966,11 @@
     <string name="timeline_failure_session_work_failed">Сессийн ажил амжилтгүй болсон</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Загвар сонгох</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d удаа</item>
+        <item quantity="other">%1$d удаа</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Хураангуйлах</string>
     <string name="session_chat_compact_status">Хураангуйлж байна…</string>
     <string name="session_chat_turn_sending">Илгээж байна…</string>
@@ -1131,6 +1159,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Агент ажиллах явцад шугам дээр алхам бүрт нэг мөр</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Үйл ажиллагааны карт</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Ажиллаж буй алхмууд нэг карт дээр, дараа нь хураангуй болж нугарна</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Минимал</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Дараалсан алхмууд бүрт нэг даруухан мөр, дэлгэрэнгүй нь нэг товшилтын зайд</string>
     <string name="session_chat_sheet_picker_model">Загвар</string>
     <string name="session_chat_sheet_picker_agent_mode">Агентын горим</string>
     <string name="session_chat_sheet_picker_back_to_providers">Үйлчилгээ үзүүлэгчид рүү буцах</string>
@@ -1295,6 +1325,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Агент ажиллах явцад шугам дээр алхам бүрт нэг мөр</string>
     <string name="settings_timeline_style_activity_card_title">Үйл ажиллагааны карт</string>
     <string name="settings_timeline_style_activity_card_subtitle">Ажиллаж буй алхмууд нэг карт дээр, дараа нь хураангуй болж нугарна</string>
+    <string name="settings_timeline_style_minimal_title">Минимал</string>
+    <string name="settings_timeline_style_minimal_subtitle">Дараалсан алхмууд бүрт нэг даруухан мөр, дэлгэрэнгүй нь нэг товшилтын зайд</string>
     <string name="settings_follow_up_title">Ажиллаж байхад илгээх</string>
     <string name="settings_follow_up_steer">Чиглүүлэх</string>
     <string name="settings_follow_up_queue">Дараалал</string>
@@ -1344,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">Сэтгэгдэл бусдад аппыг олоход тусална</string>
     <string name="settings_star_on_github_title">GitHub дээр од өгөх</string>
     <string name="settings_follow_on_x_title">X дээр дагах</string>
+    <string name="settings_support_us_title">Биднийг дэмжих</string>
+    <string name="settings_support_us_subtitle">Үнэлэх, од өгөх эсвэл дагах</string>
+    <string name="support_us_body">OpenCode Mobile бол үнэгүй, нээлттэй эхийн апп. Та хэдэн хялбар аргаар тусалж болно.</string>
+    <string name="support_prompt_see_how">Хэрхэн туслахыг харах</string>
+    <string name="support_prompt_not_now">Магадгүй дараагийн удаа</string>
     <string name="diagnostics_title">Оношилгооны лог</string>
     <string name="diagnostics_loading">Оношилгооны логийг ачаалж байна</string>
     <string name="diagnostics_entries_title">Бичлэгүүд</string>
@@ -1671,11 +1708,17 @@
     <string name="dictation_record_more">Нэмж бичих</string>
     <string name="dictation_rerecord">Дахин бичих</string>
     <string name="dictation_insert_all">Бүгдийг оруулах</string>
+    <string name="dictation_send_all">Бүгдийг илгээх</string>
+    <string name="dictation_review_instead">Эхлээд хянах</string>
+    <string name="dictation_will_send">Бэлэн болмогц автоматаар илгээнэ</string>
+    <string name="dictation_changed">Текст өөрчлөгдлөө. Илгээхээсээ өмнө хянана уу.</string>
+    <string name="dictation_incomplete">Текст болгох явц дундаа зогслоо. Юу ч илгээгээгүй.</string>
     <string name="dictation_discard">Дуугаар бичихийг хаях</string>
     <string name="dictation_clear_selection">Сонголтыг цуцлах</string>
     <string name="dictation_delete_recording">Бичлэгийг устгах</string>
     <string name="dictation_cancel_recording">Бичлэгийг цуцлах</string>
     <string name="dictation_done">Болсон</string>
+    <string name="dictation_review">Хянах</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d бичлэг</item>
         <item quantity="other">%d бичлэг</item>
@@ -1709,6 +1752,10 @@
     <string name="component_composer_model_effort">Загвар %1$s, үндэслэлийн түвшин %2$s</string>
     <string name="component_activity_card_working">Ажиллаж байна</string>
     <string name="component_activity_card_opens_activity">%1$s, үйл ажиллагааг нээнэ</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d амжилтгүй</item>
+        <item quantity="other">%1$d амжилтгүй</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, ачаалж байна</string>
     <string name="session_list_dock_new_session">Шинэ сесс</string>
     <string name="component_composer_always_allows">Үргэлж зөвшөөрөх: %1$s</string>
@@ -1870,6 +1917,15 @@
     <string name="component_truncation_row_full_message_title">Мессежийг бүтнээр нь харуулах</string>
     <string name="component_truncation_row_full_message_caption">%2$s тэмдэгтээс %1$s нь харагдаж байна</string>
     <string name="component_truncation_row_full_message_hint">Мессежийг бүтнээр нь нээнэ</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Репозитор · %1$s</string>
+    <string name="component_link_card_file">Файл · %1$s</string>
+    <string name="component_link_card_folder">Хавтас · %1$s</string>
+    <string name="component_link_card_release">Хувилбар · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Хэлэлцүүлэг · %1$s</string>
+    <string name="component_link_card_local_server">Локал сервер · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d холбоос</item>
         <item quantity="other">+%1$d холбоос</item>
@@ -1942,6 +1998,17 @@
     <string name="component_activity_sheet_working_count">Ажиллаж байна %1$d</string>
     <string name="session_list_status_retrying">Дахин оролдож байна</string>
     <string name="component_attachment_remove">Хасах: %1$s</string>
+    <string name="component_composer_attachments_show_all">Бүгдийг үзэх</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Бүгдийг үзэх, %1$d хавсралт</item>
+        <item quantity="other">Бүгдийг үзэх, %1$d хавсралт</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d хавсралт</item>
+        <item quantity="other">%1$d хавсралт</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Бүгдийг хасах</string>
+    <string name="component_composer_attachments_remove_all_title">Бүх хавсралтыг хасах уу?</string>
     <string name="component_composer_send_steer">Чиглүүлэх байдлаар илгээх</string>
     <string name="component_composer_next_permission">Дараагийн зөвшөөрлийн хүсэлт</string>
     <string name="session_list_dock_project_filter">Төслийн шүүлтүүр</string>

@@ -38,6 +38,8 @@ nonisolated struct DisplayMessageBody: Sendable {
     let blocks: [SessionChatTimelineBlock]
     /// Temporary bridge: message-scoped markdown while pipeline still publishes it.
     let renderedMarkdown: NativeMarkdownDocument?
+    /// Set on a merged turn: when its failing step ended. Other bodies use the message's own times.
+    var failedAtEpochMs: Int64? = nil
 
     var id: String { message.id }
 }
@@ -66,6 +68,7 @@ nonisolated enum DisplayFrameBuilder {
         collapseConsecutiveToolCalls: Bool = false,
         stepRail: Bool = false,
         activityCard: Bool = false,
+        activityCardStyle: SessionChatActivityCardStyle = .card,
         childSessions: [SessionChatChildSessionCandidate] = [],
         derivesChangeNotices: Bool = false
     ) -> DisplayFrame {
@@ -83,7 +86,8 @@ nonisolated enum DisplayFrameBuilder {
                 catalog: commandCatalog,
                 collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
                 stepRail: stepRail,
-                activityCard: activityCard
+                activityCard: activityCard,
+                activityCardStyle: activityCardStyle
             )
             blocks = SessionChatTimelineBlocks.ensureLiveRow(
                 message: message,
@@ -112,7 +116,8 @@ nonisolated enum DisplayFrameBuilder {
             bodies,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
             stepRail: stepRail,
-            activityCard: activityCard
+            activityCard: activityCard,
+            activityCardStyle: activityCardStyle
         )
         if stepRail || activityCard {
             // Merged runs rebuilt their paragraphs; pick up text-run documents and per-block

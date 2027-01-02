@@ -1,5 +1,6 @@
 package dev.opencode.mobile.ui.sessionchat
 
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.command.ClientSlashAction
@@ -1901,6 +1902,36 @@ class SessionChatViewModelTest {
             // A card that is not in the timeline closes at once.
             viewModel.openActivityCard("ac:gone")
             assertEquals(null, viewModel.uiState.value.presentedActivityCard)
+        }
+
+    @Test
+    fun minimalStyle_redrawsTheOpenTimelinesRunsAsLines() =
+        runTest(testDispatcher) {
+            SessionChatDisplayPreferences.updateTimelineStyle(SessionChatTimelineStyle.ActivityCard)
+            val shell = MessagePart.Tool(toolName = "bash", status = ToolStatus.Completed, id = "p1")
+            val repository = FakeMessageRepository()
+            repository.messages =
+                repository.messages + Message(id = "msg-2", role = MessageRole.Assistant, text = "", parts = listOf(shell))
+            val viewModel = createViewModel(repository)
+            viewModel.bind("ses-1", "First", "/repo")
+            advanceUntilIdle()
+
+            fun block() =
+                viewModel.uiState.value.messages
+                    .last()
+                    .blocks
+                    .single()
+            assertTrue("one settled step is a tool card", block() is SessionChatTimelineBlock.ToolCard)
+
+            SessionChatDisplayPreferences.updateTimelineStyle(SessionChatTimelineStyle.Minimal)
+            Snapshot.sendApplyNotifications()
+            advanceUntilIdle()
+            val line = block() as SessionChatTimelineBlock.ActivityCard
+            assertEquals("ac:p1", line.blockID)
+            assertEquals(SessionChatActivityCardStyle.Minimal, line.style)
+
+            viewModel.openActivityCard("ac:p1")
+            assertEquals("a one-step line opens the sheet", "ac:p1", viewModel.uiState.value.presentedActivityCard)
         }
 
     @Test
@@ -5797,6 +5828,8 @@ class SessionChatViewModelTest {
 
             val state = viewModel.uiState.value
             assertEquals(0, sessionRepository.createSessionCallCount)
+            // The server has no session to read yet (#1427).
+            assertNull(sessionRepository.getSessionRequest)
             assertEquals(emptyList<CreateWorktreeRequest>(), worktrees.requests)
             assertEquals(SessionChatTimelineState.Draft, state.timeline)
             assertEquals(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, state.sessionId)
@@ -5837,6 +5870,11 @@ class SessionChatViewModelTest {
             assertEquals("claude-sonnet", repository.sentOptions?.model?.modelId)
             val state = viewModel.uiState.value
             assertEquals("ses-new", state.sessionId)
+            // The route still holds the placeholder; screens opened from here get the created session (#1427).
+            assertEquals(
+                "ses-new",
+                OptimisticSessionCreate.currentSessionId(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, state.sessionId),
+            )
             assertNull(state.newSessionDraft)
             assertNotEquals(SessionChatTimelineState.Draft, state.timeline)
             // A successful first send ends the draft.
@@ -6479,6 +6517,56 @@ class SessionChatViewModelTest {
             assertEquals(NewSessionWorktreeValue.NotRepository, draft.worktree)
             assertFalse(draft.worktreeEnabled)
             assertEquals("/play", viewModel.uiState.value.worktree)
+        }
+
+    @Test
+    fun newSessionDraft_projectWithAMissingFolder_saysSoAndRecoversOnAnotherProject() =
+        runTest(testDispatcher) {
+            val gone =
+                HomeProject(
+                    key = "/gone",
+                    projectId = null,
+                    displayName = "gone",
+                    memberPaths = listOf("/gone"),
+                    isRepository = false,
+                    worktrees = listOf(HomeWorktree("/gone", isMain = true)),
+                )
+            val models = FakeModelRepository()
+            models.errorsByDirectory =
+                mapOf("/gone" to ModelSelectionError.Http(404, """{"_tag":"LocationNotFoundError","message":"Location not found: /gone"}"""))
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(),
+                    modelRepository = models,
+                    homeProjectsSnapshot = draftProjects(draftProject, gone),
+                )
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+
+            viewModel.selectNewSessionProject("/gone")
+            advanceUntilIdle()
+
+            val missing = viewModel.uiState.value.composer
+            assertTrue(missing.isFolderMissing)
+            assertNull(missing.modelNotice)
+            assertFalse(missing.isModelSelectionReady)
+            // Not the last project's models, and not "Loading model…" forever.
+            assertTrue(missing.modelOptions.isEmpty())
+            assertEquals(UiText.resource(R.string.session_chat_model_chip_placeholder), missing.selectedModelLabel)
+            viewModel.openNewSessionProjectSheet()
+            assertEquals(
+                listOf("repo" to false, "gone" to true),
+                viewModel.uiState.value.newSessionDraft
+                    ?.projectRows
+                    ?.map { it.name to it.isMissing },
+            )
+
+            viewModel.selectNewSessionProject("proj")
+            advanceUntilIdle()
+
+            val recovered = viewModel.uiState.value.composer
+            assertFalse(recovered.isFolderMissing)
+            assertTrue(recovered.isModelSelectionReady)
         }
 
     /** A server whose home is /home with no subfolders. */
@@ -8712,6 +8800,24 @@ class SessionChatViewModelTest {
     }
 
     @Test
+    fun dictationSendUsesTheComposerAndFinalTranscript() =
+        runTest(testDispatcher) {
+            val repository = FakeMessageRepository()
+            val viewModel = createViewModel(repository)
+            viewModel.bind("ses-1", "Title", "/repo")
+            advanceUntilIdle()
+            viewModel.updateComposerText("Hello there", cursor = 5)
+            viewModel.dictation.startTake("English")
+            val id = requireNotNull(viewModel.uiState.value.dictation?.take).id
+            viewModel.dictation.send()
+            assertFalse(repository.sendPromptAsyncCalled)
+            viewModel.dictation.takeFinished(id, "big wide")
+            advanceUntilIdle()
+            assertEquals("Hello big wide there", repository.sentOptions?.text)
+            assertNull(viewModel.uiState.value.dictation)
+        }
+
+    @Test
     fun dictationInsert_splicesAllRecordingsAtCaretWithASpace() =
         runTest(testDispatcher) {
             val viewModel = dictationViewModel()
@@ -10076,6 +10182,9 @@ private class FakeModelRepository(
     /** Per-directory answers, checked after [queued] and before [catalog]. */
     var catalogsByDirectory: Map<String, ModelSelectionCatalog> = emptyMap()
 
+    /** Per-directory failures. */
+    var errorsByDirectory: Map<String, Throwable> = emptyMap()
+
     /** While set, calls wait on it; lets a test observe state before any answer resolves. */
     var gate: CompletableDeferred<Unit>? = null
 
@@ -10090,6 +10199,7 @@ private class FakeModelRepository(
         callGates.removeFirstOrNull()?.await()
         gate?.await()
         error?.let { throw it }
+        errorsByDirectory[directory]?.let { throw it }
         queued.removeFirstOrNull()?.let { return it }
         catalogsByDirectory[directory]?.let { return it }
         catalog?.let { return it }

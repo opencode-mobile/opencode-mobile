@@ -84,7 +84,7 @@ struct MessageListTimelineHostOlderScrollTests {
         #expect(!scroll.isProgrammaticScrolling)
     }
 
-    @Test func prependRestoresVisibleItemOffsetWithoutArmingFollow() {
+    @Test func prependRestoresVisibleItemOffsetWithoutArmingFollow() throws {
         let controller = MessageListTimelineViewController<OlderScrollItem, Text>(
             itemContent: { Text($0.label) },
             horizontalContentPadding: 0,
@@ -94,7 +94,7 @@ struct MessageListTimelineHostOlderScrollTests {
             interItemSpacing: 0
         )
         let initialItems = (2...16).map { index in
-            OlderScrollItem(id: "m\(index)", label: String(repeating: "Row \(index) ", count: 8))
+            OlderScrollItem(id: "m\(index)", label: String(repeating: "Row \(index) ", count: 24))
         }
         let scroll = TimelineScrollController(initialMessageCount: initialItems.count)
         scroll.autoFollowEnabled = true
@@ -131,10 +131,11 @@ struct MessageListTimelineHostOlderScrollTests {
         scroll.endUserScrolling()
         #expect(!scroll.isProgrammaticScrolling)
         #expect(offsetBefore >= 40 - 1)
+        let rowBefore = try #require(controller.testItemFrame(id: "m3")).minY
 
         controller.apply(
             items: [
-                OlderScrollItem(id: "m1", label: String(repeating: "Row 1 ", count: 8)),
+                OlderScrollItem(id: "m1", label: String(repeating: "Row 1 ", count: 24)),
             ] + initialItems,
             packet: MessageListTimelineApplyPacket(
                 frameRevision: 2,
@@ -152,9 +153,8 @@ struct MessageListTimelineHostOlderScrollTests {
         controller.view.layoutIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
 
-        // Estimated cell heights can settle by a few points; a real jump lands
-        // near the top inset or the bottom pin, hundreds of points away.
-        #expect(abs(controller.testContentOffsetY - offsetBefore) < 16)
+        let rowAfter = try #require(controller.testItemFrame(id: "m3")).minY
+        #expect(abs(rowAfter - rowBefore) < 1, "moved from \(rowBefore) to \(rowAfter)")
         #expect(!scroll.isProgrammaticScrolling)
     }
 

@@ -56,6 +56,8 @@ data class DisplayFrame(
 data class DisplayMessageBody(
     val message: Message,
     val blocks: List<SessionChatTimelineBlock>,
+    /** Set on a merged turn: when its failing step ended. Other bodies use the message's own times. */
+    val failedAtEpochMs: Long? = null,
 )
 
 /**

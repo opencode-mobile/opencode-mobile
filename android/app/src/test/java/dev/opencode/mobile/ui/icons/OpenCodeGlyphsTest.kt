@@ -36,18 +36,23 @@ class OpenCodeGlyphsTest {
             .associateBy { it.getValue("id").jsonPrimitive.content }
 
     /** The library's drawing under [name], and whether the app's own glyph of that name turns from right to left. */
-    private val own = mapOf("app.description" to ("file" to true), "app.externalLink" to ("externalLink" to false))
+    private val own = mapOf("app.description" to ("file" to true))
+
+    /** Pictures the library has none of: the app gives it its own. */
+    private val foreign = setOf("app.commit", "app.repository", "app.server")
+
+    private val shared get() = icons.filter { it.libraryGlyph!!.name !in foreign }
 
     @Test
     fun everyIconHasAGlyph() {
-        assertEquals(76, icons.size)
+        assertEquals(82, icons.size)
         icons.forEach { assertNotNull(it.name, it.libraryGlyph) }
     }
 
     @Test
     fun theGlyphIsTheSameDrawing() {
         val differing =
-            icons.filter { icon ->
+            shared.filter { icon ->
                 val glyph = library.getValue(own[icon.libraryGlyph!!.name]?.first ?: icon.libraryGlyph!!.name)
                 val paths = glyph.nodes()
                 icon.nodes() != paths.withoutLastClose()
@@ -64,7 +69,7 @@ class OpenCodeGlyphsTest {
     @Test
     fun theGlyphTurnsWhereTheIconDoes() {
         val differing =
-            icons.filter { icon ->
+            shared.filter { icon ->
                 val name = icon.libraryGlyph!!.name
                 val mirror = own[name]?.second ?: (library.getValue(name)["mirror"]?.jsonPrimitive?.boolean == true)
                 icon.autoMirror != mirror
@@ -76,7 +81,7 @@ class OpenCodeGlyphsTest {
     fun theAppsOwnGlyphsAreRegisteredLikeTheLibrarys() {
         registerOpenCodeGlyphs()
         assertEquals(
-            own.keys,
+            own.keys + foreign,
             icons
                 .mapNotNull { it.libraryGlyph }
                 .filter { it !in DSGlyph.entries }

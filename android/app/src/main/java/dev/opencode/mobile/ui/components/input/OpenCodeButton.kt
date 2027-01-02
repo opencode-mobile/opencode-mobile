@@ -71,6 +71,9 @@ sealed interface OpenCodeButtonVariant {
 enum class OpenCodeButtonContrast {
     High,
     Low,
+
+    /** [Low] without the hairline, for icon buttons that sit beside a leading title. */
+    Quiet,
     Accent,
     Destructive,
 
@@ -144,7 +147,7 @@ private fun TextButton(
     emphasis =
         when (look.contrast) {
             OpenCodeButtonContrast.High -> DSButtonEmphasis.primary
-            OpenCodeButtonContrast.Low -> DSButtonEmphasis.secondary
+            OpenCodeButtonContrast.Low, OpenCodeButtonContrast.Quiet -> DSButtonEmphasis.secondary
             OpenCodeButtonContrast.Accent -> DSButtonEmphasis.accent
             OpenCodeButtonContrast.Destructive -> DSButtonEmphasis.danger
             OpenCodeButtonContrast.Text -> DSButtonEmphasis.tertiary
@@ -176,7 +179,8 @@ private fun IconButton(
         emphasis =
             when (look.contrast) {
                 OpenCodeButtonContrast.High -> DSIconButtonEmphasis.primary
-                OpenCodeButtonContrast.Low -> DSIconButtonEmphasis.secondary
+                // The library has no fill of this strength without the line, so Quiet is Low for now.
+                OpenCodeButtonContrast.Low, OpenCodeButtonContrast.Quiet -> DSIconButtonEmphasis.secondary
                 OpenCodeButtonContrast.Accent -> DSIconButtonEmphasis.accent
                 OpenCodeButtonContrast.Destructive -> DSIconButtonEmphasis.danger
                 OpenCodeButtonContrast.Text -> DSIconButtonEmphasis.tertiary

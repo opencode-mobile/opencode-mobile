@@ -256,7 +256,7 @@ struct SceneWorldSignalsTests {
 
     /// Waits for state the signals' tasks reach; the timeout is only a backstop for a broken test.
     private func waitUntil(
-        timeoutMs: Int = 30_000,
+        timeoutMs: Int = TestWait.backstopMs,
         predicate: () -> Bool
     ) async -> Bool {
         let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)

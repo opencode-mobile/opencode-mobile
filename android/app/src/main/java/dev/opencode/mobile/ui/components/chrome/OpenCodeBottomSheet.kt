@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -611,6 +612,8 @@ fun OpenCodeBottomSheet(
                         ),
                     color = openCodeColor("surface-base"),
                     contentColor = openCodeColor("text-strong"),
+                    // In dark themes the sheet and the dimmed screen are nearly the same colour.
+                    border = BorderStroke(1.dp, openCodeColor("border-weak-base")),
                 ) {
                     BottomSheetContent(
                         title = shown.title,

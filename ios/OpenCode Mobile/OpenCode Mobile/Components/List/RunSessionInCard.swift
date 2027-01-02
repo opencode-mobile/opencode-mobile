@@ -110,7 +110,7 @@ struct RunSessionInCard<ID: Hashable>: View {
             if let footnote {
                 Text(openCode: footnote)
                     .font(.system(size: 12, weight: .regular, design: .monospaced))
-                    .foregroundStyle(OpenCodeColors.textWeaker)
+                    .foregroundStyle(OpenCodeColors.textWeak)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .padding(.horizontal, 4)

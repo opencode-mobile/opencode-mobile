@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile 잠김</string>
     <string name="privacy_cover_unlock">잠금 해제</string>
     <string name="servers_title">서버</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">저장된 서버 연결 %1$d개</item>
-    </plurals>
-    <string name="servers_saved">저장됨</string>
     <string name="server_health_title">서버 상태</string>
     <string name="server_health_now">지금</string>
     <string name="server_health_range_hour">1시간</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">오프라인</string>
     <string name="server_health_status_auth_failed">인증 실패</string>
     <string name="server_health_status_stopped">측정 안 함</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">가동 시간 %1$s · 오늘 재연결 %2$d회</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">24시간 동안 재연결 %1$d회</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">측정 중…</string>
-    <string name="server_health_details">자세히</string>
     <string name="server_health_open_details">서버 상태 열기</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s 전</string>
@@ -272,8 +266,6 @@
     <string name="common_terminal">터미널</string>
     <string name="common_selected">선택됨</string>
     <string name="home_sessions_title">세션</string>
-    <string name="home_servers_sheet_using_now">사용 중</string>
-    <string name="home_servers_sheet_switch_to">다음으로 전환</string>
     <string name="home_servers_sheet_manage">설정에서 관리</string>
     <string name="home_servers_sheet_sign_in_failed">로그인 실패</string>
     <string name="home_servers_sheet_sign_in_failed_hint">서버가 저장된 로그인 정보를 거부했어요.</string>
@@ -300,21 +292,13 @@
         <item quantity="other">프로젝트 %1$d개</item>
     </plurals>
     <string name="home_main_checkout">메인 체크아웃</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">worktree %1$d개</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">worktree %1$d개 모두</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">%1$d개 실행 중</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">%1$d개 모두 보기</item>
-    </plurals>
     <string name="home_show_fewer">간단히 보기</string>
-    <string name="home_show_worktrees">%1$s의 worktree 보기</string>
-    <string name="home_hide_worktrees">%1$s의 worktree 숨기기</string>
     <string name="home_reorder_note">프로젝트를 탭하면 아이콘을 바꿀 수 있어요. 끌어서 순서를 바꾸세요. worktree는 해당 프로젝트에 함께 유지돼요.</string>
     <string name="home_session_actions_title">세션 작업</string>
     <string name="home_session_actions_rename">세션 이름 바꾸기</string>
@@ -584,6 +568,7 @@
     <string name="session_chat_variant_default">기본값</string>
     <string name="session_chat_model_chip_placeholder">모델</string>
     <string name="session_chat_model_chip_loading">모델 불러오는 중…</string>
+    <string name="session_chat_folder_missing">서버에서 폴더를 찾을 수 없어요. 이동되었거나 삭제되었을 수 있어요.</string>
     <string name="session_chat_model_notice_load_failed">모델을 불러올 수 없어요. 모델을 눌러 다시 시도하세요.</string>
     <string name="session_chat_model_notice_none_usable">사용할 수 있는 모델이 없어요. 모델을 눌러 다시 시도하세요.</string>
     <string name="session_chat_model_notice_variant_unavailable">기억해 둔 추론 강도를 사용할 수 없어 기본값을 사용해요.</string>
@@ -621,6 +606,7 @@
     <string name="session_chat_activity_review_permission_request">권한 요청 검토</string>
     <string name="session_chat_activity_answer_question">질문에 답변</string>
     <string name="session_chat_activity_request_failed">요청 실패</string>
+    <string name="session_chat_activity_usage_limit">사용 한도에 도달했어요</string>
     <string name="session_chat_activity_btw_failed">/btw 실패 · 다시 시도</string>
     <string name="session_chat_activity_btw_failed_count">/btw 실패 ×%1$d · 다시 시도</string>
     <string name="session_chat_activity_btw_ready">/btw 답변 준비됨</string>
@@ -674,6 +660,7 @@
     <string name="new_session_discard_draft">초안 버리기</string>
     <string name="new_session_run_in_caption">세션 실행 위치</string>
     <string name="new_session_project">프로젝트</string>
+    <string name="new_session_choose_project">프로젝트 선택</string>
     <string name="new_session_worktree">worktree</string>
     <string name="new_session_starts_from">시작 기준</string>
     <string name="new_session_local">로컬</string>
@@ -682,6 +669,7 @@
     <string name="new_session_created_on_send">보내면 생성돼요</string>
     <string name="new_session_search_projects">프로젝트 검색</string>
     <string name="new_session_no_project_matches">일치하는 프로젝트 없음</string>
+    <string name="new_session_folder_not_found">폴더를 찾을 수 없어요</string>
     <string name="new_session_add_project">프로젝트 추가…</string>
     <string name="new_session_run_in_project">%1$s에서 실행</string>
     <string name="new_session_current_checkout">%1$s · 현재 체크아웃</string>
@@ -847,6 +835,36 @@
     <string name="timeline_step_skill_named">스킬 %1$s</string>
     <string name="timeline_step_thought_duration">생각 · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s 수정함</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="other">파일 %1$d개 수정함</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="other">명령어 %1$d개 실행함</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s 사용함</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="other">에이전트 %1$d개 사용함</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s 읽음</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="other">파일 %1$d개 읽음</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s 검색함</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="other">%1$d회 검색함</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s 가져옴</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="other">페이지 %1$d개 가져옴</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="other">도구 %1$d개 사용함</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="other">%1$d회 생각함</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">탐색함 — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">나</string>
@@ -886,6 +904,10 @@
     <string name="timeline_failure_session_work_failed">세션 작업 실패</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">모델 선택</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="other">%1$d회</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">압축</string>
     <string name="session_chat_compact_status">압축 중…</string>
     <string name="session_chat_turn_sending">보내는 중…</string>
@@ -1069,6 +1091,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">에이전트가 작업하는 동안 단계마다 한 줄씩 레일에 실시간 표시</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">활동 카드</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">실행 중인 단계를 한 장의 실시간 카드에 모았다가 요약으로 접기</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">미니멀</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">이어지는 단계를 간결한 한 줄로 표시, 자세한 내용은 탭 한 번으로</string>
     <string name="session_chat_sheet_picker_model">모델</string>
     <string name="session_chat_sheet_picker_agent_mode">에이전트 모드</string>
     <string name="session_chat_sheet_picker_back_to_providers">제공업체로 돌아가기</string>
@@ -1222,6 +1246,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">에이전트가 작업하는 동안 단계마다 한 줄씩 레일에 실시간 표시</string>
     <string name="settings_timeline_style_activity_card_title">활동 카드</string>
     <string name="settings_timeline_style_activity_card_subtitle">실행 중인 단계를 한 장의 실시간 카드에 모았다가 요약으로 접기</string>
+    <string name="settings_timeline_style_minimal_title">미니멀</string>
+    <string name="settings_timeline_style_minimal_subtitle">이어지는 단계를 간결한 한 줄로 표시, 자세한 내용은 탭 한 번으로</string>
     <string name="settings_follow_up_title">작업 중 보내기</string>
     <string name="settings_follow_up_steer">방향 지시</string>
     <string name="settings_follow_up_queue">대기열</string>
@@ -1270,6 +1296,11 @@
     <string name="settings_rate_app_subtitle">리뷰는 다른 사람들이 앱을 찾는 데 도움이 돼요</string>
     <string name="settings_star_on_github_title">GitHub에서 스타 누르기</string>
     <string name="settings_follow_on_x_title">X에서 팔로우</string>
+    <string name="settings_support_us_title">응원하기</string>
+    <string name="settings_support_us_subtitle">평가, 스타, 팔로우로 응원하기</string>
+    <string name="support_us_body">OpenCode Mobile은 무료 오픈 소스 앱이에요. 간단히 도울 수 있는 방법이 몇 가지 있어요.</string>
+    <string name="support_prompt_see_how">도울 방법 보기</string>
+    <string name="support_prompt_not_now">다음에 할게요</string>
     <string name="diagnostics_title">진단 로그</string>
     <string name="diagnostics_loading">진단 로그 불러오는 중</string>
     <string name="diagnostics_entries_title">항목</string>
@@ -1579,11 +1610,17 @@
     <string name="dictation_record_more">더 녹음</string>
     <string name="dictation_rerecord">다시 녹음</string>
     <string name="dictation_insert_all">모두 삽입</string>
+    <string name="dictation_send_all">모두 보내기</string>
+    <string name="dictation_review_instead">먼저 확인하기</string>
+    <string name="dictation_will_send">텍스트 변환이 끝나면 자동으로 보내요</string>
+    <string name="dictation_changed">변환된 텍스트가 바뀌었어요. 보내기 전에 확인하세요.</string>
+    <string name="dictation_incomplete">텍스트 변환이 도중에 중단됐어요. 아무것도 보내지 않았어요.</string>
     <string name="dictation_discard">받아쓰기 버리기</string>
     <string name="dictation_clear_selection">선택 해제</string>
     <string name="dictation_delete_recording">녹음 삭제</string>
     <string name="dictation_cancel_recording">녹음 취소</string>
     <string name="dictation_done">완료</string>
+    <string name="dictation_review">확인하기</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">녹음 %d개</item>
     </plurals>
@@ -1616,6 +1653,9 @@
     <string name="component_composer_model_effort">모델 %1$s, 강도 %2$s</string>
     <string name="component_activity_card_working">작업 중</string>
     <string name="component_activity_card_opens_activity">%1$s, 활동 열기</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="other">%1$d개 실패</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, 불러오는 중</string>
     <string name="session_list_dock_new_session">새 세션</string>
     <string name="component_composer_always_allows">항상 허용: %1$s</string>
@@ -1769,6 +1809,15 @@
     <string name="component_truncation_row_full_message_title">전체 메시지 보기</string>
     <string name="component_truncation_row_full_message_caption">%2$s자 중 %1$s자 표시 중</string>
     <string name="component_truncation_row_full_message_hint">전체 메시지를 열어요</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">이슈 · %1$s</string>
+    <string name="component_link_card_repository">저장소 · %1$s</string>
+    <string name="component_link_card_file">파일 · %1$s</string>
+    <string name="component_link_card_folder">폴더 · %1$s</string>
+    <string name="component_link_card_release">릴리스 · %1$s</string>
+    <string name="component_link_card_commit">커밋 · %1$s</string>
+    <string name="component_link_card_discussion">토론 · %1$s</string>
+    <string name="component_link_card_local_server">로컬 서버 · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">링크 %1$d개 더 보기</item>
     </plurals>
@@ -1838,6 +1887,15 @@
     <string name="component_activity_sheet_working_count">작업 중 %1$d</string>
     <string name="session_list_status_retrying">재시도 중</string>
     <string name="component_attachment_remove">%1$s 제거</string>
+    <string name="component_composer_attachments_show_all">모두 보기</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">모두 보기, 첨부 %1$d개</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">첨부 %1$d개</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">모두 제거</string>
+    <string name="component_composer_attachments_remove_all_title">첨부를 모두 제거할까요?</string>
     <string name="component_composer_send_steer">방향 지시로 보내기</string>
     <string name="component_composer_next_permission">다음 권한 요청</string>
     <string name="session_list_dock_project_filter">프로젝트 필터</string>

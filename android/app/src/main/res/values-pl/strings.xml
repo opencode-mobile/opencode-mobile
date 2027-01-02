@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile jest zablokowany</string>
     <string name="privacy_cover_unlock">Odblokuj</string>
     <string name="servers_title">Serwery</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d zapisane połączenie</item>
-        <item quantity="few">%1$d zapisane połączenia</item>
-        <item quantity="many">%1$d zapisanych połączeń</item>
-        <item quantity="other">%1$d zapisanego połączenia</item>
-    </plurals>
-    <string name="servers_saved">Zapisane</string>
     <string name="server_health_title">Stan serwera</string>
     <string name="server_health_now">teraz</string>
     <string name="server_health_range_hour">1 godz.</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Błąd uwierzytelniania</string>
     <string name="server_health_status_stopped">Pomiar wstrzymany</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Czas działania %1$s · %2$d ponowne połączenie dziś</item>
-        <item quantity="few">Czas działania %1$s · %2$d ponowne połączenia dziś</item>
-        <item quantity="many">Czas działania %1$s · %2$d ponownych połączeń dziś</item>
-        <item quantity="other">Czas działania %1$s · %2$d ponownego połączenia dziś</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d ponowne połączenie w 24 godz.</item>
+        <item quantity="few">%1$d ponowne połączenia w 24 godz.</item>
+        <item quantity="many">%1$d ponownych połączeń w 24 godz.</item>
+        <item quantity="other">%1$d ponownego połączenia w 24 godz.</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mierzenie…</string>
-    <string name="server_health_details">Szczegóły</string>
     <string name="server_health_open_details">Otwórz stan serwera</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s temu</string>
@@ -281,8 +272,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Wybrano</string>
     <string name="home_sessions_title">Sesje</string>
-    <string name="home_servers_sheet_using_now">W użyciu</string>
-    <string name="home_servers_sheet_switch_to">Przełącz na</string>
     <string name="home_servers_sheet_manage">Zarządzaj w Ustawieniach</string>
     <string name="home_servers_sheet_sign_in_failed">Błąd logowania</string>
     <string name="home_servers_sheet_sign_in_failed_hint">Serwer odrzucił zapisane dane logowania.</string>
@@ -312,12 +301,6 @@
         <item quantity="other">%1$d projektu</item>
     </plurals>
     <string name="home_main_checkout">główny checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="few">%1$d worktree</item>
-        <item quantity="many">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Wszystkie %1$d worktree</item>
         <item quantity="few">Wszystkie %1$d worktree</item>
@@ -330,15 +313,7 @@
         <item quantity="many">%1$d w toku</item>
         <item quantity="other">%1$d w toku</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Pokaż wszystkie (%1$d)</item>
-        <item quantity="few">Pokaż wszystkie (%1$d)</item>
-        <item quantity="many">Pokaż wszystkie (%1$d)</item>
-        <item quantity="other">Pokaż wszystkie (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Pokaż mniej</string>
-    <string name="home_show_worktrees">Pokaż worktree projektu %1$s</string>
-    <string name="home_hide_worktrees">Ukryj worktree projektu %1$s</string>
     <string name="home_reorder_note">Stuknij projekt, aby zmienić jego ikonę. Przeciągnij, aby zmienić kolejność. Worktree zostają przy swoim projekcie.</string>
     <string name="home_session_actions_title">Akcje sesji</string>
     <string name="home_session_actions_rename">Zmień nazwę sesji</string>
@@ -623,6 +598,7 @@
     <string name="session_chat_variant_default">Domyślny</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Wczytywanie modelu…</string>
+    <string name="session_chat_folder_missing">Nie znaleziono folderu na serwerze. Mógł zostać przeniesiony lub usunięty.</string>
     <string name="session_chat_model_notice_load_failed">Nie udało się wczytać modeli. Stuknij Model, aby spróbować ponownie.</string>
     <string name="session_chat_model_notice_none_usable">Brak modeli nadających się do użycia. Stuknij Model, aby spróbować ponownie.</string>
     <string name="session_chat_model_notice_variant_unavailable">Zapamiętany wariant jest niedostępny. Używam domyślnego.</string>
@@ -669,6 +645,7 @@
     <string name="session_chat_activity_review_permission_request">Sprawdź prośbę o uprawnienie</string>
     <string name="session_chat_activity_answer_question">Odpowiedz na pytanie</string>
     <string name="session_chat_activity_request_failed">Żądanie nie powiodło się</string>
+    <string name="session_chat_activity_usage_limit">Osiągnięto limit użycia</string>
     <string name="session_chat_activity_btw_failed">/btw nie powiodło się · Ponów próbę</string>
     <string name="session_chat_activity_btw_failed_count">/btw nie powiodło się ×%1$d · Ponów próbę</string>
     <string name="session_chat_activity_btw_ready">Odpowiedź /btw gotowa</string>
@@ -749,6 +726,7 @@
     <string name="new_session_discard_draft">Odrzuć szkic</string>
     <string name="new_session_run_in_caption">Uruchom sesję w</string>
     <string name="new_session_project">Projekt</string>
+    <string name="new_session_choose_project">Wybierz projekt</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Zaczyna od</string>
     <string name="new_session_local">Lokalnie</string>
@@ -757,6 +735,7 @@
     <string name="new_session_created_on_send">Tworzona po wysłaniu</string>
     <string name="new_session_search_projects">Szukaj projektów</string>
     <string name="new_session_no_project_matches">Brak pasujących projektów</string>
+    <string name="new_session_folder_not_found">Nie znaleziono folderu</string>
     <string name="new_session_add_project">Dodaj projekt…</string>
     <string name="new_session_run_in_project">Uruchom w %1$s</string>
     <string name="new_session_current_checkout">%1$s · bieżący checkout</string>
@@ -1006,6 +985,60 @@
     <string name="timeline_step_skill_named">Umiejętność %1$s</string>
     <string name="timeline_step_thought_duration">Myślenie · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Edytowano %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Edytowano %1$d plik</item>
+        <item quantity="few">Edytowano %1$d pliki</item>
+        <item quantity="many">Edytowano %1$d plików</item>
+        <item quantity="other">Edytowano %1$d pliku</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Uruchomiono %1$d polecenie</item>
+        <item quantity="few">Uruchomiono %1$d polecenia</item>
+        <item quantity="many">Uruchomiono %1$d poleceń</item>
+        <item quantity="other">Uruchomiono %1$d polecenia</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Użyto %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Użyto %1$d agenta</item>
+        <item quantity="few">Użyto %1$d agentów</item>
+        <item quantity="many">Użyto %1$d agentów</item>
+        <item quantity="other">Użyto %1$d agenta</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Odczytano %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Odczytano %1$d plik</item>
+        <item quantity="few">Odczytano %1$d pliki</item>
+        <item quantity="many">Odczytano %1$d plików</item>
+        <item quantity="other">Odczytano %1$d pliku</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Wyszukano %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Wyszukano %1$d raz</item>
+        <item quantity="few">Wyszukano %1$d razy</item>
+        <item quantity="many">Wyszukano %1$d razy</item>
+        <item quantity="other">Wyszukano %1$d raza</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Pobrano %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Pobrano %1$d stronę</item>
+        <item quantity="few">Pobrano %1$d strony</item>
+        <item quantity="many">Pobrano %1$d stron</item>
+        <item quantity="other">Pobrano %1$d strony</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Użyto %1$d narzędzia</item>
+        <item quantity="few">Użyto %1$d narzędzi</item>
+        <item quantity="many">Użyto %1$d narzędzi</item>
+        <item quantity="other">Użyto %1$d narzędzia</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Przemyślano %1$d raz</item>
+        <item quantity="few">Przemyślano %1$d razy</item>
+        <item quantity="many">Przemyślano %1$d razy</item>
+        <item quantity="other">Przemyślano %1$d raza</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Przeszukano — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Ty</string>
@@ -1057,6 +1090,13 @@
     <string name="timeline_failure_session_work_failed">Zadanie sesji nie powiodło się</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Wybierz model</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d raz</item>
+        <item quantity="few">%1$d razy</item>
+        <item quantity="many">%1$d razy</item>
+        <item quantity="other">%1$d raza</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Skompresuj</string>
     <string name="session_chat_compact_status">Kompresowanie…</string>
     <string name="session_chat_turn_sending">Wysyłanie…</string>
@@ -1255,6 +1295,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Jeden wiersz na krok, na żywo podczas pracy agenta</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Karta aktywności</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Trwające kroki na jednej karcie na żywo, składanej do podsumowania</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimalny</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Jeden dyskretny wiersz na każdą serię kroków, szczegóły jedno stuknięcie dalej</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Tryb agenta</string>
     <string name="session_chat_sheet_picker_back_to_providers">Wróć do dostawców</string>
@@ -1441,6 +1483,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Jeden wiersz na krok, na żywo podczas pracy agenta</string>
     <string name="settings_timeline_style_activity_card_title">Karta aktywności</string>
     <string name="settings_timeline_style_activity_card_subtitle">Trwające kroki na jednej karcie na żywo, składanej do podsumowania</string>
+    <string name="settings_timeline_style_minimal_title">Minimalny</string>
+    <string name="settings_timeline_style_minimal_subtitle">Jeden dyskretny wiersz na każdą serię kroków, szczegóły jedno stuknięcie dalej</string>
     <string name="settings_follow_up_title">Wysyłanie w trakcie pracy</string>
     <string name="settings_follow_up_steer">Steruj</string>
     <string name="settings_follow_up_queue">Kolejka</string>
@@ -1492,6 +1536,11 @@
     <string name="settings_rate_app_subtitle">Opinia pomaga innym znaleźć aplikację</string>
     <string name="settings_star_on_github_title">Daj gwiazdkę na GitHubie</string>
     <string name="settings_follow_on_x_title">Obserwuj na X</string>
+    <string name="settings_support_us_title">Wesprzyj nas</string>
+    <string name="settings_support_us_subtitle">Oceń, daj gwiazdkę lub obserwuj</string>
+    <string name="support_us_body">OpenCode Mobile jest darmowy i ma otwarty kod źródłowy. Możesz pomóc na kilka szybkich sposobów.</string>
+    <string name="support_prompt_see_how">Zobacz, jak pomóc</string>
+    <string name="support_prompt_not_now">Może następnym razem</string>
     <string name="diagnostics_title">Logi diagnostyczne</string>
     <string name="diagnostics_loading">Wczytywanie logów diagnostycznych</string>
     <string name="diagnostics_entries_title">Wpisy</string>
@@ -1855,11 +1904,17 @@
     <string name="dictation_record_more">Nagraj więcej</string>
     <string name="dictation_rerecord">Nagraj ponownie</string>
     <string name="dictation_insert_all">Wstaw wszystko</string>
+    <string name="dictation_send_all">Wyślij wszystko</string>
+    <string name="dictation_review_instead">Najpierw sprawdź</string>
+    <string name="dictation_will_send">Wiadomość zostanie wysłana, gdy będzie gotowa</string>
+    <string name="dictation_changed">Treść transkrypcji się zmieniła. Sprawdź ją przed wysłaniem.</string>
+    <string name="dictation_incomplete">Transkrypcja zakończyła się przedwcześnie. Nic nie wysłano.</string>
     <string name="dictation_discard">Odrzuć dyktowanie</string>
     <string name="dictation_clear_selection">Usuń zaznaczenie</string>
     <string name="dictation_delete_recording">Usuń nagranie</string>
     <string name="dictation_cancel_recording">Anuluj nagrywanie</string>
     <string name="dictation_done">Gotowe</string>
+    <string name="dictation_review">Sprawdź</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d nagranie</item>
         <item quantity="few">%d nagrania</item>
@@ -1895,6 +1950,12 @@
     <string name="component_composer_model_effort">Model %1$s, poziom rozumowania %2$s</string>
     <string name="component_activity_card_working">Pracuje</string>
     <string name="component_activity_card_opens_activity">%1$s, otwiera aktywność</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d nieudany</item>
+        <item quantity="few">%1$d nieudane</item>
+        <item quantity="many">%1$d nieudanych</item>
+        <item quantity="other">%1$d nieudanego</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, wczytywanie</string>
     <string name="session_list_dock_new_session">Nowa sesja</string>
     <string name="component_composer_always_allows">Zawsze zezwala: %1$s</string>
@@ -2072,6 +2133,15 @@
     <string name="component_truncation_row_full_message_title">Pokaż całą wiadomość</string>
     <string name="component_truncation_row_full_message_caption">Pokazano %1$s z %2$s znaków</string>
     <string name="component_truncation_row_full_message_hint">Otwiera całą wiadomość</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Zgłoszenie · %1$s</string>
+    <string name="component_link_card_repository">Repozytorium · %1$s</string>
+    <string name="component_link_card_file">Plik · %1$s</string>
+    <string name="component_link_card_folder">Folder · %1$s</string>
+    <string name="component_link_card_release">Wydanie · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Dyskusja · %1$s</string>
+    <string name="component_link_card_local_server">Serwer lokalny · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d link więcej</item>
         <item quantity="few">+%1$d linki więcej</item>
@@ -2150,6 +2220,21 @@
     <string name="component_activity_sheet_working_count">Pracuje %1$d</string>
     <string name="session_list_status_retrying">Ponawianie</string>
     <string name="component_attachment_remove">Usuń: %1$s</string>
+    <string name="component_composer_attachments_show_all">Pokaż wszystkie</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Pokaż wszystkie, %1$d załącznik</item>
+        <item quantity="few">Pokaż wszystkie, %1$d załączniki</item>
+        <item quantity="many">Pokaż wszystkie, %1$d załączników</item>
+        <item quantity="other">Pokaż wszystkie, %1$d załącznika</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d załącznik</item>
+        <item quantity="few">%1$d załączniki</item>
+        <item quantity="many">%1$d załączników</item>
+        <item quantity="other">%1$d załącznika</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Usuń wszystkie</string>
+    <string name="component_composer_attachments_remove_all_title">Usunąć wszystkie załączniki?</string>
     <string name="component_composer_send_steer">Wyślij jako sterowanie</string>
     <string name="component_composer_next_permission">Następna prośba o uprawnienie</string>
     <string name="session_list_dock_project_filter">Filtr projektów</string>

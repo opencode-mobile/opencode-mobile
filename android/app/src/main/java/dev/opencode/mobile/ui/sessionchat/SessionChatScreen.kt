@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -62,6 +61,8 @@ import dev.opencode.mobile.SessionToolGroup
 import dev.opencode.mobile.domain.command.ClientSlashAction
 import dev.opencode.mobile.domain.command.ClientSlashActionCatalog
 import dev.opencode.mobile.domain.command.ClientSlashActionGroup
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogAttachment
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogBuffer
 import dev.opencode.mobile.domain.featureflags.FeatureFlag
@@ -78,6 +79,7 @@ import dev.opencode.mobile.domain.message.FailureAction
 import dev.opencode.mobile.domain.message.MessageRole
 import dev.opencode.mobile.domain.message.attachmentRejection
 import dev.opencode.mobile.domain.model.ModelPickerContent
+import dev.opencode.mobile.domain.model.ModelSelection
 import dev.opencode.mobile.domain.push.VisibleSessionTracker
 import dev.opencode.mobile.domain.session.OptimisticSessionCreate
 import dev.opencode.mobile.domain.session.SessionTodoList
@@ -116,6 +118,7 @@ import dev.opencode.mobile.ui.components.OpenCodeDropOverlay
 import dev.opencode.mobile.ui.components.OpenCodeDropOverlayVariant
 import dev.opencode.mobile.ui.components.OpenCodeInlineNotice
 import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeAction
+import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeTone
 import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeVariant
 import dev.opencode.mobile.ui.components.OpenCodeLayout
 import dev.opencode.mobile.ui.components.OpenCodeListItem
@@ -180,6 +183,7 @@ import dev.opencode.mobile.ui.sessionchat.view.NewSessionDraftSheets
 import dev.opencode.mobile.ui.sessionchat.view.NewSessionDraftTags
 import dev.opencode.mobile.ui.sessionchat.view.RunSessionInCard
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatBackgroundWorkSheet
+import dev.opencode.mobile.ui.sessionchat.view.SessionChatCornerSlotsLayout
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatGoalSheet
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatMcpServersSheetContent
 import dev.opencode.mobile.ui.sessionchat.view.SessionChatMessageActionsSheet
@@ -242,7 +246,7 @@ fun SessionChatScreen(
     onNavigateBack: () -> Unit = {},
     /** Ctrl+N: open the New session draft (its checkout is [worktree]) the way Home's New session does; null turns Ctrl+N off. */
     onNewSessionRequested: ((worktree: String) -> Unit)? = null,
-    onSessionContextClick: () -> Unit = {},
+    onSessionContextClick: (sessionId: String, worktree: String) -> Unit = { _, _ -> },
     onReviewChangesClick: (ChangesNavigationTarget) -> Unit = {},
     onChildSessionClick: (ChildSessionNavigationTarget) -> Unit = {},
     onToolGroupClick: (SessionToolGroup) -> Unit = {},
@@ -272,11 +276,6 @@ fun SessionChatScreen(
             loader
         }
     val toolDetails = remember(viewModel) { SessionChatToolDetailResolver(viewModel::toolDetail) }
-    // A push about this session isn't shown while it is on screen (#1171).
-    LifecycleResumeEffect(sessionId) {
-        VisibleSessionTracker.show(sessionId)
-        onPauseOrDispose { VisibleSessionTracker.hide(sessionId) }
-    }
     CompositionLocalProvider(
         LocalOpenCodeAttachmentImageLoader provides attachmentImageLoader,
         LocalSessionChatFullImageLoader provides fullImageLoader,
@@ -318,7 +317,7 @@ private fun SessionChatScreenBody(
     parentId: String?,
     onNavigateBack: () -> Unit,
     onNewSessionRequested: ((worktree: String) -> Unit)?,
-    onSessionContextClick: () -> Unit,
+    onSessionContextClick: (sessionId: String, worktree: String) -> Unit,
     onReviewChangesClick: (ChangesNavigationTarget) -> Unit,
     onChildSessionClick: (ChildSessionNavigationTarget) -> Unit,
     onToolGroupClick: (SessionToolGroup) -> Unit,
@@ -353,6 +352,13 @@ private fun SessionChatScreenBody(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // After `session.moved` the route still names the old directory; actions follow the session.
     val currentWorktree = uiState.worktree.ifEmpty { worktree }
+    // After a New session's first send the route still holds the placeholder (#1427).
+    val currentSessionId = OptimisticSessionCreate.currentSessionId(routeId = sessionId, currentId = uiState.sessionId)
+    // A push about this session isn't shown while it is on screen (#1171).
+    LifecycleResumeEffect(currentSessionId) {
+        VisibleSessionTracker.show(currentSessionId)
+        onPauseOrDispose { VisibleSessionTracker.hide(currentSessionId) }
+    }
     val attachmentSources = uiState.composer.attachmentSources
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
@@ -381,15 +387,9 @@ private fun SessionChatScreenBody(
         } else {
             0.dp
         }
-    // A shown snackbar floats above the composer; lift the end-pinned last row
-    // over it so the row keeps the same end gap instead of sitting under the card.
+    // A shown snackbar covers the pills and the last row for a moment; the timeline never moves
+    // for it. The height only stacks the dictation notice above it.
     var snackbarOverlayHeight by remember { mutableStateOf(0.dp) }
-    var dictationSnackbarHeight by remember { mutableStateOf(0.dp) }
-    val animatedSnackbarOverlayHeight by animateDpAsState(
-        targetValue = snackbarOverlayHeight + dictationSnackbarHeight,
-        animationSpec = tween(durationMillis = 200),
-        label = SNACKBAR_INSET_ANIMATION_LABEL,
-    )
     val sessionCreated = !OptimisticSessionCreate.isPlaceholder(uiState.sessionId)
     // New session before its first send (#1004): nothing exists on the server yet.
     val drafting = uiState.newSessionDraft != null
@@ -412,6 +412,15 @@ private fun SessionChatScreenBody(
 
     val blocksSessionTodosSheet = uiState.permissionRequest != null || uiState.questionRequest != null
     val sessionTodosPillVisible = uiState.sessionTodosVisible || holdingFinishedTodos
+
+    val modelOutOfUsage = selectedModelOutOfUsage(uiState.messages, uiState.composer.selectedModel)
+    val endingFailureLog =
+        remember(uiState.sessionId, uiState.messages, modelOutOfUsage) {
+            SessionChatPillSlots.endingFailureLogLine(uiState.sessionId, uiState.messages, modelOutOfUsage)
+        }
+    LaunchedEffect(endingFailureLog) {
+        endingFailureLog?.let { DiagnosticLog.info(DiagnosticLogArea.Chat, it) }
+    }
 
     LaunchedEffect(uiState.permissionRequest?.id, uiState.questionRequest?.id) {
         if (blocksSessionTodosSheet) {
@@ -923,7 +932,7 @@ private fun SessionChatScreenBody(
                                         }
                                         SessionOverflowItem.SessionContext -> {
                                             logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_SESSION_CONTEXT)
-                                            onSessionContextClick()
+                                            onSessionContextClick(currentSessionId, currentWorktree)
                                         }
                                         SessionOverflowItem.CopySessionId -> {
                                             logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_COPY_SESSION_ID)
@@ -995,7 +1004,7 @@ private fun SessionChatScreenBody(
                     contextUsageFraction = uiState.contextUsageFraction,
                     onContextClick = {
                         logChatAction(ProductAnalytics.Action.CHAT_OPEN_SESSION_CONTEXT)
-                        onSessionContextClick()
+                        onSessionContextClick(currentSessionId, currentWorktree)
                     },
                 )
             }
@@ -1021,7 +1030,29 @@ private fun SessionChatScreenBody(
                             .testTag(SessionChatArchivedBannerTag),
                 )
             }
-            uiState.composer.modelNotice?.let { notice ->
+            if (uiState.composer.isFolderMissing) {
+                OpenCodeInlineNotice(
+                    message = SessionChatModelNotice.folderMissing.resolve(),
+                    tone = OpenCodeInlineNoticeTone.Error,
+                    variant = OpenCodeInlineNoticeVariant.Banner,
+                    action =
+                        if (uiState.newSessionDraft?.usesProjectFolder == true) {
+                            OpenCodeInlineNoticeAction(
+                                title = stringResource(R.string.new_session_choose_project),
+                                onClick = viewModel::openNewSessionProjectSheet,
+                            )
+                        } else {
+                            null
+                        },
+                    modifier =
+                        Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .widthIn(max = OpenCodeLayout.ContentMaxWidth)
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .testTag(SessionChatFolderMissingTag),
+                )
+            }
+            uiState.composer.modelNotice?.takeUnless { uiState.composer.isFolderMissing }?.let { notice ->
                 OpenCodeInlineNotice(
                     message = notice.resolve(),
                     modifier =
@@ -1093,9 +1124,9 @@ private fun SessionChatScreenBody(
                                 hideLiveRetryFailures = uiState.retryCard != null,
                                 hideRetryCountdown = uiState.isRetrying,
                                 noticeModelNames = noticeModelNames,
-                                // Composer (+ shown snackbar) + 16 end-pin gap; Scroll to end
+                                // Composer + 16 end-pin gap; Scroll to end
                                 // uses this as-is (no extra scrollToEndPillBottomPadding).
-                                bottomOverlayInset = timelineBottomInset + animatedSnackbarOverlayHeight,
+                                bottomOverlayInset = timelineBottomInset,
                                 composerStyle = composerStyle,
                                 composerHeight = composerOverlayHeight,
                                 activityItems =
@@ -1169,7 +1200,7 @@ private fun SessionChatScreenBody(
                                     logChatAction(ProductAnalytics.Action.CHAT_OPEN_TOOL_GROUP)
                                     onToolGroupClick(
                                         target.toRoute(
-                                            sessionId = sessionId,
+                                            sessionId = currentSessionId,
                                             worktree = currentWorktree,
                                             transcriptWorktree = viewModel.transcriptDirectory() ?: currentWorktree,
                                             parentId = parentId ?: uiState.sessionParentId,
@@ -1189,6 +1220,7 @@ private fun SessionChatScreenBody(
                                             sessionId = childSessionId,
                                             sessionTitle = childTitle,
                                             worktree = currentWorktree,
+                                            parentId = currentSessionId,
                                         ),
                                     )
                                 },
@@ -1257,6 +1289,7 @@ private fun SessionChatScreenBody(
                             .align(Alignment.BottomCenter)
                             .padding(bottom = composerOverlayHeight),
                     onHeightChange = { snackbarOverlayHeight = it },
+                    bottomMargin = SessionChatCornerSlotsLayout.GapAboveComposer,
                 )
                 // Dictation notices have their own snackbar, stacked above the other one, so Undo never
                 // waits behind another message and no other message replaces it.
@@ -1268,7 +1301,7 @@ private fun SessionChatScreenBody(
                         Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = composerOverlayHeight + snackbarOverlayHeight),
-                    onHeightChange = { dictationSnackbarHeight = it },
+                    bottomMargin = SessionChatCornerSlotsLayout.GapAboveComposer,
                 )
 
                 Column(
@@ -1500,6 +1533,12 @@ private fun SessionChatScreenBody(
                                             uiState.composer.attachments.map(AttachmentPresentationMapper::from),
                                         showPendingRevert = uiState.hasPendingRevert,
                                         selectedModelLabel = uiState.composer.selectedModelLabel.resolve(),
+                                        selectedModelIssue =
+                                            if (modelOutOfUsage) {
+                                                stringResource(R.string.session_chat_activity_usage_limit)
+                                            } else {
+                                                null
+                                            },
                                         selectedModeLabel = uiState.composer.selectedModeLabel,
                                         selectedVariantLabel = uiState.composer.selectedVariantLabel.resolve(),
                                         showVariant = uiState.composer.canSelectVariant,
@@ -1600,7 +1639,18 @@ private fun SessionChatScreenBody(
                             openModelPicker()
                         }
                         val dictationCard =
-                            uiState.dictation?.let { ComposerDictationCardModel(it, dictationElapsedSeconds) }
+                            uiState.dictation?.let {
+                                val draft = uiState.composer.text
+                                val cursor = uiState.composer.cursor.coerceIn(0, draft.length)
+                                ComposerDictationCardModel(
+                                    it.copy(
+                                        sendEnabled = uiState.dictationSendEnabled,
+                                        draftBefore = draft.substring(0, cursor),
+                                        draftAfter = draft.substring(cursor),
+                                    ),
+                                    dictationElapsedSeconds,
+                                )
+                            }
                         OpenCodeSessionComposer(
                             state = composerState,
                             modifier = Modifier.sessionChatPanelPulse(uiState.inboxPanelPulse),
@@ -1642,6 +1692,7 @@ private fun SessionChatScreenBody(
                                         }
                                     }
                                     is OpenCodeSessionComposerAction.RemoveAttachment -> viewModel.removeAttachment(action.id)
+                                    OpenCodeSessionComposerAction.RemoveAllAttachments -> viewModel.removeAllAttachments()
                                     is OpenCodeSessionComposerAction.PasteContent -> attachPasted(action.content)
                                     OpenCodeSessionComposerAction.CancelRevert -> viewModel.cancelRevert()
                                     OpenCodeSessionComposerAction.ExitShellMode -> viewModel.exitShellMode()
@@ -1684,6 +1735,7 @@ private fun SessionChatScreenBody(
                                                     sessionId = attribution.sessionId,
                                                     sessionTitle = attribution.sessionTitle,
                                                     worktree = currentWorktree,
+                                                    parentId = currentSessionId,
                                                 ),
                                             )
                                         }
@@ -1709,6 +1761,8 @@ private fun SessionChatScreenBody(
                                     OpenCodeSessionComposerAction.BeginDictation -> requestDictationOrStart()
                                     OpenCodeSessionComposerAction.DictationCancelRecording -> viewModel.dictation.cancelRecording()
                                     OpenCodeSessionComposerAction.DictationDone -> viewModel.dictation.done()
+                                    OpenCodeSessionComposerAction.DictationSend -> viewModel.dictation.send()
+                                    OpenCodeSessionComposerAction.DictationReviewInstead -> viewModel.dictation.reviewInstead()
                                     OpenCodeSessionComposerAction.DictationDiscard -> viewModel.dictation.discard()
                                     OpenCodeSessionComposerAction.DictationClearSelection -> viewModel.dictation.clearSelection()
                                     OpenCodeSessionComposerAction.DictationRecordMore,
@@ -1871,6 +1925,7 @@ private fun SessionChatScreenBody(
                         sessionId = childId,
                         sessionTitle = subagent.title ?: subagent.agentName,
                         worktree = currentWorktree,
+                        parentId = currentSessionId,
                     ),
                 )
             },
@@ -2144,9 +2199,6 @@ private fun SessionStatusBar(
 /** Temporarily off: bar currently only shows context usage. */
 private const val ShowsSessionStatusBar = false
 
-/** Animation label for tooling; not shown to users. */
-private const val SNACKBAR_INSET_ANIMATION_LABEL = "sessionChatSnackbarInset"
-
 private fun logChatAction(actionId: String) {
     ProductAnalytics.logUserAction(
         screenId = ProductAnalytics.Screen.SESSION_CHAT,
@@ -2411,10 +2463,14 @@ internal fun sessionChatActivityItems(
         }
     }
 
-/** No turn, dictation or draft under way, so a suggestion doesn't get in the way. */
+/**
+ * No turn, dictation or draft under way, so a suggestion doesn't get in the way.
+ * A turn pill on its way out counts as gone: the suggestion takes its row over, instead of the
+ * row closing and opening again under the messages.
+ */
 private val SessionChatUiState.isQuietForSuggestion: Boolean
     get() =
-        workingIndicatorLabel == null &&
+        (workingIndicatorLabel == null || workingIndicatorFading) &&
             sessionStatusLabel == null &&
             dictation == null &&
             composer.text.isBlank() &&
@@ -2422,6 +2478,7 @@ private val SessionChatUiState.isQuietForSuggestion: Boolean
 
 /** Test tag of Session Chat's archived banner. */
 internal const val SessionChatArchivedBannerTag = "sessionChatArchivedBanner"
+internal const val SessionChatFolderMissingTag = "sessionChatFolderMissing"
 
 /** The gallery adds videos once streamed uploads take any file. */
 private fun ComposerAttachmentSources.galleryRequest(): PickVisualMediaRequest =
@@ -2451,3 +2508,18 @@ private fun goalObjectiveNote(objective: String): OpenCodeSessionComposerNote? {
         isError = over,
     )
 }
+
+/** The composer's model is the one whose usage limit ended the last turn (#1389). */
+@Composable
+private fun selectedModelOutOfUsage(
+    messages: List<SessionChatMessageItem>,
+    selected: ModelSelection?,
+): Boolean =
+    remember(messages, selected) {
+        selected != null &&
+            SessionChatPillSlots.isSelectedModelOutOfUsage(
+                messages = messages,
+                providerId = selected.option.providerId,
+                modelIds = setOf(selected.option.modelId, selected.wireModelId),
+            )
+    }

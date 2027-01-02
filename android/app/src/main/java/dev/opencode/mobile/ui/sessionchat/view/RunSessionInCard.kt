@@ -2,6 +2,7 @@ package dev.opencode.mobile.ui.sessionchat.view
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -9,8 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.session.NewSessionPlace
@@ -19,6 +22,7 @@ import dev.opencode.mobile.ui.components.OpenCodeBottomSheet
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetHeight
 import dev.opencode.mobile.ui.components.OpenCodeBottomSheetKeyboard
 import dev.opencode.mobile.ui.components.OpenCodeListItem
+import dev.opencode.mobile.ui.components.OpenCodeListItemStatusTone
 import dev.opencode.mobile.ui.components.OpenCodePickerCard
 import dev.opencode.mobile.ui.components.OpenCodePickerCardRow
 import dev.opencode.mobile.ui.components.OpenCodePickerCardTile
@@ -31,6 +35,7 @@ import dev.opencode.mobile.ui.components.compactHomePath
 import dev.opencode.mobile.ui.components.openCodeBottomSheetContentInset
 import dev.opencode.mobile.ui.components.resolvedBadge
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.sessionchat.NewSessionDraftPresentation
 import dev.opencode.mobile.ui.sessionchat.NewSessionDraftSheet
 import dev.opencode.mobile.ui.sessionchat.NewSessionDraftUiState
 import dev.opencode.mobile.ui.sessionchat.NewSessionWorktreeOption
@@ -174,57 +179,99 @@ fun NewSessionDraftSheets(
     )
 }
 
-/** Project sheet: search, Home's projects in Home order, and Add project…. */
+/** List rows inset their content by 16 dp; the sheet's header, search and footer by 20 dp. */
+private val ListItemContentInset = 16.dp
+private val ListItemSheetInset = 4.dp
+
+/** Project sheet: Home's projects in Home order, search for a long list, and Add project… pinned below. */
 @Composable
 fun NewSessionProjectSheet(
     visible: Boolean,
     state: NewSessionDraftUiState?,
     callbacks: NewSessionDraftCallbacks,
 ) {
+    val showsSearch = state?.showsProjectSearch == true
     OpenCodeBottomSheet(
         visible = visible,
-        title = stringResource(R.string.new_session_project),
+        title = stringResource(R.string.new_session_choose_project),
         onDismissRequest = callbacks.onDismissSheet,
-        height = OpenCodeBottomSheetHeight.Half,
-        keyboard = OpenCodeBottomSheetKeyboard.Keep,
+        // A searched list keeps its height while results come and go.
+        height = if (showsSearch) OpenCodeBottomSheetHeight.Half else OpenCodeBottomSheetHeight.FitAllContent,
+        keyboard = if (showsSearch) OpenCodeBottomSheetKeyboard.Expand else OpenCodeBottomSheetKeyboard.Dismiss,
         pinnedTop = {
-            OpenCodeTextInput(
-                value = state?.projectQuery.orEmpty(),
-                onValueChange = callbacks.onProjectQueryChange,
-                hint = stringResource(R.string.new_session_search_projects),
-                kind = OpenCodeTextInputKind.Search,
-                modifier =
-                    Modifier
-                        .openCodeBottomSheetContentInset()
-                        .padding(bottom = 8.dp)
-                        .testTag(NewSessionDraftTags.PROJECT_SEARCH),
-            )
+            if (showsSearch) {
+                OpenCodeTextInput(
+                    value = state?.projectQuery.orEmpty(),
+                    onValueChange = callbacks.onProjectQueryChange,
+                    hint = stringResource(R.string.new_session_search_projects),
+                    kind = OpenCodeTextInputKind.Search,
+                    modifier =
+                        Modifier
+                            .openCodeBottomSheetContentInset()
+                            .padding(bottom = 8.dp)
+                            .testTag(NewSessionDraftTags.PROJECT_SEARCH),
+                )
+            }
         },
+        pinnedBottom = { AddProjectFooter(onClick = callbacks.onAddProject) },
     ) {
         val rows = state?.projectRows.orEmpty()
-        if (rows.isEmpty()) {
+        if (rows.isEmpty() && !state?.projectQuery.isNullOrBlank()) {
             OpenCodeListItem(title = stringResource(R.string.new_session_no_project_matches), enabled = false)
         }
         rows.forEach { row ->
             OpenCodeListItem(
                 title = row.name,
-                subtitle = compactHomePath(row.path),
-                subtitleReadsLeftToRight = true,
+                subtitle =
+                    if (row.isMissing) {
+                        stringResource(R.string.new_session_folder_not_found)
+                    } else {
+                        compactHomePath(NewSessionDraftPresentation.projectLocation(row.name, row.path))
+                    },
+                subtitleReadsLeftToRight = !row.isMissing,
                 selected = row.selected,
                 startDecorator = badgeDecorator(row.badge),
                 onClick = { callbacks.onSelectProject(row.key) },
                 trailing = if (row.selected) ({ SelectedCheck() }) else null,
-                modifier = Modifier.testTag(NewSessionDraftTags.projectRow(row.name)),
+                modifier =
+                    Modifier
+                        .padding(horizontal = ListItemSheetInset)
+                        .testTag(NewSessionDraftTags.projectRow(row.name)),
             )
         }
-        OpenCodeListItem(
-            title = stringResource(R.string.new_session_add_project),
-            startDecorator = StartDecorator.Icon(OpenCodeIcons.Add, null),
-            onClick = callbacks.onAddProject,
-            modifier = Modifier.testTag(NewSessionDraftTags.ADD_PROJECT),
-        )
     }
 }
+
+/** Add project…, set apart from the list above it: an action, not one more project. */
+@Composable
+private fun AddProjectFooter(onClick: () -> Unit) {
+    HorizontalDivider(color = openCodeColor("border-weak-base"))
+    OpenCodeListItem(
+        title = stringResource(R.string.new_session_add_project),
+        titleTone = OpenCodeListItemStatusTone.Interactive,
+        startDecorator =
+            StartDecorator.IconCircle(
+                imageVector = OpenCodeIcons.CreateNewFolder,
+                contentDescription = null,
+                tone = OpenCodeListItemStatusTone.Interactive,
+            ),
+        onClick = onClick,
+        modifier =
+            Modifier
+                .padding(top = 4.dp)
+                .outset(ListItemContentInset)
+                .testTag(NewSessionDraftTags.ADD_PROJECT),
+    )
+}
+
+/** Widens the content by [inset] on both sides, past the parent's padding. */
+private fun Modifier.outset(inset: Dp): Modifier =
+    layout { measurable, constraints ->
+        val extra = inset.roundToPx()
+        val width = constraints.maxWidth + 2 * extra
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-extra, 0) }
+    }
 
 /** Worktree sheet: Local, New worktree, then the project's worktrees. */
 @Composable
@@ -314,7 +361,7 @@ private fun SelectedCheck() {
     Icon(
         imageVector = OpenCodeIcons.Check,
         contentDescription = stringResource(R.string.common_selected),
-        tint = openCodeColor("icon-strong-base"),
+        tint = openCodeColor("text-interactive-base"),
         modifier = Modifier.size(20.dp),
     )
 }

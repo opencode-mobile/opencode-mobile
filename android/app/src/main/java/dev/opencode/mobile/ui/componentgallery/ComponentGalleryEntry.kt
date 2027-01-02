@@ -40,6 +40,7 @@ enum class ComponentGalleryEntryId {
     ShellRow,
     StepRail,
     ActivityCard,
+    ActivityLine,
     WorkingIndicator,
     ReasoningRow,
     TopBar,
@@ -501,6 +502,13 @@ val ComponentGalleryEntries =
             id = ComponentGalleryEntryId.ActivityCard,
             title = "Activity Card",
             description = "Running steps on one live card that folds into a summary.",
+            category = ComponentGalleryCategory.Chat,
+        ),
+        ComponentGalleryEntry(
+            id = ComponentGalleryEntryId.ActivityLine,
+            title = "Activity Line",
+            description =
+                "A run of agent steps as one muted line of text with a chevron: the running step, then what the run did.",
             category = ComponentGalleryCategory.Chat,
         ),
         ComponentGalleryEntry(

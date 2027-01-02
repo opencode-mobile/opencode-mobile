@@ -26,26 +26,25 @@ class MessageTextCutMarkdownTest {
             Vector("Plain and **bold wor", "Plain and **bold wor**", "Plain and <b>bold wor</b>…"),
             Vector("Plain and *italic wor", "Plain and *italic wor*", "Plain and <i>italic wor</i>…"),
             Vector("Plain and _italic wor", "Plain and _italic wor_", "Plain and <i>italic wor</i>…"),
-            // The parser has no strikethrough: the whole message shows its tildes too.
-            Vector("Plain and ~~struck wor", "Plain and ~~struck wor", "Plain and ~~struck wor…"),
+            Vector("Plain and ~~struck wor", "Plain and ~~struck wor~~", "Plain and <s>struck wor</s>…"),
             Vector("Run `git log --one", "Run `git log --one`", "Run <code>git log --one</code>…"),
             Vector("See [the docs", "See the docs", "See the docs…"),
             Vector("See [the docs](https://example.com/pa", "See the docs", "See the docs…"),
             Vector("Look ![a diag", "Look ![a diag]()", "Look <img a diag>…"),
             Vector("Look ![a diagram](https://example.com/a.p", "Look ![a diagram](https://example.com/a.p)", "Look <img a diagram>…"),
             Vector("_italic and **bold wor", "_italic and **bold wor**_", "<i>italic and <b>bold wor</b></i>…"),
-            // `**bold *it***` would close the bold early, so the inner opener is dropped.
-            Vector("**bold and *it", "**bold and it**", "<b>bold and it</b>…"),
+            Vector("**bold and *it", "**bold and *it***", "<b>bold and <i>it</i></b>…"),
             Vector("Some **bold** and more wor", "Some **bold** and more wor", "Some <b>bold</b> and more wor…"),
             Vector(
                 "See [docs](https://example.com) and **mo",
                 "See [docs](https://example.com) and **mo**",
                 "See <a https://example.com>docs</a> and <b>mo</b>…",
             ),
-            Vector("Price \\*5 and more", "Price \\*5 and more", "Price \\*5 and more…"),
+            Vector("Price \\*5 and more", "Price \\*5 and more", "Price *5 and more…"),
             Vector("Run `a **b` and more wor", "Run `a **b` and more wor", "Run <code>a **b</code> and more wor…"),
             Vector("call some_function and mo", "call some_function and mo", "call some_function and mo…"),
             Vector("Some text **", "Some text", "Some text…"),
+            Vector("- [ ] run **the te", "- [ ] run **the te**", "- run <b>the te</b>…"),
             Vector("- one\n- item with **bold wor", "- one\n- item with **bold wor**", "- one\n- item with <b>bold wor</b>…"),
             Vector("## Title with *emph", "## Title with *emph*", "## Title with <i>emph</i>…"),
             Vector("Look:\n\n```\nlet **x = 1\nlet *y", "Look:\n\n```\nlet **x = 1\nlet *y", "Look:\n```let **x = 1\nlet *y…```"),
@@ -111,6 +110,7 @@ class MessageTextCutMarkdownTest {
                 is MarkdownInline.Text -> inline.text
                 is MarkdownInline.Strong -> "<b>" + inlines(inline.children) + "</b>"
                 is MarkdownInline.Emphasis -> "<i>" + inlines(inline.children) + "</i>"
+                is MarkdownInline.Strikethrough -> "<s>" + inlines(inline.children) + "</s>"
                 is MarkdownInline.Code -> "<code>" + inline.code + "</code>"
                 is MarkdownInline.Link -> "<a " + inline.destination + ">" + inlines(inline.children) + "</a>"
                 is MarkdownInline.ImageAlt -> "<img " + inline.alt + ">"

@@ -15,7 +15,7 @@ class OpenCodeMarkdownDetectorTest {
         )
     private val inlinePattern =
         Regex(
-            """(`[^`]+`)|(!?\[[^]]+]\([^)]+\))|(https?://\S+)|(<(https?://[^>\s]+)>)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|((^|[^\*])\*[^*\n]+\*($|[^\*]))|((^|[^_])_[^_\n]+_($|[^_]))""",
+            """(`[^`]+`)|(!?\[[^]]+]\([^)]+\))|(https?://\S+)|(<(https?://[^>\s]+)>)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(~~[^~\n]+~~)|((^|[^\*])\*[^*\n]+\*($|[^\*]))|((^|[^_])_[^_\n]+_($|[^_]))""",
         )
 
     private fun reference(text: String): Boolean = blockPattern.containsMatchIn(text) || inlinePattern.containsMatchIn(text)
@@ -52,6 +52,8 @@ class OpenCodeMarkdownDetectorTest {
                 "a ** b and __ and *\nsplit* and _\nsplit_",
                 "| one pipe and || two",
                 "-- and ** and __ and - - -x",
+                "~5 minutes, ~10 and ~~~~",
+                "~~split\nlines~~",
             )
         for (text in plain) {
             assertFalse(OpenCodeMarkdownDetector.shouldRender(text), "For ${describe(text)}")
@@ -89,6 +91,7 @@ class OpenCodeMarkdownDetectorTest {
                 "Open <http://example.com>.",
                 "This is **important**.",
                 "This is __important__.",
+                "This is ~~gone~~.",
                 "An *emphasised* word",
                 "snake_case_name",
                 "line one\u2028- item",
