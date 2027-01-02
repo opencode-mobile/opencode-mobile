@@ -1,5 +1,5 @@
 {
- "defaults": {"gap": 8, "padX": 16, "padStep": 12, "padLeast": 10, "menuLeast": 36, "fit": "tighten", "overflow": "share"},
+ "defaults": {"gap": 8, "padX": 16, "padStep": 12, "padLeast": 10, "menuLeast": 36, "touch": 44, "fit": "tighten", "overflow": "share"},
  "cases": [
   {"name": "the side room of the buttons themselves, exactly", "room": 292, "actions": [{"word": 52, "menu": 44}, {"word": 36}, {"word": 48}], "lines": [[128, 68, 80]], "menus": [44]},
   {"name": "more room goes to the gap", "room": 400, "actions": [{"word": 52, "menu": 44}, {"word": 36}, {"word": 48}], "lines": [[128, 68, 80]], "menus": [44]},
@@ -12,7 +12,7 @@
   {"name": "one less: two lines, and the first is longer than its half", "room": 247, "actions": [{"word": 52, "menu": 44}, {"word": 36}, {"word": 48}], "lines": [[128, 111], [247]], "menus": [44]},
   {"name": "noise from measuring is no width", "room": 291.97, "actions": [{"word": 52.02, "menu": 44}, {"word": 36.01}, {"word": 48.04}], "lines": [[128, 68, 80]], "menus": [44]},
   {"name": "a word takes whole units", "room": 291, "actions": [{"word": 51.1, "menu": 44}, {"word": 35.5}, {"word": 47.06}], "lines": [[120, 60, 72]], "menus": [44]},
-  {"name": "the room has whole units", "room": 291.9, "actions": [{"word": 52, "menu": 44}, {"word": 36}, {"word": 48}], "lines": [[120, 60, 72]], "menus": [44]},
+  {"name": "a room more than half a pixel short is not whole", "room": 291.4, "actions": [{"word": 52, "menu": 44}, {"word": 36}, {"word": 48}], "lines": [[120, 60, 72]], "menus": [44]},
   {"name": "a glyph and a line count as drawn", "room": 300, "gap": 1, "actions": [{"word": 52, "extra": 2, "menu": 44}, {"word": 36, "extra": 18}, {"word": 48, "extra": 1.2}], "lines": [[130, 86, 82]], "menus": [44]},
   {"name": "a shared line, exactly", "room": 366, "actions": [{"word": 150, "menu": 44}, {"word": 100}, {"word": 120}], "lines": [[226, 132], [366]], "menus": [44]},
   {"name": "a shared line at padStep", "room": 365, "actions": [{"word": 150, "menu": 44}, {"word": 100}, {"word": 120}], "lines": [[218, 139], [365]], "menus": [44]},
@@ -34,6 +34,8 @@
   {"name": "two that do not fit: a line each", "room": 300, "actions": [{"word": 52, "menu": 44}, {"word": 200}], "lines": [[300], [300]], "menus": [44]},
   {"name": "one alone", "room": 127, "actions": [{"word": 52, "menu": 44}], "lines": [[120]], "menus": [44]},
   {"name": "one alone, wider than the row", "room": 150, "actions": [{"word": 200}], "lines": [[150]], "menus": []},
-  {"name": "steps of the style's own", "room": 246, "padStep": 9, "padLeast": 8.5, "menuLeast": 40, "actions": [{"word": 52, "menu": 44}, {"word": 36}, {"word": 48}], "lines": [[109, 53, 65]], "menus": [40]}
+  {"name": "steps of the style's own", "room": 246, "padStep": 9, "padLeast": 8.5, "menuLeast": 40, "actions": [{"word": 52, "menu": 44}, {"word": 36}, {"word": 48}], "lines": [[109, 53, 65]], "menus": [40]},
+  {"name": "a short word: the first half keeps a touch at the last step", "room": 220, "actions": [{"word": 16, "menu": 44}, {"word": 36}, {"word": 48}], "lines": [[80, 56, 68]], "menus": [36]},
+  {"name": "a short word: the second half waits for the last step", "room": 228, "actions": [{"word": 16, "menu": 44}, {"word": 36}, {"word": 48}], "lines": [[88, 56, 68]], "menus": [44]}
  ]
 }

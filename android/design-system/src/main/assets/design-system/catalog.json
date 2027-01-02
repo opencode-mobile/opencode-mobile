@@ -1054,7 +1054,7 @@
         "actionOverflow": { "options": ["under", "squeeze", "halves"], "default": "under", "note": "`actionPlace: end` only: what happens when the longest word does not fit beside the action. README, Inline Notice. The last two can break the message inside a word, and follow apps that shipped so" },
         "bodyColor": { "options": ["text", "tone"], "default": "text", "note": "`tone` is the colour of the title, and `textMuted` in the tone `neutral`" },
         "announce": { "options": ["auto", "none"], "default": "auto", "note": "Whether a screen reader says it by itself when it appears" },
-        "accent": { "options": ["icon", "bar", "none"], "default": "icon" }
+        "accent": { "options": ["icon", "iconUnlessNeutral", "bar", "none"], "default": "icon", "note": "`iconUnlessNeutral` is `icon` for every tone but `neutral`" }
       } },
     { "id": "banner", "title": "Banner", "group": "feedback", "wave": 1,
       "summary": "A message across the top of the screen about the whole app or page.",

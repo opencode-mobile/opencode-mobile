@@ -1296,6 +1296,22 @@ test("an Action Row tightens before it breaks, keeps every word whole, and keeps
       // Two lines: the last one is the last action alone, and the line above is full.
       assert.ok(broke.lines === 2 && Math.abs(broke.shapes[2].w - broke.room) < 0.1 && Math.abs(broke.shapes[1].x + broke.shapes[1].w - broke.room) < 0.1, `${name}: ${JSON.stringify(broke)}`);
     }
+    // Less than half a pixel short is none: the same look, no word cut and nothing over the edge. A little more is a step.
+    for (const halves of ["joined", "apart"]) {
+      await draw("hex", { halves });
+      const wide = await at(900), need = Math.round(wide.shapes.reduce((n, s) => n + s.w, 2 * (wide.shapes[2].x - wide.shapes[1].x - wide.shapes[1].w))), sum = (x) => x.shapes.reduce((n, s) => n + s.w, 0), half = await page.evaluate(() => Math.min(1, 1 / devicePixelRatio) / 2);
+      const hair = await at(need - half + 0.1), more = await at(need - half - 0.1), last = hair.shapes[2];
+      assert.ok(hair.lines === 1 && sum(wide) - sum(hair) < half && last.x + last.w <= hair.room + 0.05 && hair.mains.every((x) => x.lines === 1), `${halves}: ${JSON.stringify(hair)}`);
+      assert.ok(sum(wide) - sum(more) > 2, `${halves}: ${JSON.stringify(more)}`);
+    }
+    // A short word: the first half of a joined Split Button keeps a touch for as long as the row is one line.
+    await draw("hex", { labels: ["A", "Once", "Always"] });
+    for (let width = 400, seen = 0; ; width -= 1) {
+      const now = await at(width);
+      if (now.lines > 1) { assert.ok(seen > 100, `${seen}`); break; }
+      assert.ok(now.shapes[0].w - now.menu >= 43.9, `${width}: ${JSON.stringify(now)}`);
+      seen += 1;
+    }
     // Loading keeps every frame, and right to left is the same row mirrored.
     for (const halves of ["joined", "apart"]) for (const width of [900, 250, 180]) {
       await draw("opencode", { halves });

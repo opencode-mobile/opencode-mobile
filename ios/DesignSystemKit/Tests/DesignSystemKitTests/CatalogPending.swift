@@ -46,6 +46,7 @@ enum CatalogPending {
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
         "listItem.selected: none",
+        "inlineNotice.accent: iconUnlessNeutral",
         "snackbar.fill: raised",
         "bottomSheet.foot: window",
         "topBar.actionFill: own",
