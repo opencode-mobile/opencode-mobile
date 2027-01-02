@@ -1369,6 +1369,14 @@ test("a size between two steps that is a strength has no unit, and a floating Su
 test("a Top Bar's title may open something, its subtitle has two slots, and the caller may say the whole", () => {
   const bar = (p, style = "linear", settings = {}) => ctx(style).withSettings("topBar", settings).render("topBar", { title: "Trip", ...p });
   assert.match(bar({ titleAction: true }), /role="heading"[^>]*><button type="button"[^>]*><span>Trip<\/span><svg/);
+  assert.doesNotMatch(bar({ titleAction: true }), /aria-expanded/, "nothing is said of a title that may lead to a page");
+  for (const titleOpen of [true, false]) assert.match(bar({ titleAction: true, titleOpen }), new RegExp(`<button[^>]*aria-expanded="${titleOpen}"`));
+  assert.doesNotMatch(bar({ titleOpen: true }), /aria-expanded/, "it counts only with titleAction");
+  const mine = bar({ actions: [], titleContent: "<b>Mine</b>", subtitle: "Three", status: "success", titleAction: true, accessibilityLabel: "Said" });
+  assert.match(mine, /ds-topBar-content"><b>Mine<\/b><\/div>/);
+  assert.doesNotMatch(mine, /Trip|Three|Said|role="heading"|<button/, "nothing of the bar's own is on it");
+  assert.doesNotMatch(bar({ titleContent: "<b>Mine</b>", search: { state: "empty" } }), /Mine/);
+  assert.doesNotMatch(bar({ titleContent: "<b>Mine</b>", size: "large" }), /Mine/);
   const both = bar({ subtitle: "Three", subtitleLeading: "<b>A</b>", subtitleTrailing: "<b>Z</b>", accessibilityLabel: "Trip, three, ready" });
   assert.match(both, /<b>A<\/b>.*Three.*<b>Z<\/b>/s);
   assert.match(both, /role="heading" aria-level="1" aria-label="Trip, three, ready"/);

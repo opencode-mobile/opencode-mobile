@@ -30,6 +30,8 @@ function samples() {
 const NUMBERS = join("samples", "numbers.json");
 /** How wide the actions of an Action Row are, with cases that every platform tests its own code against. */
 const ACTION_ROW = join("samples", "actionRow.json");
+/** Where the content in the place of a Top Bar's title stands, with cases that every platform tests its own code against. */
+const TOP_BAR = join("samples", "topBar.json");
 /** The steps an Action Row takes without a word of the style: README, "Sizes between two steps". */
 const ROW_STEPS = { padStep: 12, padLeast: 10 };
 const REFUSED = "glass.json";
@@ -44,7 +46,7 @@ function refused() {
 /** The files a renderer loads, relative to the spec folder. */
 function bundle() {
   const styles = readdirSync(join(source, "styles")).filter((f) => f.endsWith(".json")).sort();
-  return ["catalog.json", "icons.json", "screens.json", REFUSED, SAMPLES, NUMBERS, ACTION_ROW, ...styles.map((f) => join("styles", f))];
+  return ["catalog.json", "icons.json", "screens.json", REFUSED, SAMPLES, NUMBERS, ACTION_ROW, TOP_BAR, ...styles.map((f) => join("styles", f))];
 }
 
 function sync() {

@@ -13,7 +13,10 @@ internal object CatalogPending {
         emptySet<String>()
 
     val content =
-        emptySet<String>()
+        setOf(
+            "topBar.titleOpen",
+            "topBar.titleContent",
+        )
 
     val settings =
         setOf(

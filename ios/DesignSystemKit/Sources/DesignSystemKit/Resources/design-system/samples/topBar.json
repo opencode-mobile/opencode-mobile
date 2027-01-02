@@ -1,0 +1,15 @@
+{
+ "defaults": {"width": 360, "start": 0, "end": 0, "least": 48, "sides": 40, "align": "start"},
+ "cases": [
+  {"name": "nothing beside it: it starts at the row's start and may have all of it", "content": {"width": 120, "height": 40}, "x": 0, "room": 360, "row": 48},
+  {"name": "after a leading button and before an action", "start": 52, "end": 48, "content": {"width": 120, "height": 40}, "x": 52, "room": 260, "row": 48},
+  {"name": "wider than its room: it gets the room and no more", "start": 52, "end": 48, "content": {"width": 400, "height": 40}, "x": 52, "room": 260, "row": 48},
+  {"name": "it asks for the height of the row", "start": 52, "end": 48, "content": {"width": 120, "height": 48}, "x": 52, "room": 260, "row": 48},
+  {"name": "one line of it shows, and it still asks for both", "start": 52, "end": 48, "content": {"width": 120, "height": 48, "shown": 24}, "x": 52, "room": 260, "row": 48},
+  {"name": "lower than the row: in its middle", "content": {"width": 120, "height": 20}, "x": 0, "room": 360, "row": 48},
+  {"name": "taller than the row: the row grows with it", "start": 52, "end": 48, "content": {"width": 120, "height": 72}, "x": 52, "room": 260, "row": 72},
+  {"name": "taller than the row, which is fixed for a title: it grows all the same", "fixed": true, "start": 52, "end": 48, "content": {"width": 120, "height": 72}, "x": 52, "room": 260, "row": 72},
+  {"name": "centred: in the middle of the bar, not of its room", "align": "center", "start": 52, "end": 96, "content": {"width": 120, "height": 40}, "x": 120, "room": 212, "row": 48},
+  {"name": "centred, with no room for the middle: against the wider side", "align": "center", "start": 52, "end": 148, "content": {"width": 120, "height": 40}, "x": 92, "room": 160, "row": 48}
+ ]
+}

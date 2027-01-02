@@ -1500,3 +1500,55 @@ test("a busy Search Field has a named Spinner in the clear button's place, and a
     assert.deepEqual(got, { same: [0, 0, 0], named: "Searching", silent: true, edge: [0, 0, 0, true] });
   });
 });
+
+test("the content in the place of a Top Bar's title starts where a title does, and has the height it asks for", { skip }, async () => {
+  const { defaults, cases } = JSON.parse(readFileSync(new URL("../../../shared/design-system/samples/topBar.json", import.meta.url), "utf8"));
+  await inPage(async (page) => {
+    const seen = await page.evaluate((cases) => cases.map(({ width, start, end, least, sides, align, fixed, content, dir }) => {
+      const ctx = window.DSLibrary.createContext({ style: "linear", mode: "light" }).withSettings("topBar", { titleAlign: align, rowHeight: fixed ? "fixed" : "grows" });
+      const mine = `<div id="mine" style="box-sizing:border-box;inline-size:${content.width}px;max-inline-size:100%;block-size:${content.height}px"></div>`;
+      document.body.innerHTML = `<div dir="${dir}">${ctx.scope(ctx.render("topBar", { leading: "none", actions: [], titleContent: mine }))}</div>`;
+      const row = document.querySelector(".ds-topBar-row"), box = row.querySelector(".ds-topBar-content"), [a, b] = row.querySelectorAll(".ds-topBar-side");
+      Object.assign(row.style, { inlineSize: `${width}px`, minBlockSize: `${least}px` });
+      box.style.padding = "0";
+      for (const [side, w] of [[a, start], [b, end]]) { side.style.margin = "0"; if (w) side.innerHTML = `<i style="display:block;inline-size:${w}px;block-size:${sides}px"></i>`; }
+      const r = row.getBoundingClientRect(), m = document.querySelector("#mine").getBoundingClientRect(), x = dir === "rtl" ? r.right - m.right : m.left - r.left;
+      document.querySelector("#mine").style.inlineSize = "2000px";
+      return { x, width: m.width, height: m.height, room: document.querySelector("#mine").getBoundingClientRect().width, row: r.height, middle: m.top + m.height / 2 - r.top - r.height / 2 };
+    }), ["ltr", "rtl"].flatMap((dir) => cases.map((c) => ({ ...defaults, ...c, dir }))));
+    [...cases, ...cases].forEach((c, i) => assert.deepEqual(seen[i], { x: c.x, width: Math.min(c.content.width, c.room), height: c.content.height, room: c.room, row: c.row, middle: 0 }, `${c.name} ${i < cases.length ? "ltr" : "rtl"}`));
+    // In every style, with and without a button before it.
+    const off = await page.evaluate(() => {
+      const l = window.DSLibrary, off = [];
+      for (const { id } of l.styles) for (const leading of ["none", "back"]) for (const dir of ["ltr", "rtl"]) {
+        const ctx = l.createContext({ style: id, mode: "light" }), at = (props) => {
+          document.body.innerHTML = `<div dir="${dir}" style="width:390px">${ctx.scope(ctx.render("topBar", { leading, actions: [], title: "Trip", ...props }))}</div>`;
+          const text = document.querySelector(".ds-topBar-small > *"), range = document.createRange(); range.selectNodeContents(text);
+          const r = range.getBoundingClientRect(), bar = document.querySelector(".ds-topBar").getBoundingClientRect();
+          return [dir === "rtl" ? r.right : r.left, bar.height];
+        };
+        const title = at({}), mine = at({ titleContent: ctx.render("text", { role: ctx.settings("topBar").titleText, text: "Trip" }) });
+        if (title.some((x, i) => Math.abs(x - mine[i]) > 0.1)) off.push(`${id} ${leading} ${dir}: ${title} against ${mine}`);
+      }
+      return off;
+    });
+    assert.deepEqual(off, []);
+  });
+});
+
+test("the mark of a Top Bar's title turns while what it opens is open, and at once with less motion", { skip }, async () => {
+  await inPage(async (page) => {
+    const mark = (titleOpen) => page.evaluate((open) => {
+      const l = window.DSLibrary, style = l.styles.find((x) => x.id === "opencode"), ctx = l.createContext({ style: "opencode", mode: "light" });
+      document.body.innerHTML = ctx.scope(ctx.render("topBar", { title: "Trip", titleAction: true, titleOpen: open }));
+      const s = getComputedStyle(document.querySelector(".ds-topBar-titleAction > .ds-glyph"));
+      return { rotate: s.rotate, time: parseFloat(s.transitionDuration) * 1000, standard: style.motion.standard };
+    }, titleOpen);
+    const open = await mark(true), closed = await mark(false);
+    assert.deepEqual([open.rotate, closed.rotate], ["180deg", "none"]);
+    assert.equal(open.time, open.standard);
+    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    assert.equal((await mark(true)).time, 0);
+    await page.emulateMediaFeatures([]);
+  });
+});

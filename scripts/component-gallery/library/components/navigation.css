@@ -101,7 +101,7 @@
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton-badge { --side: var(--ds-topBar-actionSize); }
 .ds-topBar-group .ds-iconButton-badge.ds-iconButton-badge[data-on="glyph"] { --over: calc((var(--ds-topBar-actionSize) - var(--at)) / 2 - 50%); }
 .ds-topBar-title { display: grid; min-width: 0; }
-.ds-topBar-small > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-topBar-small:not(.ds-topBar-content) > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The state of what the page is about. The colours are Status Label's. */
 /* A status is worth reading whole, so its title takes a second line before it is cut short. */
 .ds-topBar-small > :has(> .ds-topBar-status) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
@@ -139,6 +139,12 @@
 .ds-topBar-titleAction { display: inline-flex; align-items: center; gap: var(--ds-space-xs); max-inline-size: 100%; padding: 0; padding-inline-end: var(--ds-space-xs); border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; border-radius: var(--ds-radius-sm); }
 .ds-topBar-titleAction > span:first-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-topBar-titleAction > .ds-glyph { flex: none; inline-size: var(--ds-topBar-titleMark, var(--ds-size-iconSm)); block-size: var(--ds-topBar-titleMark, var(--ds-size-iconSm)); color: var(--ds-ink-textMuted); }
+/* The caller's own in the title's place. It gets the room of a title and no more. */
+.ds-topBar-content { grid-template-columns: minmax(0, 1fr); }
+/* It turns while what the title opens is open. */
+.ds-topBar-titleAction > .ds-glyph { transition: rotate var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-topBar-titleAction[aria-expanded="true"] > .ds-glyph { rotate: 180deg; }
+@media (prefers-reduced-motion: reduce) { .ds-topBar-titleAction > .ds-glyph { transition: none; } }
 .ds-topBar[data-set-title-target="row"] .ds-topBar-titleAction { display: flex; inline-size: 100%; padding-inline-end: 0; }
 .ds-topBar[data-set-title-press="system"] .ds-topBar-titleAction { --ds-press-tint: transparent; }
 /* What stands beside the subtitle. The words are cut before it, unless the style keeps them. */
@@ -148,7 +154,7 @@
 .ds-topBar-slot { display: inline-flex; flex: none; align-items: center; max-inline-size: 100%; }
 .ds-topBar[data-set-subtitle-keeps="words"] .ds-topBar-line > .ds-topBar-subtitle { flex-shrink: 0; max-inline-size: 100%; }
 .ds-topBar[data-set-subtitle-keeps="words"] .ds-topBar-slot[data-end] { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; }
-.ds-topBar[data-set-row-height="fixed"] .ds-topBar-row { block-size: var(--ds-topBar-least, var(--ds-size-controlLg)); }
+.ds-topBar[data-set-row-height="fixed"] .ds-topBar-row:not(:has(> .ds-topBar-content)) { block-size: var(--ds-topBar-least, var(--ds-size-controlLg)); }
 .ds-topBar[data-set-overflow="cut"] .ds-topBar-row { flex-wrap: nowrap; }
 .ds-topBar[data-set-overflow="cut"] .ds-topBar-side { flex-wrap: nowrap; }
 /* It is read after the title all the same. */
