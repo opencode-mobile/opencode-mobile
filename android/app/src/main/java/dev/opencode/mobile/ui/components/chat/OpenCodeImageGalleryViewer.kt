@@ -41,6 +41,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -86,7 +87,8 @@ enum class OpenCodeImageViewerPageStatus {
  * Full-screen viewer over a group of images: pages horizontally, pinch and double-tap zoom, swipe
  * down or the close control to dismiss. [index] is the page the owner shows; the viewer reports
  * every settled page through [onIndexChange]. [onShare], when set, adds a Share action for the
- * current page. Chrome is white on the black scrim in both themes, because it sits on pictures.
+ * current page; [onRemove], when set and there is no Share, adds a Remove action for it (pictures
+ * not sent yet). Chrome is white on the black scrim in both themes, because it sits on pictures.
  *
  * Without [pageStatus] each page loads its full picture itself. With it, the owner loads full
  * pictures (a screen model): a page draws its thumbnail until its status is
@@ -102,6 +104,7 @@ fun OpenCodeImageGalleryViewer(
     onShare: ((index: Int) -> Unit)? = null,
     pageStatus: ((imageId: String) -> OpenCodeImageViewerPageStatus)? = null,
     onRetry: ((index: Int) -> Unit)? = null,
+    onRemove: ((index: Int) -> Unit)? = null,
 ) {
     if (images.isEmpty()) return
     val count = images.size
@@ -176,6 +179,7 @@ fun OpenCodeImageGalleryViewer(
                 name = images[chromePage].name,
                 onDismiss = onDismiss,
                 onShare = onShare?.let { share -> { share(chromePage) } },
+                onRemove = onRemove?.let { remove -> { remove(chromePage) } },
                 shareEnabled = chromeStatus == null || chromeStatus == OpenCodeImageViewerPageStatus.Full,
             )
             when (chromeStatus) {
@@ -197,14 +201,23 @@ private fun ViewerChrome(
     name: String?,
     onDismiss: () -> Unit,
     onShare: (() -> Unit)?,
+    onRemove: (() -> Unit)?,
     shareEnabled: Boolean,
 ) {
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
+                // Keeps the white controls readable over a light picture.
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.75f),
+                        0.75f to Color.Black.copy(alpha = 0.6f),
+                        1f to Color.Transparent,
+                    ),
+                )
                 .safeDrawingPadding()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -232,6 +245,14 @@ private fun ViewerChrome(
                     text = stringResource(R.string.component_image_viewer_share),
                     style = MaterialTheme.typography.labelLarge,
                     color = if (shareEnabled) Color.White else Color.White.copy(alpha = 0.4f),
+                )
+            }
+        } else if (onRemove != null) {
+            IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    OpenCodeIcons.Delete,
+                    contentDescription = stringResource(R.string.component_attachment_remove, name.orEmpty()),
+                    tint = Color.White,
                 )
             }
         } else {

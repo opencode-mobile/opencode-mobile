@@ -44,7 +44,8 @@ class ProjectsApi private constructor(
             .get()
             .get("api/location") {
                 applyLocationDirectory(directory)
-            }.body()
+            }.requireSuccess()
+            .body()
 
     companion object {
         /** The project a v2 location answer names; `canonical` is the main checkout every worktree shares. */

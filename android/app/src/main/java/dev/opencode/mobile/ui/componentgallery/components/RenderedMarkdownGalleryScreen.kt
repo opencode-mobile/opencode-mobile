@@ -1,21 +1,19 @@
 package dev.opencode.mobile.ui.componentgallery.components
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.opencode.mobile.ui.components.OpenCodeAssistantMessage
 import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
 import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessage
 import dev.opencode.mobile.ui.components.OpenCodeRenderedMarkdown
+import dev.opencode.mobile.ui.components.OpenCodeRenderedMarkdownVariant
 
 @Composable
 fun RenderedMarkdownGalleryScreen(
@@ -36,23 +34,24 @@ fun RenderedMarkdownGalleryScreen(
             }
         }
 
-        if (selected.usesOutgoingMessage) {
+        RenderedMarkdownSample(selected)
+    }
+}
+
+/** A sample where the app shows it: in a message, or straight on the app background. */
+@Composable
+internal fun RenderedMarkdownSample(sample: RenderedMarkdownGalleryMock) {
+    when (sample.variant) {
+        OpenCodeRenderedMarkdownVariant.AssistantMessage ->
+            OpenCodeAssistantMessage(text = sample.rawMarkdown, renderedMarkdown = sample.document, modifier = Modifier.fillMaxWidth())
+        OpenCodeRenderedMarkdownVariant.OutgoingMessage ->
             OpenCodeOutgoingMessage(
-                text = selected.rawMarkdown,
-                renderedMarkdown = selected.document,
+                text = sample.rawMarkdown,
+                renderedMarkdown = sample.document,
                 metadataLabel = "Build · Claude Sonnet · just now",
                 modifier = Modifier.fillMaxWidth(),
             )
-        } else {
-            OpenCodeRenderedMarkdown(
-                document = selected.document,
-                variant = selected.variant,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-            )
-        }
+        OpenCodeRenderedMarkdownVariant.Standalone ->
+            OpenCodeRenderedMarkdown(document = sample.document, variant = sample.variant, modifier = Modifier.fillMaxWidth())
     }
 }

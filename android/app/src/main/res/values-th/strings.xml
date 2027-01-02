@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ถูกล็อกอยู่</string>
     <string name="privacy_cover_unlock">ปลดล็อก</string>
     <string name="servers_title">เซิร์ฟเวอร์</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">การเชื่อมต่อเซิร์ฟเวอร์ที่บันทึกไว้ %1$d รายการ</item>
-    </plurals>
-    <string name="servers_saved">บันทึกแล้ว</string>
     <string name="server_health_title">สถานะเซิร์ฟเวอร์</string>
     <string name="server_health_now">ตอนนี้</string>
     <string name="server_health_range_hour">1 ชม.</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">ออฟไลน์</string>
     <string name="server_health_status_auth_failed">ยืนยันตัวตนไม่สำเร็จ</string>
     <string name="server_health_status_stopped">ไม่ได้วัด</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">เวลาทำงาน %1$s · วันนี้เชื่อมต่อใหม่ %2$d ครั้ง</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">เชื่อมต่อใหม่ %1$d ครั้งใน 24 ชม.</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">กำลังวัด…</string>
-    <string name="server_health_details">รายละเอียด</string>
     <string name="server_health_open_details">เปิดสถานะเซิร์ฟเวอร์</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ที่แล้ว</string>
@@ -272,8 +266,6 @@
     <string name="common_terminal">เทอร์มินัล</string>
     <string name="common_selected">เลือกแล้ว</string>
     <string name="home_sessions_title">เซสชัน</string>
-    <string name="home_servers_sheet_using_now">กำลังใช้</string>
-    <string name="home_servers_sheet_switch_to">สลับไปที่</string>
     <string name="home_servers_sheet_manage">จัดการในการตั้งค่า</string>
     <string name="home_servers_sheet_sign_in_failed">ลงชื่อเข้าใช้ไม่สำเร็จ</string>
     <string name="home_servers_sheet_sign_in_failed_hint">เซิร์ฟเวอร์ปฏิเสธการลงชื่อเข้าใช้ที่บันทึกไว้</string>
@@ -300,21 +292,13 @@
         <item quantity="other">%1$d โปรเจกต์</item>
     </plurals>
     <string name="home_main_checkout">checkout หลัก</string>
-    <plurals name="home_worktree_count">
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="other">worktree ทั้งหมด %1$d รายการ</item>
     </plurals>
     <plurals name="home_running_count">
         <item quantity="other">กำลังทำงาน %1$d</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="other">แสดงทั้งหมด %1$d</item>
-    </plurals>
     <string name="home_show_fewer">แสดงน้อยลง</string>
-    <string name="home_show_worktrees">แสดง worktree ของ %1$s</string>
-    <string name="home_hide_worktrees">ซ่อน worktree ของ %1$s</string>
     <string name="home_reorder_note">แตะโปรเจกต์เพื่อเปลี่ยนไอคอน ลากเพื่อจัดลำดับใหม่ worktree จะอยู่กับโปรเจกต์ของตัวเอง</string>
     <string name="home_session_actions_title">การดำเนินการกับเซสชัน</string>
     <string name="home_session_actions_rename">เปลี่ยนชื่อเซสชัน</string>
@@ -584,6 +568,7 @@
     <string name="session_chat_variant_default">ค่าเริ่มต้น</string>
     <string name="session_chat_model_chip_placeholder">โมเดล</string>
     <string name="session_chat_model_chip_loading">กำลังโหลดโมเดล…</string>
+    <string name="session_chat_folder_missing">ไม่พบโฟลเดอร์บนเซิร์ฟเวอร์ อาจถูกย้ายหรือลบไปแล้ว</string>
     <string name="session_chat_model_notice_load_failed">โหลดโมเดลไม่ได้ แตะโมเดลเพื่อลองอีกครั้ง</string>
     <string name="session_chat_model_notice_none_usable">ไม่มีโมเดลที่ใช้งานได้ แตะโมเดลเพื่อลองอีกครั้ง</string>
     <string name="session_chat_model_notice_variant_unavailable">ระดับการให้เหตุผลที่จำไว้ใช้ไม่ได้ จึงใช้ค่าเริ่มต้นแทน</string>
@@ -621,6 +606,7 @@
     <string name="session_chat_activity_review_permission_request">ตรวจสอบคำขอสิทธิ์</string>
     <string name="session_chat_activity_answer_question">ตอบคำถาม</string>
     <string name="session_chat_activity_request_failed">คำขอล้มเหลว</string>
+    <string name="session_chat_activity_usage_limit">ถึงขีดจำกัดการใช้งานแล้ว</string>
     <string name="session_chat_activity_btw_failed">/btw ล้มเหลว · ลองอีกครั้ง</string>
     <string name="session_chat_activity_btw_failed_count">/btw ล้มเหลว ×%1$d · ลองอีกครั้ง</string>
     <string name="session_chat_activity_btw_ready">คำตอบ /btw พร้อมแล้ว</string>
@@ -674,6 +660,7 @@
     <string name="new_session_discard_draft">ทิ้งฉบับร่าง</string>
     <string name="new_session_run_in_caption">รันเซสชันใน</string>
     <string name="new_session_project">โปรเจกต์</string>
+    <string name="new_session_choose_project">เลือกโปรเจกต์</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">เริ่มจาก</string>
     <string name="new_session_local">ในเครื่อง</string>
@@ -682,6 +669,7 @@
     <string name="new_session_created_on_send">สร้างเมื่อคุณส่ง</string>
     <string name="new_session_search_projects">ค้นหาโปรเจกต์</string>
     <string name="new_session_no_project_matches">ไม่พบโปรเจกต์ที่ตรงกัน</string>
+    <string name="new_session_folder_not_found">ไม่พบโฟลเดอร์</string>
     <string name="new_session_add_project">เพิ่มโปรเจกต์…</string>
     <string name="new_session_run_in_project">รันใน %1$s</string>
     <string name="new_session_current_checkout">%1$s · เช็กเอาต์ปัจจุบัน</string>
@@ -847,6 +835,36 @@
     <string name="timeline_step_skill_named">ทักษะ %1$s</string>
     <string name="timeline_step_thought_duration">คิดแล้ว · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">แก้ไข %1$s แล้ว</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="other">แก้ไข %1$d ไฟล์แล้ว</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="other">รัน %1$d คำสั่งแล้ว</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">ใช้ %1$s แล้ว</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="other">ใช้ %1$d เอเจนต์แล้ว</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">อ่าน %1$s แล้ว</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="other">อ่าน %1$d ไฟล์แล้ว</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">ค้นหา %1$s แล้ว</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="other">ค้นหาแล้ว %1$d ครั้ง</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">ดึงข้อมูล %1$s แล้ว</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="other">ดึงข้อมูล %1$d หน้าแล้ว</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="other">ใช้ %1$d เครื่องมือแล้ว</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="other">คิดแล้ว %1$d ครั้ง</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">สำรวจแล้ว — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">คุณ</string>
@@ -886,6 +904,10 @@
     <string name="timeline_failure_session_work_failed">งานของเซสชันล้มเหลว</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">เลือกโมเดล</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="other">%1$d ครั้ง</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">ย่อบริบท</string>
     <string name="session_chat_compact_status">กำลังย่อบริบท…</string>
     <string name="session_chat_turn_sending">กำลังส่ง…</string>
@@ -1069,6 +1091,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">หนึ่งบรรทัดต่อหนึ่งขั้นตอนบนราง อัปเดตสดขณะเอเจนต์ทำงาน</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Activity Card</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">ขั้นตอนที่กำลังทำงานแสดงในการ์ดเดียวแบบเรียลไทม์ แล้วย่อเป็นสรุป</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimal</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">หนึ่งบรรทัดเรียบๆ ต่อขั้นตอนที่ต่อเนื่องกันแต่ละชุด ดูรายละเอียดได้ในแตะเดียว</string>
     <string name="session_chat_sheet_picker_model">โมเดล</string>
     <string name="session_chat_sheet_picker_agent_mode">โหมดเอเจนต์</string>
     <string name="session_chat_sheet_picker_back_to_providers">กลับไปที่ผู้ให้บริการ</string>
@@ -1222,6 +1246,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">หนึ่งบรรทัดต่อหนึ่งขั้นตอนบนราง อัปเดตสดขณะเอเจนต์ทำงาน</string>
     <string name="settings_timeline_style_activity_card_title">Activity Card</string>
     <string name="settings_timeline_style_activity_card_subtitle">ขั้นตอนที่กำลังทำงานแสดงในการ์ดเดียวแบบเรียลไทม์ แล้วย่อเป็นสรุป</string>
+    <string name="settings_timeline_style_minimal_title">Minimal</string>
+    <string name="settings_timeline_style_minimal_subtitle">หนึ่งบรรทัดเรียบๆ ต่อขั้นตอนที่ต่อเนื่องกันแต่ละชุด ดูรายละเอียดได้ในแตะเดียว</string>
     <string name="settings_follow_up_title">การส่งระหว่างทำงาน</string>
     <string name="settings_follow_up_steer">ชี้นำ</string>
     <string name="settings_follow_up_queue">คิว</string>
@@ -1270,6 +1296,11 @@
     <string name="settings_rate_app_subtitle">รีวิวช่วยให้คนอื่นพบแอปนี้</string>
     <string name="settings_star_on_github_title">ติดดาวบน GitHub</string>
     <string name="settings_follow_on_x_title">ติดตามบน X</string>
+    <string name="settings_support_us_title">สนับสนุนเรา</string>
+    <string name="settings_support_us_subtitle">ให้คะแนน ติดดาว หรือติดตาม</string>
+    <string name="support_us_body">OpenCode Mobile ใช้ฟรีและเป็นโอเพนซอร์ส มีวิธีง่ายๆ ไม่กี่วิธีที่คุณช่วยเราได้</string>
+    <string name="support_prompt_see_how">ดูวิธีช่วยเรา</string>
+    <string name="support_prompt_not_now">ไว้คราวหน้า</string>
     <string name="diagnostics_title">บันทึกการวินิจฉัย</string>
     <string name="diagnostics_loading">กำลังโหลดบันทึกการวินิจฉัย</string>
     <string name="diagnostics_entries_title">รายการ</string>
@@ -1579,11 +1610,17 @@
     <string name="dictation_record_more">บันทึกเพิ่ม</string>
     <string name="dictation_rerecord">บันทึกใหม่</string>
     <string name="dictation_insert_all">แทรกทั้งหมด</string>
+    <string name="dictation_send_all">ส่งทั้งหมด</string>
+    <string name="dictation_review_instead">ตรวจทานก่อนส่ง</string>
+    <string name="dictation_will_send">จะส่งอัตโนมัติเมื่อถอดเสียงเสร็จ</string>
+    <string name="dictation_changed">ข้อความที่ถอดเสียงมีการเปลี่ยนแปลง ตรวจทานก่อนส่ง</string>
+    <string name="dictation_incomplete">การถอดเสียงหยุดก่อนเสร็จ ยังไม่ได้ส่งอะไร</string>
     <string name="dictation_discard">ทิ้งการถอดเสียงพูด</string>
     <string name="dictation_clear_selection">ยกเลิกการเลือก</string>
     <string name="dictation_delete_recording">ลบการบันทึก</string>
     <string name="dictation_cancel_recording">ยกเลิกการบันทึก</string>
     <string name="dictation_done">เสร็จสิ้น</string>
+    <string name="dictation_review">ตรวจทาน</string>
     <plurals name="dictation_recording_count">
         <item quantity="other">การบันทึก %d รายการ</item>
     </plurals>
@@ -1616,6 +1653,9 @@
     <string name="component_composer_model_effort">โมเดล %1$s, ระดับการให้เหตุผล %2$s</string>
     <string name="component_activity_card_working">กำลังทำงาน</string>
     <string name="component_activity_card_opens_activity">%1$s, เปิดกิจกรรม</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="other">ล้มเหลว %1$d รายการ</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, กำลังโหลด</string>
     <string name="session_list_dock_new_session">เซสชันใหม่</string>
     <string name="component_composer_always_allows">อนุญาตเสมอ: %1$s</string>
@@ -1769,6 +1809,15 @@
     <string name="component_truncation_row_full_message_title">แสดงข้อความทั้งหมด</string>
     <string name="component_truncation_row_full_message_caption">แสดง %1$s จาก %2$s ตัวอักษร</string>
     <string name="component_truncation_row_full_message_hint">เปิดข้อความทั้งหมด</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">รีโพ · %1$s</string>
+    <string name="component_link_card_file">ไฟล์ · %1$s</string>
+    <string name="component_link_card_folder">โฟลเดอร์ · %1$s</string>
+    <string name="component_link_card_release">รีลีส · %1$s</string>
+    <string name="component_link_card_commit">คอมมิต · %1$s</string>
+    <string name="component_link_card_discussion">การสนทนา · %1$s</string>
+    <string name="component_link_card_local_server">เซิร์ฟเวอร์ภายใน · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">อีก %1$d ลิงก์</item>
     </plurals>
@@ -1838,6 +1887,15 @@
     <string name="component_activity_sheet_working_count">กำลังทำงาน %1$d</string>
     <string name="session_list_status_retrying">กำลังลองอีกครั้ง</string>
     <string name="component_attachment_remove">นำ %1$s ออก</string>
+    <string name="component_composer_attachments_show_all">ดูทั้งหมด</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">ดูทั้งหมด ไฟล์แนบ %1$d รายการ</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">ไฟล์แนบ %1$d รายการ</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">นำออกทั้งหมด</string>
+    <string name="component_composer_attachments_remove_all_title">นำไฟล์แนบทั้งหมดออกหรือไม่</string>
     <string name="component_composer_send_steer">ส่งแบบชี้นำ</string>
     <string name="component_composer_next_permission">คำขอสิทธิ์ถัดไป</string>
     <string name="session_list_dock_project_filter">ตัวกรองโปรเจกต์</string>

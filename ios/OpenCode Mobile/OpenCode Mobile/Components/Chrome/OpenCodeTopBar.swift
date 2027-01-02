@@ -10,13 +10,17 @@ private let topBarVerticalPadding: CGFloat = 12
 private let topBarItemSpacing: CGFloat = 8
 private let topBarTitleSpacing: CGFloat = 12
 /// Screen-edge inset for the title when leading is `.none`.
-private let topBarTitleEdgeInsetWhenNoLeading: CGFloat = 18
+private let topBarTitleEdgeInsetWhenNoLeading: CGFloat = 16
 private let topBarSubtitleSpacing: CGFloat = 0
 private let topBarTitleBlockHeight: CGFloat = 48
 private let topBarIconButtonSize: CGFloat = 40
 
 enum OpenCodeTopBarSubtitleAccessory {
     case statusDot(OpenCodeSessionConnectionStatus)
+    /// The dot sits after the title and only changes color. The status text appears under the
+    /// title while the connection needs attention; see `OpenCodeQuietConnectionStatusState` for
+    /// when. Any `subtitle` is ignored.
+    case quietStatus(OpenCodeSessionConnectionStatus)
 }
 
 enum OpenCodeTopBarSubtitleLeading {
@@ -286,7 +290,15 @@ struct OpenCodeTopBar: View {
 
     @ViewBuilder
     private var titleContent: some View {
-        if let title {
+        if let title, case let .quietStatus(status)? = subtitleAccessory {
+            OpenCodeTopBarQuietTitle(
+                title: title,
+                status: status,
+                minHeight: topBarTitleBlockHeight,
+                onTitleClick: onTitleClick,
+                titleMenuExpanded: titleMenuExpanded
+            )
+        } else if let title {
             Group {
                 if subtitle != nil || subtitleAccessory != nil {
                     VStack(alignment: .leading, spacing: topBarSubtitleSpacing) {
@@ -313,7 +325,8 @@ struct OpenCodeTopBar: View {
         let status: OpenCodeSessionConnectionStatus? =
             switch subtitleAccessory {
             case let .statusDot(value): value
-            case nil: nil
+            // Drawn by OpenCodeTopBarQuietTitle, never as a second line here.
+            case .quietStatus, nil: nil
             }
         let hasSubtitle = subtitle != nil
 
@@ -379,7 +392,7 @@ struct OpenCodeTopBar: View {
         switch subtitleAccessory {
         case let .statusDot(status):
             parts.append(String(localized: status.accessibilityLabel))
-        case nil:
+        case .quietStatus, nil:
             break
         }
         if parts.isEmpty { return title }
@@ -396,10 +409,7 @@ struct OpenCodeTopBar: View {
                         .foregroundStyle(OpenCodeColors.textStrong)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    OpenCodeIconImage(icon: .keyboardArrowDown, size: 18)
-                        .foregroundStyle(OpenCodeColors.textBase)
-                        .fixedSize()
-                        .accessibilityHidden(true)
+                    OpenCodeTopBarTitleChevron(expanded: titleMenuExpanded, tint: OpenCodeColors.textBase)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

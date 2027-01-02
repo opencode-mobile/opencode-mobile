@@ -3,12 +3,14 @@ package dev.opencode.mobile.ui.components
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import dev.opencode.designsystem.components.feedback.DSStatusLabel
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.mobile.R
+import dev.opencode.mobile.theme.openCodeColor
 
 enum class OpenCodeSessionConnectionStatus(
     @param:StringRes val label: Int,
@@ -38,6 +40,17 @@ fun OpenCodeConnectionStatusLabel(
         maxLines = 1,
     )
 }
+
+/** For a dot that stands apart from the word, as in the quiet title of a top bar. */
+@Composable
+internal fun OpenCodeSessionConnectionStatus.dotColor(): Color =
+    when (this) {
+        OpenCodeSessionConnectionStatus.Live -> openCodeColor("success")
+        OpenCodeSessionConnectionStatus.Connecting -> openCodeColor("warning")
+        OpenCodeSessionConnectionStatus.Offline,
+        OpenCodeSessionConnectionStatus.AuthFailed,
+        -> openCodeColor("error")
+    }
 
 private val OpenCodeSessionConnectionStatus.libraryTone: DSStatusLabelTone
     get() =

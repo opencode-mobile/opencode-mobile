@@ -12,13 +12,13 @@ struct OpenCodeTextTests {
     @Test func pluralKeyPicksTheQuantity() {
         func label(_ count: Int) -> String {
             OpenCodeText(LocalizedStringResource(
-                "servers.profile_count",
-                defaultValue: "\(count) Connection Profiles"
+                "server_health.reconnects_summary",
+                defaultValue: "\(count) reconnects"
             )).resolved
         }
 
-        #expect(label(1) == "1 Connection Profile")
-        #expect(label(3) == "3 Connection Profiles")
+        #expect(label(1) == "1 reconnect")
+        #expect(label(3) == "3 reconnects")
     }
 
     @Test func placeholderArgumentStaysVerbatim() {

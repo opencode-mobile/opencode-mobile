@@ -5,6 +5,7 @@ import dev.opencode.mobile.domain.shell.AgentShellOutput
 import dev.opencode.mobile.domain.shell.AgentShellRepository
 import dev.opencode.mobile.domain.shell.AgentShellSession
 import dev.opencode.mobile.domain.shell.AgentShellStatus
+import dev.opencode.mobile.domain.shell.RunningShellMemory
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatShells
 import dev.opencode.mobile.ui.sessionchat.region.SessionChatShellsCopy
 import kotlinx.coroutines.CompletableDeferred
@@ -41,6 +42,32 @@ class SessionChatShellsTest {
             )
             assertEquals(AgentShellSession("ses_test", "/tmp/project", emptyFlow()).sessionId, repository.boundSession?.sessionId)
             assertEquals("/tmp/project", repository.boundSession?.directory)
+        }
+
+    @Test
+    fun reopenedSessionStartsWithTheShellsLastSeenRunning() =
+        runTest {
+            val first = region()
+            repository.shells.value = listOf(shell("sh_1"), shell("sh_2").copy(status = AgentShellStatus.Exited(0)))
+            runCurrent()
+            first.reset()
+
+            // Bound, but the server's list has not answered yet.
+            val reopened = SessionChatShells(repository, backgroundScope)
+            reopened.bind("ses_test", "/tmp/project", emptyFlow())
+            assertEquals(
+                listOf("sh_1"),
+                reopened.state.value.shells
+                    .map { it.id },
+            )
+
+            repository.shells.value = emptyList()
+            runCurrent()
+            assertTrue(
+                reopened.state.value.shells
+                    .isEmpty(),
+            )
+            assertTrue(repository.lastSeenRunning("ses_test").isEmpty())
         }
 
     @Test
@@ -251,6 +278,14 @@ class SessionChatShellsTest {
         val outputRunningFlags = mutableListOf<Boolean>()
         val stopped = mutableListOf<String>()
         val stopResult = CompletableDeferred<Unit>()
+        private val memory = RunningShellMemory()
+
+        override fun lastSeenRunning(sessionId: String) = memory.running(sessionId)
+
+        override fun noteSeen(
+            shells: List<AgentShell>,
+            sessionId: String,
+        ) = memory.note(shells, sessionId)
 
         override fun shells(session: AgentShellSession): Flow<List<AgentShell>> {
             boundSession = session

@@ -19,10 +19,6 @@ internal object HomeText {
 
     fun runningCount(count: Int): UiText = UiText.plural(R.plurals.home_running_count, count)
 
-    fun showAll(count: Int): UiText = UiText.plural(R.plurals.home_show_all, count)
-
-    val showFewer: UiText get() = UiText.resource(R.string.home_show_fewer)
-
     val reorderNote: UiText get() = UiText.resource(R.string.home_reorder_note)
 
     fun joinedProject(displayName: String): UiText = UiText.resource(R.string.home_snackbar_joined_project, displayName)

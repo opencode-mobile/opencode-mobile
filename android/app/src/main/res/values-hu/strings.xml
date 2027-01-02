@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">Az OpenCode Mobile zárolva van</string>
     <string name="privacy_cover_unlock">Feloldás</string>
     <string name="servers_title">Kiszolgálók</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d mentett kiszolgálókapcsolat</item>
-        <item quantity="other">%1$d mentett kiszolgálókapcsolat</item>
-    </plurals>
-    <string name="servers_saved">Mentett</string>
     <string name="server_health_title">Kiszolgáló állapota</string>
     <string name="server_health_now">most</string>
     <string name="server_health_range_hour">1 ó</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Hitelesítés sikertelen</string>
     <string name="server_health_status_stopped">Nincs mérés</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Üzemidő %1$s · %2$d újracsatlakozás ma</item>
-        <item quantity="other">Üzemidő %1$s · %2$d újracsatlakozás ma</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d újracsatlakozás 24 ó alatt</item>
+        <item quantity="other">%1$d újracsatlakozás 24 ó alatt</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mérés…</string>
-    <string name="server_health_details">Részletek</string>
     <string name="server_health_open_details">Kiszolgáló állapotának megnyitása</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ezelőtt</string>
@@ -275,8 +268,6 @@
     <string name="common_terminal">Terminál</string>
     <string name="common_selected">Kiválasztva</string>
     <string name="home_sessions_title">Munkamenetek</string>
-    <string name="home_servers_sheet_using_now">Jelenleg használt</string>
-    <string name="home_servers_sheet_switch_to">Váltás erre</string>
     <string name="home_servers_sheet_manage">Kezelés a Beállításokban</string>
     <string name="home_servers_sheet_sign_in_failed">Sikertelen bejelentkezés</string>
     <string name="home_servers_sheet_sign_in_failed_hint">A kiszolgáló elutasította a mentett bejelentkezést.</string>
@@ -304,10 +295,6 @@
         <item quantity="other">%1$d projekt</item>
     </plurals>
     <string name="home_main_checkout">fő checkout</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="other">%1$d worktree</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Az összes worktree (%1$d)</item>
         <item quantity="other">Az összes worktree (%1$d)</item>
@@ -316,13 +303,7 @@
         <item quantity="one">%1$d fut</item>
         <item quantity="other">%1$d fut</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Az összes (%1$d) megjelenítése</item>
-        <item quantity="other">Az összes (%1$d) megjelenítése</item>
-    </plurals>
     <string name="home_show_fewer">Kevesebb megjelenítése</string>
-    <string name="home_show_worktrees">%1$s worktree-jeinek megjelenítése</string>
-    <string name="home_hide_worktrees">%1$s worktree-jeinek elrejtése</string>
     <string name="home_reorder_note">Koppints egy projektre az ikonja módosításához. Húzással átrendezheted. A worktree-k a projektjükkel maradnak.</string>
     <string name="home_session_actions_title">Munkamenet műveletei</string>
     <string name="home_session_actions_rename">Munkamenet átnevezése</string>
@@ -597,6 +578,7 @@
     <string name="session_chat_variant_default">Alapértelmezett</string>
     <string name="session_chat_model_chip_placeholder">Modell</string>
     <string name="session_chat_model_chip_loading">Modell betöltése…</string>
+    <string name="session_chat_folder_missing">A mappa nem található a kiszolgálón. Lehet, hogy áthelyezték vagy törölték.</string>
     <string name="session_chat_model_notice_load_failed">A modellek betöltése nem sikerült. Koppints a „Modell” gombra az újrapróbáláshoz.</string>
     <string name="session_chat_model_notice_none_usable">Nincs használható modell. Koppints a „Modell” gombra az újrapróbáláshoz.</string>
     <string name="session_chat_model_notice_variant_unavailable">A megjegyzett variáns nem érhető el. Az Alapértelmezett lesz használatban.</string>
@@ -637,6 +619,7 @@
     <string name="session_chat_activity_review_permission_request">Engedélykérés megtekintése</string>
     <string name="session_chat_activity_answer_question">Válaszolj a kérdésre</string>
     <string name="session_chat_activity_request_failed">A kérés sikertelen</string>
+    <string name="session_chat_activity_usage_limit">Elérted a használati korlátot</string>
     <string name="session_chat_activity_btw_failed">/btw sikertelen · Próbáld újra</string>
     <string name="session_chat_activity_btw_failed_count">/btw sikertelen ×%1$d · Próbáld újra</string>
     <string name="session_chat_activity_btw_ready">/btw válasz kész</string>
@@ -699,6 +682,7 @@
     <string name="new_session_discard_draft">Piszkozat elvetése</string>
     <string name="new_session_run_in_caption">Munkamenet futtatása itt:</string>
     <string name="new_session_project">Projekt</string>
+    <string name="new_session_choose_project">Projekt kiválasztása</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Kiindulópont</string>
     <string name="new_session_local">Helyi</string>
@@ -707,6 +691,7 @@
     <string name="new_session_created_on_send">Küldéskor jön létre</string>
     <string name="new_session_search_projects">Projektek keresése</string>
     <string name="new_session_no_project_matches">Nincs egyező projekt</string>
+    <string name="new_session_folder_not_found">A mappa nem található</string>
     <string name="new_session_add_project">Projekt hozzáadása…</string>
     <string name="new_session_run_in_project">Futtatás itt: %1$s</string>
     <string name="new_session_current_checkout">%1$s · jelenlegi checkout</string>
@@ -900,6 +885,44 @@
     <string name="timeline_step_skill_named">Képesség: %1$s</string>
     <string name="timeline_step_thought_duration">Gondolkodás · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Szerkesztve: %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d fájl szerkesztve</item>
+        <item quantity="other">%1$d fájl szerkesztve</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d parancs futtatva</item>
+        <item quantity="other">%1$d parancs futtatva</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Használva: %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d ügynök használva</item>
+        <item quantity="other">%1$d ügynök használva</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Elolvasva: %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d fájl elolvasva</item>
+        <item quantity="other">%1$d fájl elolvasva</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Keresve: %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d keresés végrehajtva</item>
+        <item quantity="other">%1$d keresés végrehajtva</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Lekérve: %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d oldal lekérve</item>
+        <item quantity="other">%1$d oldal lekérve</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d eszköz használva</item>
+        <item quantity="other">%1$d eszköz használva</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">%1$d alkalommal gondolkodott</item>
+        <item quantity="other">%1$d alkalommal gondolkodott</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Átvizsgálva — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Te</string>
@@ -943,6 +966,11 @@
     <string name="timeline_failure_session_work_failed">A munkamenet futtatása sikertelen</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Válassz modellt</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d alkalommal</item>
+        <item quantity="other">%1$d alkalommal</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Tömörítés</string>
     <string name="session_chat_compact_status">Tömörítés…</string>
     <string name="session_chat_turn_sending">Küldés…</string>
@@ -1131,6 +1159,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Lépésenként egy sor egy sínen, élőben, amíg az ügynök dolgozik</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Tevékenységkártya</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">A futó lépések egy élő kártyán, amely összefoglalóvá záródik</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimál</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Egyetlen visszafogott sor minden lépéssorozathoz, a részletek egy koppintásnyira</string>
     <string name="session_chat_sheet_picker_model">Modell</string>
     <string name="session_chat_sheet_picker_agent_mode">Ügynök módja</string>
     <string name="session_chat_sheet_picker_back_to_providers">Vissza a szolgáltatókhoz</string>
@@ -1295,6 +1325,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Lépésenként egy sor egy sínen, élőben, amíg az ügynök dolgozik</string>
     <string name="settings_timeline_style_activity_card_title">Tevékenységkártya</string>
     <string name="settings_timeline_style_activity_card_subtitle">A futó lépések egy élő kártyán, amely összefoglalóvá záródik</string>
+    <string name="settings_timeline_style_minimal_title">Minimál</string>
+    <string name="settings_timeline_style_minimal_subtitle">Egyetlen visszafogott sor minden lépéssorozathoz, a részletek egy koppintásnyira</string>
     <string name="settings_follow_up_title">Küldés munka közben</string>
     <string name="settings_follow_up_steer">Irányítás</string>
     <string name="settings_follow_up_queue">Sorba állítás</string>
@@ -1344,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">Egy értékelés segít másoknak megtalálni az alkalmazást</string>
     <string name="settings_star_on_github_title">Csillagozás a GitHubon</string>
     <string name="settings_follow_on_x_title">Követés X-en</string>
+    <string name="settings_support_us_title">Támogass minket</string>
+    <string name="settings_support_us_subtitle">Értékelés, csillagozás vagy követés</string>
+    <string name="support_us_body">Az OpenCode Mobile ingyenes és nyílt forráskódú. Néhány gyors módon te is segíthetsz.</string>
+    <string name="support_prompt_see_how">Így segíthetsz</string>
+    <string name="support_prompt_not_now">Talán legközelebb</string>
     <string name="diagnostics_title">Diagnosztikai naplók</string>
     <string name="diagnostics_loading">Diagnosztikai naplók betöltése</string>
     <string name="diagnostics_entries_title">Bejegyzések</string>
@@ -1671,11 +1708,17 @@
     <string name="dictation_record_more">Újabb felvétel</string>
     <string name="dictation_rerecord">Újrafelvétel</string>
     <string name="dictation_insert_all">Összes beszúrása</string>
+    <string name="dictation_send_all">Összes küldése</string>
+    <string name="dictation_review_instead">Inkább átnézem</string>
+    <string name="dictation_will_send">Az üzenetet elküldjük, amint elkészül az átirat</string>
+    <string name="dictation_changed">Az átirat megváltozott. Küldés előtt nézd át.</string>
+    <string name="dictation_incomplete">Az átírás félbeszakadt. Semmit sem küldtünk el.</string>
     <string name="dictation_discard">Diktálás elvetése</string>
     <string name="dictation_clear_selection">Kijelölés megszüntetése</string>
     <string name="dictation_delete_recording">Felvétel törlése</string>
     <string name="dictation_cancel_recording">Felvétel megszakítása</string>
     <string name="dictation_done">Kész</string>
+    <string name="dictation_review">Átnézés</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d felvétel</item>
         <item quantity="other">%d felvétel</item>
@@ -1709,6 +1752,10 @@
     <string name="component_composer_model_effort">Modell: %1$s, érvelési szint: %2$s</string>
     <string name="component_activity_card_working">Dolgozik</string>
     <string name="component_activity_card_opens_activity">%1$s, megnyitja a tevékenységet</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d sikertelen</item>
+        <item quantity="other">%1$d sikertelen</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, betöltés folyamatban</string>
     <string name="session_list_dock_new_session">Új munkamenet</string>
     <string name="component_composer_always_allows">Mindig engedélyezi: %1$s</string>
@@ -1870,6 +1917,15 @@
     <string name="component_truncation_row_full_message_title">Teljes üzenet megjelenítése</string>
     <string name="component_truncation_row_full_message_caption">%1$s/%2$s karakter látható</string>
     <string name="component_truncation_row_full_message_hint">Megnyitja a teljes üzenetet</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Tároló · %1$s</string>
+    <string name="component_link_card_file">Fájl · %1$s</string>
+    <string name="component_link_card_folder">Mappa · %1$s</string>
+    <string name="component_link_card_release">Kiadás · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Beszélgetés · %1$s</string>
+    <string name="component_link_card_local_server">Helyi kiszolgáló · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">További %1$d link</item>
         <item quantity="other">További %1$d link</item>
@@ -1942,6 +1998,17 @@
     <string name="component_activity_sheet_working_count">Dolgozik: %1$d</string>
     <string name="session_list_status_retrying">Újrapróbálkozás</string>
     <string name="component_attachment_remove">%1$s eltávolítása</string>
+    <string name="component_composer_attachments_show_all">Összes</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Összes megjelenítése, %1$d melléklet</item>
+        <item quantity="other">Összes megjelenítése, %1$d melléklet</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d melléklet</item>
+        <item quantity="other">%1$d melléklet</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Összes eltávolítása</string>
+    <string name="component_composer_attachments_remove_all_title">Eltávolítod az összes mellékletet?</string>
     <string name="component_composer_send_steer">Küldés irányításként</string>
     <string name="component_composer_next_permission">Következő engedélykérés</string>
     <string name="session_list_dock_project_filter">Projektszűrő</string>

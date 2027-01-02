@@ -35,15 +35,16 @@
     return out + esc(code.slice(at));
   };
   const inline = (s) => {
-    const re = /`([^`]+)`|!\[([^\]]*)\]\([^)]*\)|\[([^\]]+)\]\(([^)]+)\)|\*\*(.+?)\*\*|(?<![\w])_(.+?)_(?![\w])|\*(.+?)\*|(https?:\/\/[^\s)]*[^\s).,?!:;])/gs;
+    const re = /`([^`]+)`|!\[([^\]]*)\]\([^)]*\)|\[([^\]]+)\]\(([^)]+)\)|\*\*(.+?)\*\*|(?<![\w])_(.+?)_(?![\w])|\*(.+?)\*|(https?:\/\/[^\s)]*[^\s).,?!:;])|~~(.+?)~~/gs;
     let out = "", at = 0, m;
     while ((m = re.exec(s))) {
       out += esc(s.slice(at, m.index)); at = re.lastIndex;
-      if (m[1] != null) out += `<span class="md-c">\u202f${esc(m[1])}\u202f</span>`;
+      if (m[1] != null) out += `<span class="md-c">${esc(m[1])}</span>`;
       else if (m[2] != null) out += `<span class="md-img">[image: ${esc(m[2])}]</span>`;
       else if (m[3] != null) out += `<span class="md-a" role="link">${inline(m[3])}</span>`;
       else if (m[5] != null) out += `<span class="md-st">${inline(m[5])}</span>`;
       else if (m[6] != null || m[7] != null) out += `<span class="md-em">${inline(m[6] ?? m[7])}</span>`;
+      else if (m[9] != null) out += `<s>${inline(m[9])}</s>`;
       else out += `<span class="md-a" role="link">${esc(m[8])}</span>`;
     }
     return out + esc(s.slice(at));
@@ -79,31 +80,51 @@
     });
   }
   const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  const LANGS = { typescript: "TypeScript", kotlin: "Kotlin", swift: "Swift", python: "Python", json: "JSON", bash: "Shell", yaml: "YAML", java: "Java", csharp: "C#", sql: "SQL", toml: "TOML", makefile: "Makefile", diff: "Diff" };
+  const codeFrame = (lang, body) => {
+    const copy = `<button class="md-copy press" aria-label="Copy code block">${I("content_copy", 16)}</button>`;
+    return lang ? `<div class="md-code"><div class="md-ch"><span>${esc(LANGS[lang] ?? lang)}</span>${copy}</div><div class="md-cs">${body}</div></div>` : `<div class="md-code is-bare"><div class="md-cs">${body}</div>${copy}</div>`;
+  };
+  const LIST_ITEM = /^(\s*)([-*]|\d+\.)\s+(.*)/;
+  // Block kinds decide the gaps: more above a heading, or an all-bold paragraph, than below it.
   const blocks = (src) => {
     const L = src.split("\n"), out = [];
+    const add = (kind, html) => out.push(`<div class="md-b is-${kind}">${html}</div>`);
     for (let i = 0; i < L.length;) {
       const l = L[i]; let m;
       if (!l.trim()) { i++; continue; }
       if ((m = l.match(/^```(\w*)/))) {
         const body = []; i++; while (i < L.length && !L[i].startsWith("```")) body.push(L[i++]); i++;
-        if (m[1] === "diff") out.push(`<div class="md-diff">${body.map((x) => { const k = /^(\+\+\+|---|@@)/.test(x) ? "hdr" : x[0] === "+" ? "add" : x[0] === "-" ? "del" : ""; return `<span class="md-dl ${k}">${esc(x) || " "}</span>`; }).join("")}</div>`);
-        else out.push(`<div class="md-code"><pre>${hl(body.join("\n"), m[1])}</pre></div>`);
+        if (m[1] === "diff") add("code", codeFrame("diff", `<div class="md-diff">${body.map((x) => { const k = /^(\+\+\+|---|@@)/.test(x) ? "hdr" : x[0] === "+" ? "add" : x[0] === "-" ? "del" : ""; return `<span class="md-dl ${k}">${esc(x) || " "}</span>`; }).join("")}</div>`));
+        else add("code", codeFrame(m[1], `<pre>${hl(body.join("\n"), m[1])}</pre>`));
         continue;
       }
-      if ((m = l.match(/^(#{1,6})\s+(.*)/))) { const n = Math.min(m[1].length, 3); out.push(`<div class="md-h md-h${n}" role="heading" aria-level="${m[1].length}">${inline(m[2])}</div>`); i++; continue; }
-      if (/^(-{3,}|\*{3,})\s*$/.test(l)) { out.push('<div class="md-hr"></div>'); i++; continue; }
-      if (l.startsWith(">")) { const q = []; while (i < L.length && L[i].startsWith(">")) q.push(L[i++].replace(/^>\s?/, "")); out.push(`<div class="md-q">${inline(q.join("\n"))}</div>`); continue; }
-      if (/^\s*[-*]\s+/.test(l)) { let h = ""; while (i < L.length && /^\s*[-*]\s+/.test(L[i])) h += `<span class="md-mark" aria-hidden="true">•</span><div class="md-li">${inline(L[i++].replace(/^\s*[-*]\s+/, ""))}</div>`; out.push(`<div class="md-list">${h}</div>`); continue; }
-      if ((m = l.match(/^(\d+)\.\s+/))) { let n = +m[1], h = ""; while (i < L.length && /^\d+\.\s+/.test(L[i])) h += `<span class="md-mark" aria-hidden="true">${n++}.</span><div class="md-li">${inline(L[i++].replace(/^\d+\.\s+/, ""))}</div>`; out.push(`<div class="md-list">${h}</div>`); continue; }
+      if ((m = l.match(/^(#{1,6})\s+(.*)/))) { const n = Math.min(m[1].length, 4); add("head", `<div class="md-h md-h${n}" role="heading" aria-level="${m[1].length}">${inline(m[2])}</div>`); i++; continue; }
+      if (/^(-{3,}|\*{3,})\s*$/.test(l)) { add("hr", '<div class="md-hr"></div>'); i++; continue; }
+      if (l.startsWith(">")) { const q = []; while (i < L.length && L[i].startsWith(">")) q.push(L[i++].replace(/^>\s?/, "")); add("quote", `<div class="md-q">${blocks(q.join("\n"))}</div>`); continue; }
+      if (LIST_ITEM.test(l)) {
+        const [, pad, mark] = l.match(LIST_ITEM); let n = parseInt(mark, 10), h = "";
+        while (i < L.length && (m = L[i].match(LIST_ITEM)) && m[1].length === pad.length) {
+          const task = m[3].match(/^\[([ xX])\]\s+(.*)/), child = []; i++;
+          while (i < L.length && (!L[i].trim() || /^\s*/.exec(L[i])[0].length > pad.length)) child.push(L[i++]);
+          const cut = Math.min(...child.filter((x) => x.trim()).map((x) => /^\s*/.exec(x)[0].length));
+          const sign = task ? `<span class="md-task${task[1] === " " ? "" : " is-on"}" role="img" aria-label="${task[1] === " " ? "Not done" : "Done"}">${task[1] === " " ? "" : I("check", 13)}</span>` : `<span class="md-mark" aria-hidden="true">${isNaN(n) ? "•" : `${n}.`}</span>`;
+          n++;
+          h += `${sign}<div class="md-li"><div class="md-p">${inline(task ? task[2] : m[3])}</div>${child.some((x) => x.trim()) ? blocks(child.map((x) => x.slice(cut)).join("\n")) : ""}</div>`;
+        }
+        add("list", `<div class="md-list">${h}</div>`); continue;
+      }
       if (l.includes("|") && /^\s*\|?[\s:|-]+\|?\s*$/.test(L[i + 1] ?? "") && (L[i + 1] ?? "").includes("-")) {
-        const head = cells(l); i += 2; const rows = []; while (i < L.length && L[i].includes("|")) rows.push(cells(L[i++]));
-        const row = (r, role) => `<div class="md-tr" role="row">${head.map((_, x) => `<div class="md-td" role="${role}">${inline(r[x] ?? "")}</div>`).join("")}</div>`;
-        out.push(`<md-table role="table"><div class="md-tscroll">${row(head, "columnheader")}${rows.map((r) => row(r, "cell")).join("")}</div></md-table>`);
+        const head = cells(l), align = cells(L[i + 1]).map((c) => !c.endsWith(":") ? "" : c.startsWith(":") ? ' style="text-align:center"' : ' style="text-align:right"');
+        i += 2; const rows = []; while (i < L.length && L[i].includes("|")) rows.push(cells(L[i++]));
+        const row = (r, role) => `<div class="md-tr" role="row">${head.map((_, x) => `<div class="md-td" role="${role}"${align[x] ?? ""}>${inline(r[x] ?? "")}</div>`).join("")}</div>`;
+        add("table", `<md-table role="table"><div class="md-tscroll">${row(head, "columnheader")}${rows.map((r) => row(r, "cell")).join("")}</div></md-table>`);
         continue;
       }
       const p = []; while (i < L.length && L[i].trim() && !/^(```|#{1,6}\s|>|\s*[-*]\s+|\d+\.\s+|-{3,}\s*$)/.test(L[i])) p.push(L[i++]);
       if (!p.length) p.push(L[i++]);
-      out.push(`<div class="md-p">${inline(p.join("\n"))}</div>`);
+      const t = p.join("\n");
+      add(/^\*\*[^*]+\*\*:?$/.test(t) ? "head" : "p", `<div class="md-p">${inline(t)}</div>`);
     }
     return out.join("");
   };
@@ -120,27 +141,42 @@
     table: "### Verification matrix\n\n| Surface | Expected result | Owner |\n| --- | --- | --- |\n| Session Chat | Native text and code blocks | Mobile |\n| Streaming | No forced scroll after user scrolls up | Mobile |\n| Links | Only HTTPS leaves the app | Platform |",
     diffIos: "```diff\n@@ SessionChatView.swift\n-Text(message.text)\n+OpenCodeRenderedMarkdown(document: message.renderedMarkdown)\n```",
     diffAndroid: "```diff\n@@ SessionChatScreen.kt\n-Text(message.text)\n+OpenCodeRenderedMarkdown(document = message.renderedMarkdown)\n```",
+    lists: "1. Update the parser\n   - Keep nested items **indented**\n   - Read `- [x]` task markers\n2. Run the checks\n   - [x] Parser tests\n   - [ ] Android and iOS screens\n     ```bash\n     scripts/evidence.sh rendered-markdown ios android\n     ```\n3. Rename session_list_item, not ~~session list item~~\n\n> The reviewer asked:\n>\n> > Do names in `shared/markdown-core` and `android/app` stay whole when a line wraps?\n\n| File | Added | Removed |\n| :--- | ---: | ---: |\n| OpenCodeMarkdown.kt | 412 | 187 |\n| Theme.kt | 9 | 7 |",
     headings: "# Heading one\n\n## Heading two\n\n### Heading three\n\nBody text with *emphasis*, **strong**, `inline code`, a [link](https://example.com), and https://example.com/bare.",
   };
   const ROLES = [["keyword", "syntax-keyword"], ["tag", "syntax-keyword", "keyword"], ["string", "syntax-string"], ["number", "syntax-number"], ["constant", "syntax-constant"], ["comment", "syntax-comment"], ["type", "syntax-type"], ["function", "syntax-function"], ["property", "syntax-property"], ["attribute", "syntax-attribute"], ["inserted", "diff-add"], ["deleted", "diff-delete"], ["warning", "syntax-diff-unknown"], ["critical", "syntax-critical"], ["variable", "plain code text", ""], ["operator", "plain code text", ""], ["punctuation", "plain code text", ""], ["plain", "plain code text", ""]];
-  const rolesBlock = () => `<div class="md"><div class="md-code"><pre>${ROLES.map(([n, t, c]) => `<span class="${c === "" ? "" : `r-${c ?? n}`}">${n.padEnd(12)}${t}</span>`).join("\n")}</pre></div></div>`;
+  const rolesBlock = () => `<div class="md"><div class="md-code"><div class="md-cs"><pre>${ROLES.map(([n, t, c]) => `<span class="${c === "" ? "" : `r-${c ?? n}`}">${n.padEnd(12)}${t}</span>`).join("\n")}</pre></div></div></div>`;
 
-  /* Link Cards */
-  const hostOf = (url) => url.replace(/^https?:\/\//i, "").split(/[/?#]/)[0].split(":")[0].toLowerCase().replace(/^www\./, "");
-  const linksIn = (src) => [...src.matchAll(/\[([^\]]+)\]\((https?:[^)]+)\)|(https?:\/\/[^\s)]*[^\s).,?!:;])/g)].map((m) => {
-    const url = m[2] ?? m[3], shown = url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
-    const issue = shown.match(/^github\.com\/([^/]+\/[^/]+)\/(?:issues|pull)\/(\d+)$/);
-    return [m[1] ?? (issue ? `${issue[1]} #${issue[2]}` : hostOf(url)), shown];
-  });
-  const linkCards = (links, expanded = false) => {
-    const card = ([title, url]) => `<button class="cm-link press" role="link" aria-label="${esc(title)}, ${esc(url)}"><span class="cm-link-mark">${I("link", 16)}</span><span class="cm-link-lab"><b>${esc(title)}</b><span>${esc(url)}</span></span><span class="cm-link-out">${I("external_link", 16)}</span></button>`;
+  /* Link Cards: enough of markdown-core's MarkdownLinkAddress.kt for the samples below. */
+  const LINK_KINDS = { pull: ["Pull request", "pull_request"], issues: ["Issue", "issue"], releases: ["Release", "tag"], repository: ["Repository", "repository"], local: ["Local server", "server"] };
+  const ACCENTS = ["red", "amber", "lime", "green", "cyan", "blue", "violet", "rose"];
+  const siteAccent = (site) => ACCENTS[[...site].reduce((h, c) => (Math.imul(h, 33) + c.charCodeAt(0)) >>> 0, 5381) % ACCENTS.length];
+  const linkIn = (address, text) => {
+    const [host, ...path] = address.replace(/^https?:\/\/(?:www\.)?/i, "").split("/").filter(Boolean);
+    const known = (kind, title, place) => ({ title: text ?? title, sub: `${LINK_KINDS[kind][0]} · ${place}`, icon: LINK_KINDS[kind][1] });
+    if (host.startsWith("localhost")) return known("local", host, [host, ...path].join("/"));
+    const repo = path.slice(0, 2).join("/");
+    if (host === "github.com" && path.length === 2) return known("repository", repo, host);
+    if (host === "github.com" && path[2] === "releases") return known("releases", path.at(-1), repo);
+    if (host === "github.com") return known(path[2], `${repo} #${path[3]}`, host);
+    const last = path.at(-1)?.replaceAll("-", " ");
+    return { title: text ?? (last ? last[0].toUpperCase() + last.slice(1) : host), sub: [host, ...(text ? path : path.slice(0, -1))].join(" › "), site: host.split(".").slice(-2).join(".") };
+  };
+  const linksIn = (src) => [...src.matchAll(/\[([^\]]+)\]\((https?:[^)]+)\)|(https?:\/\/[^\s)]*[^\s).,?!:;])/g)].map((m) => linkIn(m[2] ?? m[3], m[1]));
+  const linkTile = ({ icon, site }, ctx) => {
+    if (icon) return `<span class="cm-link-tile">${I(icon, 18)}</span>`;
+    const [fill, tint] = Kit.accent(siteAccent(site), ctx);
+    return `<span class="cm-link-tile is-letter" aria-hidden="true" style="background:${fill};color:${tint}">${esc(site[0].toUpperCase())}</span>`;
+  };
+  const linkCards = (links, expanded = false, ctx = window.Kit.ctx) => {
+    const card = (link) => `<button class="cm-link press" role="link" aria-label="${esc(link.title)}, ${esc(link.sub)}">${linkTile(link, ctx)}<span class="cm-link-lab"><b>${esc(link.title)}</b><span>${esc(link.sub)}</span></span></button>`;
     const over = links.length - 3;
     return `<div class="cm-links${expanded ? " is-open" : ""}">${links.map(card).join("")}${over > 0 ? `<button class="cm-links-more" data-cm-links>+${over} more ${over === 1 ? "link" : "links"}</button>` : ""}</div>`;
   };
   const LINKS = {
-    assistant: "Found it: the [event stream](https://example.com/docs/events) closes in the background. Same as https://github.com/example/app/issues/12. Schema: http://localhost:4096/doc",
-    outgoing: "Can you check https://example.com/guide and https://example.org/changelog?",
-    many: "https://example.com/a https://example.com/b https://example.com/c https://example.com/d https://example.com/e",
+    assistant: "Found it: the event stream closes in the background, see the [docs](https://example.com/docs/events). Same as https://github.com/example/app/issues/12, fixed in [Reopen the stream](https://github.com/example/app/pull/34).",
+    outgoing: "Can you check https://github.com/example/app/issues/12 and https://github.com/example/app/pull/34?",
+    many: "https://github.com/example/app/issues/12 https://docs.example.com/guides/event-streams https://github.com/example/app https://github.com/example/app/releases/tag/v2.1.0 http://localhost:4096/doc",
   };
 
   /* Attachment */
@@ -424,24 +460,24 @@
       }) },
 
     { id: "rendered-markdown", doc: "rendered-markdown", align: "stretch", pad: true, layout: "scroll",
-      params: [sel("sample", ["assistant", "request", "code", "syntax", "languages", "rich", "table", "diff", "headings", "roles"])],
-      states: [["Assistant", {}], ["Request", { sample: "request" }], ["Code", { sample: "code" }], ["Syntax roles", { sample: "syntax" }], ["Languages", { sample: "languages" }], ["Rich", { sample: "rich" }], ["Table", { sample: "table" }], ["Diff", { sample: "diff" }], ["Headings and inline", { sample: "headings" }], ["Role to token map", { sample: "roles" }]],
+      params: [sel("sample", ["assistant", "lists", "request", "code", "syntax", "languages", "rich", "table", "diff", "headings", "roles"])],
+      states: [["Assistant", {}], ["Lists", { sample: "lists" }], ["Request", { sample: "request" }], ["Code", { sample: "code" }], ["Syntax roles", { sample: "syntax" }], ["Languages", { sample: "languages" }], ["Rich", { sample: "rich" }], ["Table", { sample: "table" }], ["Diff", { sample: "diff" }], ["Headings and inline", { sample: "headings" }], ["Role to token map", { sample: "roles" }]],
       sheet: [
-        { title: "Blocks and inline styles", kind: "stack", inset: true, items: [["Headings and inline", { sample: "headings" }], ["Rich: quote, list, image alt, rule", { sample: "rich" }], ["Assistant", {}], ["Request (outgoing)", { sample: "request" }]] },
+        { title: "Blocks and inline styles", kind: "stack", inset: true, items: [["Headings and inline", { sample: "headings" }], ["Nested lists, tasks, quotes, table", { sample: "lists" }], ["Rich: quote, list, image alt, rule", { sample: "rich" }], ["Assistant", {}], ["Request (outgoing)", { sample: "request" }]] },
         { title: "Code", kind: "stack", inset: true, items: [["Fenced code", { sample: "code" }], ["Syntax roles", { sample: "syntax" }], ["Role to token map", { sample: "roles" }], ["Diff", { sample: "diff" }]] },
         { title: "Table", kind: "stack", inset: true, items: [["Cells wrap to fit the message", { sample: "table" }]] },
         { title: "Language sweep", kind: "stack", inset: true, items: [["Standalone variant", { sample: "languages" }]] },
       ],
-      tokens: [["block spacing", "8 in messages, 12 standalone"], ["list row spacing", 4], ["list marker gap", 8], ["quote bar", "3 wide, radius 2"], ["quote text inset", 13], ["code radius", 6], ["code padding", "12 × 10"], ["diff line padding", "12 × 1, min width 320"], ["diff fills", "add .18, delete .16, header .14"], ["table border", "1, radius 8, border-weak-base"], ["table row divider", "1, border-weaker-base"], ["table cell padding", "6 × 10, outer sides 12"], ["table column", "min 64, comfortable 128"], ["table header", "text-weak, 500"], ["links", "markdown-link-text, bold, underlined"], ["inline code", "markdown-code-text on markdown-code-bg"]],
+      tokens: [["text", "16 / 24, full first and last lines"], ["headings", "22 / 28, 19 / 25, 17 / 24, 600"], ["block spacing", 12], ["above a heading", 22], ["below a heading", 8], ["around a rule", 20], ["list row spacing", 6], ["list marker", "min 18 wide, gap 8"], ["task box", "17, radius 4"], ["quote bar", "3 wide, markdown-quote-bar"], ["quote text inset", 15], ["inline code", "0.875 of the text, radius 5, padding 4"], ["code fill", "background-base; surface-raised-base on the app background"], ["code border", "1, radius 8, markdown-code-border"], ["code header", "32, 12 / 500, copy icon 16"], ["code padding", "12 × 10"], ["code overflow fade", 36], ["diff line padding", "12 × 1, full width"], ["diff fills", "add .18, delete .16, header .14"], ["table border", "1, radius 8, markdown-code-border"], ["table row divider", "1, border-weak-base"], ["table cell padding", "6 × 10, outer sides 12"], ["table column", "min 64, comfortable 128"], ["table header", "text-weak, 500"], ["links", "markdown-link-text, underline markdown-link-underline"]],
       source: { ios: IOS + "OpenCodeRenderedMarkdown.swift", android: AND + "OpenCodeRenderedMarkdown.kt" },
       render: (p, ctx) => {
         const os = plat(ctx);
         if (p.sample === "request") return Kit.use("outgoing-message", { content: "markdown", steering: "none", time: "" }, ctx);
         if (p.sample === "roles") return `<div class="md-card">${rolesBlock()}</div>`;
-        const src = { assistant: os === "ios" ? MD.assistantIos : MD.assistantAndroid, code: MD.code, syntax: MD.syntax, languages: MD.languages, rich: MD.rich, table: MD.table, diff: os === "ios" ? MD.diffIos : MD.diffAndroid, headings: MD.headings }[p.sample];
+        const src = { assistant: os === "ios" ? MD.assistantIos : MD.assistantAndroid, code: MD.code, syntax: MD.syntax, languages: MD.languages, rich: MD.rich, table: MD.table, diff: os === "ios" ? MD.diffIos : MD.diffAndroid, headings: MD.headings, lists: MD.lists }[p.sample];
         const v = p.sample === "languages" || p.sample === "diff" ? "standalone" : "assistantMessage";
         const onlyAndroid = p.sample === "syntax" && os === "ios" ? '<div class="cm-na" style="margin-bottom:8px">The Syntax roles sample is in the Android gallery only. The renderer is the same on iOS.</div>' : "";
-        return `${onlyAndroid}<div class="md-card">${md(src, v)}</div>`;
+        return `${onlyAndroid}${v === "standalone" ? md(src, v) : `<div class="msg-in cm-in has-md is-full">${md(src, v)}</div>`}`;
       } },
 
     { id: "link-cards", align: "stretch", pad: true,
@@ -451,11 +487,11 @@
         { title: "At the end of a message", kind: "stack", inset: true, items: [["Assistant message", {}], ["Outgoing message", { sample: "outgoing" }]] },
         { title: "More than three links", kind: "stack", inset: true, items: [["First three and a more row (tap it)", { sample: "many" }], ["All links shown", { sample: "many", expanded: true }]] },
       ],
-      tokens: [["linkCards.spacing", 8], ["linkCards.visibleCount", 3], ["linkCards.topPadding", "10, under the message text"], ["linkCard.minHeight", 48], ["linkCard.cornerRadius", 10], ["linkCard.paddingHorizontal", 12], ["linkCard.paddingVertical", 8], ["linkCard.contentSpacing", 10], ["linkCard.mark", "30, radius 8, icon 16"], ["linkCard.trailingIcon", 16], ["fill", "background-base"], ["border", "border-weak-base"], ["mark fill", "surface-raised-base"]],
-      spec: "## Intent\nOne card per web link at the end of a message, so a link in prose is easy to find and tap.\n\n## Public API\n- `links`: title, address without its scheme, and the URL to open.\n- `onOpen`: optional. Without it a card opens the link in the browser.\n\n## Behavior\nEach http or https link in a message gets one card, in reading order. The title is the link text, or a name made from the address, such as example/app #12 for a GitHub issue. Title and address stay on one line each. The first three cards show, and a more row reveals the rest. Nothing is loaded from the linked page.",
+      tokens: [["linkCards.spacing", 8], ["linkCards.visibleCount", 3], ["linkCards.topPadding", "12, under the message text"], ["linkCard.minHeight", 48], ["linkCard.cornerRadius", 8], ["linkCard.paddingHorizontal", 12], ["linkCard.paddingVertical", 9], ["linkCard.contentSpacing", 12], ["linkCard.tile", "30, radius 8"], ["linkCard.icon", 18], ["linkCard.letter", 14], ["fill", "background-base"], ["border", "markdown-code-border"], ["icon tile fill", "surface-raised-base"], ["letter tile", "server and project badge accents"]],
+      spec: "## Intent\nOne card per web link in a message, so a link in prose is easy to find and tap.\n\n## Public API\n- `links`: title, place, site, kind, and the URL to open.\n- `onOpen`: optional. Without it a card opens the link in the browser.\n\n## Behavior\nEach http or https link gets one card, in reading order. A pull request or issue gets one card whichever of its pages is linked. The title is the link text, or a name made from the address, such as example/app #12 or Event streams. GitHub pages and local servers show an icon and say what they are. Any other site shows its first letter, in a color that stays the same for that site, and the second line starts with its real host. Both stay on one line. The first three cards show, and a more row reveals the rest. Nothing is loaded from the linked page.",
       source: { ios: IOS + "OpenCodeLinkCards.swift", android: AND + "OpenCodeLinkCards.kt" },
       render: (p, ctx) => p.sample === "outgoing" ? Kit.use("outgoing-message", { content: "links", steering: "none", time: "" }, ctx)
-        : p.sample === "many" ? linkCards(linksIn(LINKS.many), p.expanded)
+        : p.sample === "many" ? linkCards(linksIn(LINKS.many), p.expanded, ctx)
         : `<div class="msg-in cm-in has-md has-links is-full">${md(LINKS.assistant)}${linkCards(linksIn(LINKS.assistant))}</div>`,
       mount: (s) => s.querySelectorAll("[data-cm-links]").forEach((b) => { b.onclick = () => b.parentElement.classList.add("is-open"); }) },
 

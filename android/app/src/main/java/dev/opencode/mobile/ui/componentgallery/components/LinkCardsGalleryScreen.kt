@@ -15,14 +15,17 @@ import dev.opencode.mobile.ui.components.OpenCodeLinkCards
 import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessage
 
 internal const val LINK_CARDS_GALLERY_REPLY =
-    "Found it: the [event stream](https://example.com/docs/events) closes in the background. " +
-        "Same as https://github.com/example/app/issues/12. Schema: http://localhost:4096/doc"
+    "Found it: the event stream closes in the background, see the " +
+        "[docs](https://example.com/docs/events). Same as https://github.com/example/app/issues/12, fixed in " +
+        "[Reopen the stream](https://github.com/example/app/pull/34)."
 
 internal const val LINK_CARDS_GALLERY_PROMPT =
-    "Can you check https://example.com/guide and https://example.org/changelog?"
+    "Can you check https://github.com/example/app/issues/12 and https://github.com/example/app/pull/34?"
 
 internal const val LINK_CARDS_GALLERY_MANY =
-    "https://example.com/a https://example.com/b https://example.com/c https://example.com/d https://example.com/e"
+    "https://github.com/example/app/issues/12 https://docs.example.com/guides/event-streams " +
+        "https://github.com/example/app https://github.com/example/app/releases/tag/v2.1.0 " +
+        "http://localhost:4096/doc"
 
 @Composable
 fun LinkCardsGalleryScreen(modifier: Modifier = Modifier) {

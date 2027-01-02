@@ -52,6 +52,12 @@ enum class PlaygroundScenarioId(
         PlaygroundScenarioGroup.Messages,
     ),
     EmptySession("M2", "Empty session", "No messages yet", PlaygroundScenarioGroup.Messages),
+    RepeatedFailure(
+        "M3",
+        "Failure repeats",
+        "A usage limit ends five runs: one row, a named pill, a marked model",
+        PlaygroundScenarioGroup.Messages,
+    ),
     LongSession(
         "L1",
         "Long session",
@@ -160,6 +166,7 @@ object PlaygroundScenarios {
             PlaygroundScenarioId.NeedsInput -> needsInput(nowMs)
             PlaygroundScenarioId.SideQuestionReady -> sideQuestionReady(nowMs)
             PlaygroundScenarioId.RequestFailed -> requestFailed(nowMs)
+            PlaygroundScenarioId.RepeatedFailure -> repeatedFailure(nowMs)
             PlaygroundScenarioId.BusyCorner -> busyCorner(nowMs)
             PlaygroundScenarioId.JumpToLatest -> jumpToLatest(nowMs)
             PlaygroundScenarioId.KeyboardUp -> keyboardUp(nowMs)
@@ -1013,6 +1020,65 @@ object PlaygroundScenarios {
                 state("Coupon tests", nowMs, PlaygroundContent.baseHistory(nowMs) + runningTurn(nowMs))
                     .withActivity(ROOT_SESSION_ID, SessionActivity.Running),
         )
+
+    /**
+     * Background commands keep waking a session whose model is out of usage: an overloaded
+     * provider once, then the same usage limit five times, with the instructions re-read
+     * before each run (#1389).
+     */
+    private fun repeatedFailure(nowMs: Long): PlaygroundScenario {
+        val start = nowMs - 16 * MINUTE
+        val limit =
+            SessionFailure(
+                type = "provider.free-limit",
+                message = "Usage limit reached for Acme Coder 1. Pick another model to carry on.",
+                // The limit arrives inside a stream that had already answered.
+                status = 200,
+                providerBody = "{\"error\":{\"type\":\"usage_limit_reached\",\"message\":\"The usage limit has been reached\"}}",
+            )
+        val overloaded = SessionFailure(type = "provider.overloaded", message = "Acme is overloaded. Try again shortly.", status = 503)
+        val failedRuns =
+            (0..4).flatMap { run ->
+                val at = start + (6 + run * 2) * MINUTE
+                listOf(
+                    PlaygroundContent.notice("pg-rf-n$run", TimelineNotice.InstructionsUpdated(listOf("AGENTS.md")), at),
+                    assistant("pg-rf-l$run", at + 1_000, emptyList(), completedAtMs = at + 2_000, failure = limit),
+                )
+            }
+        return PlaygroundScenario(
+            id = PlaygroundScenarioId.RepeatedFailure,
+            initial =
+                state(
+                    "Coupon tests",
+                    nowMs,
+                    PlaygroundContent.baseHistory(nowMs) +
+                        listOf(
+                            userMessage("pg-rf-u", "Run the checkout suites in the background and report each one.", start),
+                            assistant(
+                                "pg-rf-a",
+                                start + 2_000,
+                                listOf(
+                                    bash(
+                                        "pg-rf-t",
+                                        "npm run test:e2e -- checkout &",
+                                        ToolStatus.Completed,
+                                        start + 3_000,
+                                        output = "started",
+                                    ),
+                                    text("pg-rf-x", "Five suites are running in the background. I will report each one as it finishes."),
+                                ),
+                            ),
+                            assistant(
+                                "pg-rf-o",
+                                start + 4 * MINUTE,
+                                emptyList(),
+                                completedAtMs = start + 4 * MINUTE + 2_000,
+                                failure = overloaded,
+                            ),
+                        ) + failedRuns,
+                ),
+        )
+    }
 
     private fun requestFailed(nowMs: Long): PlaygroundScenario {
         val start = nowMs - 2 * MINUTE

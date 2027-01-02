@@ -10,14 +10,34 @@ import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KProperty0
 
-// These two turn the other way from right to left in the app than in the library, which other apps draw with.
+// It turns the other way from right to left in the app than in the library, which other apps draw with.
 private val DescriptionGlyph = DSGlyph.own("app.description")
-private val ExternalLinkGlyph = DSGlyph.own("app.externalLink")
+
+// The library has no such picture.
+private val CommitGlyph = DSGlyph.own("app.commit")
+private val RepositoryGlyph = DSGlyph.own("app.repository")
+private val ServerGlyph = DSGlyph.own("app.server")
 
 /** Adds the app's own glyphs to the library's, once before anything draws. */
 internal fun registerOpenCodeGlyphs() {
     DSGlyph.register(DescriptionGlyph.name, like = DSGlyph.file, mirror = true)
-    DSGlyph.register(ExternalLinkGlyph.name, like = DSGlyph.externalLink, mirror = false)
+    DSGlyph.register(CommitGlyph.name, listOf("M 9 12 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0", "M 3 12 L 9 12", "M 15 12 L 21 12"))
+    DSGlyph.register(
+        RepositoryGlyph.name,
+        listOf(
+            "M10 2v7.751a.25.25 0 0 0 .407.195l2.28-1.834a.5.5 0 0 1 .627 0l2.28 1.834A.25.25 0 0 0 16 9.751V2",
+            "M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20",
+        ),
+    )
+    DSGlyph.register(
+        ServerGlyph.name,
+        listOf(
+            "M 4 2 h 16 a 2 2 0 0 1 2 2 v 4 a 2 2 0 0 1 -2 2 h -16 a 2 2 0 0 1 -2 -2 v -4 a 2 2 0 0 1 2 -2 z",
+            "M 4 14 h 16 a 2 2 0 0 1 2 2 v 4 a 2 2 0 0 1 -2 2 h -16 a 2 2 0 0 1 -2 -2 v -4 a 2 2 0 0 1 2 -2 z",
+            "M 6 6 L 6.01 6",
+            "M 6 18 L 6.01 18",
+        ),
+    )
 }
 
 /**
@@ -50,7 +70,7 @@ internal fun ImageVector.strangeGlyph(): DSGlyph {
     return glyph
 }
 
-/** Every icon of the app and the glyph it is. Two pairs of icons are one glyph. */
+/** Every icon of the app and the glyph it is. Three pairs of icons are one glyph. */
 private val pairs: List<Pair<KProperty0<ImageVector>, DSGlyph>> =
     listOf(
         OpenCodeIcons::Add to DSGlyph.plus,
@@ -59,7 +79,6 @@ private val pairs: List<Pair<KProperty0<ImageVector>, DSGlyph>> =
         OpenCodeIcons::ArrowUpward to DSGlyph.arrowUp,
         OpenCodeIcons::ArrowWarmUp to DSGlyph.arrowUpRight,
         OpenCodeIcons::Link to DSGlyph.link,
-        OpenCodeIcons::ExternalLink to ExternalLinkGlyph,
         OpenCodeIcons::ArrowDownward to DSGlyph.arrowDown,
         OpenCodeIcons::Check to DSGlyph.check,
         OpenCodeIcons::ChevronRight to DSGlyph.chevronRight,
@@ -94,6 +113,8 @@ private val pairs: List<Pair<KProperty0<ImageVector>, DSGlyph>> =
         OpenCodeIcons::Redo to DSGlyph.redoArrow,
         OpenCodeIcons::CallSplit to DSGlyph.fork,
         OpenCodeIcons::VerticalAlignCenter to DSGlyph.foldVertical,
+        // Before the radio button, which is the one of the two that the library draws.
+        OpenCodeIcons::Issue to DSGlyph.circleDot,
         OpenCodeIcons::RadioButtonChecked to DSGlyph.circleDot,
         OpenCodeIcons::RadioButtonUnchecked to DSGlyph.circleOutline,
         OpenCodeIcons::Widgets to DSGlyph.grid,
@@ -129,6 +150,12 @@ private val pairs: List<Pair<KProperty0<ImageVector>, DSGlyph>> =
         OpenCodeIcons::Share to DSGlyph.share,
         OpenCodeIcons::Download to DSGlyph.download,
         OpenCodeIcons::Bell to DSGlyph.bell,
+        OpenCodeIcons::Heart to DSGlyph.heart,
+        OpenCodeIcons::Tag to DSGlyph.tag,
+        OpenCodeIcons::PullRequest to DSGlyph.pullRequest,
+        OpenCodeIcons::Commit to CommitGlyph,
+        OpenCodeIcons::Repository to RepositoryGlyph,
+        OpenCodeIcons::Server to ServerGlyph,
     )
 
 private val glyphs: Map<String, DSGlyph> = pairs.associate { (icon, glyph) -> icon.name to glyph }

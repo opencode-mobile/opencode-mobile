@@ -75,9 +75,6 @@
 
   const actionPill = (p, ctx = Kit.ctx) => `<button class="${cx("apill float c-fp-chrome press", p.pressed && "is-pressed")}" ${chromeStyle(ctx)}${p.disabled ? " disabled" : ""}>${I("arrow_downward", 16)}<span>Scroll to end</span></button>`;
 
-  const expandPill = (p, ctx = Kit.ctx) => `<button class="${cx("c-expand", isAndroid(ctx) && "press", p.expanded && "open")}" data-expand aria-expanded="${!!p.expanded}"${p.disabled ? " disabled" : ""}><span>${esc(p.title)}</span>${I("keyboard_arrow_down", isAndroid(ctx) ? 16 : 14)}</button>`;
-  // Both native capture suites file these under Action Pill.
-  const EXPAND_CAPTURES = [["Expand, collapsed", {}], ["Expand, open", { expanded: true }], ["Expand, disabled", { disabled: true }]];
 
   /* ---------- Action tile ---------- */
   const tileBadge = (p) => {
@@ -210,7 +207,7 @@
   };
 
   /* ---------- Choice badge ---------- */
-  const badge = (p) => `<button class="${cx("badge press", p.variant === "glass" && "glass", p.selected && "sel", p.pressed && "is-pressed")}"${p.disabled ? " disabled" : ""}>${esc(p.label)}</button>`;
+  const badge = (p) => `<button class="${cx("badge press", p.variant === "glass" && "glass", p.selected && "sel", p.pressed && "is-pressed", p.error && "err")}"${p.disabled ? " disabled" : ""}>${p.error ? `<i class="badge-dot"></i>` : ""}${esc(p.label)}</button>`;
 
   /* ---------- Tag ---------- */
   const tag = (p, ctx = Kit.ctx) => ((p.tone === "warning" || p.tone === "success") && isAndroid(ctx) ? iosOnly() : `<span class="c-tag ${p.size} ${p.tone}">${esc(p.title)}</span>`);
@@ -295,16 +292,6 @@
       tokens: [["actionPill.minHeight", 36], ["actionPill.paddingHorizontal", 14], ["actionPill.paddingVertical", 8], ["actionPill.iconSize", 16], ["actionPill.iconSpacing", 6], ["actionPill.shadowElevation", "4, Android"], ["actionPill.disabled", "iOS 0.72 opacity, Android fill 0.7"], ["type", "type.button"]],
       source: { ios: "Components/Input/OpenCodeActionPill.swift", android: "ui/components/input/OpenCodeActionPill.kt" }, render: actionPill },
 
-    { id: "expand-pill", align: "center",
-      params: [text("title", "3 worktrees"), bool("expanded"), bool("disabled")],
-      states: [["Collapsed", {}], ["Expanded", { expanded: true }], ["Disabled", { disabled: true }]],
-      nativeStates: { ios: EXPAND_CAPTURES, android: EXPAND_CAPTURES },
-      sheet: [{ title: "States, tap to expand", kind: "rows", items: [["Collapsed", {}], ["Expanded", { expanded: true }], ["Disabled", { disabled: true }]] }],
-      tokens: [["padding", "iOS 10 × 4 · Android 10 start, 6 end, 4 vertical"], ["minHeight", "Android 28"], ["icon", "iOS 14, gap 4 · Android 16, gap 2"], ["fill", "text-strong, iOS 0.10, disabled 0.05 · Android 0.08, disabled 0.04"], ["text", "iOS text-strong, disabled text-weaker · Android text-base, disabled text-weak"], ["type", "13, iOS semibold · Android medium"], ["press", "Android ripple"]],
-      spec: "## Intent\nA small capsule on a row that shows or hides the rows nested under it, such as a project's worktrees.\n\n## Public API\n- `title`, expanded, enabled, accessibility label, action.\n- iOS has it as a design-system component. Android builds the same pill inside the session list, as `SessionListWorktreesPill`.\n\n## Behavior\n- It is its own tap target inside the row.\n- The chevron turns over while expanded.\n- Disabled keeps it visible and ignores taps.",
-      source: { ios: "Components/Input/OpenCodeExpandPill.swift", android: "ui/components/chrome/OpenCodeSessionListDock.kt" }, render: expandPill,
-      mount: (stage) => once(stage, "[data-expand]:not([disabled])", (el) => el.addEventListener("click", () => { const o = el.classList.toggle("open"); el.setAttribute("aria-expanded", o); })) },
-
     { id: "action-tile", doc: "action-tile", align: "stretch", pad: true,
       params: [sel("icon", ["add", "terminal", "plug", "widgets", "settings"]), text("label", "New"), sel("badge", ["none", "success", "warning", "error", "neutral"]), sel("count", ["", "2", "12", "120"], "", "count"), bool("disabled"), bool("pressed")],
       states: [["Enabled", {}], ["Pressed", { pressed: true }], ["Disabled", { disabled: true }], ["Success dot", { icon: "plug", label: "MCP servers", badge: "success" }], ["Warning dot", { icon: "plug", label: "MCP servers", badge: "warning" }], ["Error count", { icon: "plug", label: "MCP servers", badge: "error", count: "2" }], ["Neutral count, capped", { icon: "plug", label: "MCP servers", badge: "neutral", count: "120" }]],
@@ -385,14 +372,15 @@
       mount: (stage) => once(stage, "[data-crows]", (el) => { el.firstElementChild.style.marginLeft = ""; el.scrollLeft = +el.dataset.crows; el.addEventListener("click", (e) => { const c = e.target.closest(".c-chip"); if (!c) return; const v = el.getBoundingClientRect(), r = c.getBoundingClientRect(); el.scrollBy({ left: r.left + r.width / 2 - v.left - v.width / 2, behavior: "smooth" }); }); }) },
 
     { id: "choice-badge", doc: "choice-badge", align: "center",
-      params: [sel("variant", ["standard", "glass"]), text("label", "Build"), bool("selected", true), bool("disabled"), bool("pressed")],
-      states: [["Standard", { selected: false }], ["Standard selected", { selected: true }], ["Standard disabled", { selected: false, disabled: true }], ["Glass", { variant: "glass", selected: false }], ["Glass selected", { variant: "glass", selected: true }], ["Glass pressed", { variant: "glass", selected: false, pressed: true }], ["Glass disabled", { variant: "glass", selected: false, disabled: true }]],
+      params: [sel("variant", ["standard", "glass"]), text("label", "Build"), bool("selected", true), bool("disabled"), bool("pressed"), bool("error", false, "what it names cannot be used as it is")],
+      states: [["Standard", { selected: false }], ["Standard selected", { selected: true }], ["Standard disabled", { selected: false, disabled: true }], ["Standard error", { selected: false, error: true }], ["Glass", { variant: "glass", selected: false }], ["Glass selected", { variant: "glass", selected: true }], ["Glass pressed", { variant: "glass", selected: false, pressed: true }], ["Glass disabled", { variant: "glass", selected: false, disabled: true }], ["Glass error", { variant: "glass", selected: false, error: true }]],
       sheet: [
         { title: "Variant × state", kind: "matrix", base: { label: "Plan" }, rows: [["Standard", { variant: "standard" }], ["Glass", { variant: "glass" }]], cols: [["Off", { selected: false }], ["On", { selected: true }], ["Off, dis.", { selected: false, disabled: true }], ["On, dis.", { selected: true, disabled: true }]] },
         { title: "In a row, standard", kind: "flow", items: [["", { label: "Opus 5.5", selected: true }], ["", { label: "Sonnet 5.5", selected: false }], ["", { label: "Haiku 5.5", selected: false }]] },
         { title: "In a row, glass", kind: "flow", base: { variant: "glass" }, items: [["", { label: "Build", selected: true }], ["", { label: "Plan", selected: false }], ["", { label: "High", selected: false }]] },
+        { title: "Error: the model is out of usage", kind: "flow", base: { variant: "glass", selected: false }, items: [["", { label: "Opus 5.5", error: true }], ["", { label: "Build" }], ["", { label: "High" }]] },
       ],
-      tokens: [["choiceBadge.cornerRadius", 16], ["choiceBadge.minHeight", "32, iOS"], ["choiceBadge.paddingHorizontal", 12], ["choiceBadge.paddingVertical", 8], ["choiceBadge.borderWidth", 1], ["choiceBadge.glass.cornerRadius", "capsule"], ["choiceBadge.glass.minHeight", 36], ["choiceBadge.glass.fill", "iOS 0.06 / 0.12, Android 0.08 / 0.14"], ["choiceBadge.glass.disabled", "iOS opacity 0.5"], ["type", "type.button"]],
+      tokens: [["choiceBadge.cornerRadius", 16], ["choiceBadge.error", "error outline 1, dot 6, gap 6"], ["choiceBadge.minHeight", "32, iOS"], ["choiceBadge.paddingHorizontal", 12], ["choiceBadge.paddingVertical", 8], ["choiceBadge.borderWidth", 1], ["choiceBadge.glass.cornerRadius", "capsule"], ["choiceBadge.glass.minHeight", 36], ["choiceBadge.glass.fill", "iOS 0.06 / 0.12, Android 0.08 / 0.14"], ["choiceBadge.glass.disabled", "iOS opacity 0.5"], ["type", "type.button"]],
       source: { ios: "Components/List/OpenCodeChoiceBadge.swift", android: "ui/components/list/OpenCodeChoiceBadge.kt" }, render: badge },
 
     { id: "tag", align: "center",

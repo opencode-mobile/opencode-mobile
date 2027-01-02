@@ -5,6 +5,7 @@ import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.text.resolve
 import dev.opencode.mobile.ui.components.ComposerDictationPhase
 import dev.opencode.mobile.ui.components.DictationNoticeKind
+import dev.opencode.mobile.ui.components.DictationReviewWarning
 import dev.opencode.mobile.ui.components.OpenCodeDictationUnavailableReason
 import dev.opencode.mobile.ui.text.EnglishStrings
 import org.junit.Assert.assertEquals
@@ -16,6 +17,7 @@ import org.junit.Test
 class ComposerDictationRegionTest {
     private var now = 1_000L
     private val committed = mutableListOf<String>()
+    private val sent = mutableListOf<String>()
     private var changes = 0
     private var blocked = false
     private val region =
@@ -24,6 +26,8 @@ class ComposerDictationRegionTest {
             logArea = DiagnosticLogArea.Chat,
             onChange = { changes += 1 },
             onCommit = { committed += it },
+            onSend = { sent += it },
+            canSend = { !blocked },
             canStart = { !blocked },
         )
 
@@ -41,6 +45,123 @@ class ComposerDictationRegionTest {
         now += seconds * 1000
         region.done()
         region.takeFinished(takeId, text)
+    }
+
+    @Test
+    fun sendWaitsForFinalWordsEvenWithNoPreviewAndSendsOnlyOnce() {
+        for (preview in listOf("", "Run the tests")) {
+            region.startTake("English")
+            val id = takeId
+            region.takePartial(id, preview, "")
+            region.send()
+            region.send()
+            assertEquals(ComposerDictationPhase.Transcribing, dictation?.phase)
+            assertTrue(sent.isEmpty())
+            region.takeFinished(id, "Run the tests on both platforms.")
+            region.takeFinished(id, "duplicate")
+            assertEquals(listOf("Run the tests on both platforms."), sent)
+            assertTrue(committed.isEmpty())
+            assertNull(dictation)
+            sent.clear()
+        }
+    }
+
+    @Test
+    fun previewIsKeptWhenWordsAreOnlyAdded() {
+        assertTrue(dictationPreviewIsKept("", "Run the tests"))
+        assertTrue(dictationPreviewIsKept("run the tests", "Run the tests."))
+        assertTrue(dictationPreviewIsKept("Run the tests", "Run the tests, on both platforms."))
+        assertTrue(dictationPreviewIsKept("テストを", "テストを実行して"))
+        assertFalse(dictationPreviewIsKept("Test iOS", "Test Android"))
+        assertFalse(dictationPreviewIsKept("You can", "You cannot"))
+        assertFalse(dictationPreviewIsKept("You can", "You can't"))
+        assertFalse(dictationPreviewIsKept("Run the tests", "Run the"))
+    }
+
+    @Test
+    fun aHostWithoutSendIgnoresSendAndShowsNoWarning() {
+        val plain = ComposerDictationRegion(nowMs = { now }, logArea = DiagnosticLogArea.Chat, onChange = {}, onCommit = {})
+        plain.startTake("English")
+        val id = requireNotNull(plain.state.value.dictation?.take).id
+        plain.takePartial(id, "Run the", "")
+        plain.send()
+        assertEquals(ComposerDictationPhase.Recording, plain.state.value.dictation?.phase)
+        plain.done()
+        plain.takeFailed(id, OpenCodeDictationUnavailableReason.RecognizerError, null)
+        assertEquals(listOf("Run the"), plain.state.value.dictation?.recordings?.map { it.text })
+        assertNull(plain.state.value.dictation?.warning)
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun reviewInsteadKeepsFinalTextAndSendIncludesAllRecordings() {
+        record("First")
+        region.startTake("English")
+        val id = takeId
+        region.send()
+        assertTrue(requireNotNull(dictation).sendAll)
+        region.reviewInstead()
+        assertEquals(ComposerDictationPhase.Transcribing, dictation?.phase)
+        region.takeFinished(id, "Second")
+        assertTrue(sent.isEmpty())
+        region.select(requireNotNull(dictation).recordings.first().id)
+        region.send()
+        assertEquals(listOf("First Second"), sent)
+    }
+
+    @Test
+    fun correctionsAndFailuresRequireReview() {
+        region.startTake("English")
+        region.takePartial(takeId, "Test ", "iOS")
+        region.send()
+        region.takePartial(takeId, "Test Android", "")
+        region.takeFinished(takeId, "Test Android")
+        assertEquals(DictationReviewWarning.Changed, dictation?.warning)
+        region.startTake("English")
+        val second = takeId
+        region.send()
+        region.takePartial(second, "and", " iOS")
+        region.takeFailed(second, OpenCodeDictationUnavailableReason.RecognizerError, null)
+        region.takeFinished(second, "late")
+        assertEquals(DictationReviewWarning.Incomplete, dictation?.warning)
+        assertEquals(listOf("Test Android", "and iOS"), texts)
+        assertTrue(sent.isEmpty())
+        // Editing the review keeps the warning: only a new take clears it.
+        region.select(requireNotNull(dictation).recordings.first().id)
+        region.deleteSelected()
+        assertEquals(listOf("and iOS"), texts)
+        assertEquals(DictationReviewWarning.Incomplete, dictation?.warning)
+    }
+
+    @Test
+    fun emptyOrInterruptedTakeCannotSendPriorRecordings() {
+        record("First")
+        region.startTake("English")
+        region.send()
+        region.takeFinished(takeId, " ")
+        region.startTake("English")
+        val id = takeId
+        region.send()
+        region.cancelForBackground()
+        region.takeFinished(id, "late")
+        assertTrue(sent.isEmpty())
+        assertEquals(listOf("First"), texts)
+    }
+
+    @Test
+    fun sendWithReplacementRechecksReadinessBeforeDispatch() {
+        record("First")
+        record("Second")
+        region.select(requireNotNull(dictation).recordings.first().id)
+        region.startTake("English")
+        region.send()
+        blocked = true
+        region.takeFinished(takeId, "Updated")
+        assertEquals(listOf("Updated", "Second"), texts)
+        assertTrue(sent.isEmpty())
+        blocked = false
+        region.send()
+        assertEquals(listOf("Updated Second"), sent)
     }
 
     @Test

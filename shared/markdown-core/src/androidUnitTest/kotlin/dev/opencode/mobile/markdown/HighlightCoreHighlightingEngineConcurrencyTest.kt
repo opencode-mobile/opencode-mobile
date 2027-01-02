@@ -9,6 +9,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class HighlightCoreHighlightingEngineConcurrencyTest {
+    /** No deadline, so a busy machine cannot turn a complete result into a partial one. */
+    private fun untimedEngine() = HighlightCoreHighlightingEngine(deadlineMillis = Double.POSITIVE_INFINITY)
+
     private val source = (1..200).joinToString("\n") { "  \"key$it\": [$it, true, null, \"value\"]," }
 
     private fun request(
@@ -63,7 +66,7 @@ class HighlightCoreHighlightingEngineConcurrencyTest {
 
     @Test
     fun aNewerRevisionWithTheSameTextWaitsAndReusesTheRunningResult() {
-        val engine = HighlightCoreHighlightingEngine()
+        val engine = untimedEngine()
 
         val (older, newer) = runBehindRunningCall(engine, request(source, revision = 2))
 
@@ -74,7 +77,7 @@ class HighlightCoreHighlightingEngineConcurrencyTest {
 
     @Test
     fun aNewerRevisionWithDifferentTextCancelsTheRunningCallAndEditsItsSession() {
-        val engine = HighlightCoreHighlightingEngine()
+        val engine = untimedEngine()
         val grown = "$source\n  \"tail\": 1"
 
         val (older, newer) = runBehindRunningCall(engine, request(grown, revision = 2))
@@ -82,7 +85,7 @@ class HighlightCoreHighlightingEngineConcurrencyTest {
         assertEquals(TextMateParseOutcome.Cancelled, older.result.outcome)
         assertEquals("Edit", newer.mode)
         assertEquals(TextMateParseOutcome.Highlighted, newer.result.outcome)
-        val oneShot = HighlightCoreHighlightingEngine().highlightNow(request(grown, revision = 1)).spans
+        val oneShot = untimedEngine().highlightNow(request(grown, revision = 1)).spans
         assertEquals(oneShot, newer.result.spans)
     }
 }

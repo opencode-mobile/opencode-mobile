@@ -321,6 +321,26 @@ final class SessionChatViewModel {
         // The meter's level only: no full publish.
         dictation.onLevelChange = { [weak self] current in self?.uiState.dictation = current }
         dictation.onInsert = { [weak self] transcript in self?.spliceDictationTranscript(transcript) }
+        dictation.canSend = { [weak self] in self?.dictationSendEnabled == true }
+        dictation.onSend = { [weak self] transcript in
+            guard let self else { return }
+            self.spliceDictationTranscript(transcript)
+            let draft = self.uiState.composer.text
+            // The transcript is in the draft now: when the composer cannot send it, it stays there to edit.
+            Task { [weak self] in
+                guard let self else { return }
+                guard self.uiState.composer.text == draft, self.dictationSendEnabled else {
+                    DiagnosticLog.info(.chat, "dictation send skipped host=chat reason=composer-blocked")
+                    return
+                }
+                if self.uiState.goalCommandAvailable, !self.uiState.sideQuestions.composerMode,
+                   let objective = SessionGoalDraft.objective(draft), !SessionGoalDraft.canSend(objective: objective) {
+                    DiagnosticLog.info(.chat, "dictation send skipped host=chat reason=goal-draft")
+                    return
+                }
+                await self.sendPrompt()
+            }
+        }
         sideQuestions.canPresentAnswer = { [weak self] in self?.canPresentSideQuestionAnswer ?? false }
         projectHeader.refresh()
         publishUiState()
@@ -522,6 +542,18 @@ final class SessionChatViewModel {
     /// The dictation region; the view's `ComposerDictationDriver` reports the session to it.
     var dictationRegion: ComposerDictation { dictation }
 
+    /// The composer can send an empty draft once dictation supplies the text.
+    var dictationSendEnabled: Bool {
+        let ui = uiState
+        let composer = ui.composer
+        guard ui.draft != nil || !OptimisticSessionCreate.isPlaceholder(ui.sessionID),
+              ui.timeline != .creating, ui.composerEnabled, ui.pendingSend == nil else { return false }
+        if ui.sideQuestions.composerMode { return true }
+        return !ui.isSending && !composer.hasPendingUploads && composer.selectedModel != nil &&
+            composer.isModelSelectionReady &&
+            (ui.sideQuestions.supported || SideQuestion.question(inDraft: composer.text) == nil)
+    }
+
     /// A tap on the dictation card.
     func dictation(_ action: OpenCodeDictationCardAction) {
         dictation.perform(action)
@@ -580,6 +612,11 @@ final class SessionChatViewModel {
     func removeAttachment(id: String) {
         logChatAction(ProductAnalytics.Action.composerRemoveAttachment)
         composer.removeAttachment(id: id)
+    }
+
+    func removeAllAttachments() {
+        logChatAction(ProductAnalytics.Action.composerRemoveAllAttachments)
+        composer.removeAllAttachments()
     }
 
     func addAttachmentData(_ data: Data, filename: String, declaredMime: String?) {
@@ -1543,8 +1580,16 @@ final class SessionChatViewModel {
             SessionChatDisplayPreferences.shared.collapseConsecutiveToolCalls
         )
         timeline.updateStepRailTimeline(SessionChatDisplayPreferences.shared.stepRailTimeline)
-        timeline.updateActivityCardTimeline(SessionChatDisplayPreferences.shared.activityCardTimeline)
+        updateActivityCardTimeline()
         observeCollapsePreference()
+    }
+
+    private func updateActivityCardTimeline() {
+        let preferences = SessionChatDisplayPreferences.shared
+        timeline.updateActivityCardTimeline(
+            preferences.activityCardTimeline,
+            style: preferences.timelineStyle.activityCardStyle
+        )
     }
 
     /// Re-projects an open timeline when the collapse preference flips while
@@ -1554,8 +1599,7 @@ final class SessionChatViewModel {
         let generation = collapsePreferenceGeneration
         withObservationTracking {
             _ = SessionChatDisplayPreferences.shared.collapseConsecutiveToolCalls
-            _ = SessionChatDisplayPreferences.shared.stepRailTimeline
-            _ = SessionChatDisplayPreferences.shared.activityCardTimeline
+            _ = SessionChatDisplayPreferences.shared.timelineStyle
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self, self.collapsePreferenceGeneration == generation else { return }
@@ -1563,9 +1607,7 @@ final class SessionChatViewModel {
                     SessionChatDisplayPreferences.shared.collapseConsecutiveToolCalls
                 )
                 self.timeline.updateStepRailTimeline(SessionChatDisplayPreferences.shared.stepRailTimeline)
-                self.timeline.updateActivityCardTimeline(
-                    SessionChatDisplayPreferences.shared.activityCardTimeline
-                )
+                self.updateActivityCardTimeline()
                 self.publishUiState()
                 self.observeCollapsePreference()
             }
@@ -1680,6 +1722,9 @@ final class SessionChatViewModel {
     func updateDraftContext(_ context: NewSessionDraftContext) {
         newSessionDraft.updateContext(context)
     }
+
+    /// Folders the server reported missing, for the draft's Project sheet.
+    var missingFolderDirectories: Set<String> { composer.missingFolderDirectories }
 
     /// Project sheet pick: another project starts on its main checkout.
     func selectDraftProject(key: String) {

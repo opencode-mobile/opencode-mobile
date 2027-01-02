@@ -107,6 +107,31 @@ struct HomeSessionRowsTests {
         #expect(byID["again"]?.busyStatus == .running)
     }
 
+    @Test func aRememberedRootMarksItsRowBeforeTheBusyChildIsLookedUp() {
+        var parent = row("parent", updatedAt: 1)
+        parent.idleAtEpochMs = 30
+        var ancestry = SessionAncestryMap()
+        ancestry.recordRoots(["child": "parent", "far-child": "far-root"])
+        let result = HomeSessionRows.build(HomeSessionRowsInput(
+            worktree: "/Users/example/project",
+            sessions: [parent],
+            activity: SessionActivitySnapshot(
+                entries: Dictionary(uniqueKeysWithValues: ["child", "far-child"].map {
+                    ($0, SessionActivityEntry(activity: .running, source: .server, observedAtMs: 1))
+                }),
+                seeded: true
+            ),
+            readyIDs: [],
+            ancestry: ancestry,
+            readsServerUnread: true
+        ))
+
+        #expect(result.items.first?.sessionListStatus() == .running)
+        #expect(result.busyRoots == ["child": "parent"])
+        // A root outside the window is still looked up, so its row can join.
+        #expect(result.unresolvedBusyIDs == ["far-child"])
+    }
+
     private func row(_ id: String, parent: String? = nil, updatedAt: Int64) -> Session {
         Session(
             id: id,

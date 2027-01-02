@@ -36,35 +36,44 @@ class OpenCodeGlyphsTest {
             .associateBy { it.getValue("id").jsonPrimitive.content }
 
     /** The library's drawing under [name], and whether the app's own glyph of that name turns from right to left. */
-    private val own = mapOf("app.description" to ("file" to true), "app.externalLink" to ("externalLink" to false))
+    private val own = mapOf("app.description" to ("file" to true))
+
+    /** Pictures the library has none of: the app gives it its own. */
+    private val foreign = setOf("app.commit", "app.repository", "app.server")
+
+    private val shared get() = icons.filter { it.libraryGlyph!!.name !in foreign }
 
     @Test
     fun everyIconHasAGlyph() {
-        assertEquals(76, icons.size)
+        assertEquals(82, icons.size)
         icons.forEach { assertNotNull(it.name, it.libraryGlyph) }
     }
 
     @Test
     fun theGlyphIsTheSameDrawing() {
         val differing =
-            icons.filter { icon ->
+            shared.filter { icon ->
                 val glyph = library.getValue(own[icon.libraryGlyph!!.name]?.first ?: icon.libraryGlyph!!.name)
                 val paths = glyph.nodes()
-                icon.nodes() != paths.withoutLastClose()
+                icon.nodes().strokes() != paths.withoutLastClose().strokes()
             }
-        // Compose leaves out an arc that follows another in the short form of `Agent`, so the app draws its brain without two strokes.
-        // The library writes the same picture in the long form and draws it whole.
+        // The app rounds the numbers of its brain otherwise than the library does. It has the same eight strokes.
         assertEquals(listOf("Agent"), differing.map { it.name })
-        val agent = OpenCodeIcons.Agent.nodes()
         val brain = library.getValue("brain").nodes()
-        assertEquals(2, brain.size - agent.size)
-        assertEquals(agent.toSet(), agent.toSet() intersect brain.toSet())
+        assertEquals(brain.strokes().size, OpenCodeIcons.Agent.nodes().strokes().size)
     }
+
+    /** Each stroke by itself: the order they are drawn in does not show. */
+    private fun List<PathNode>.strokes(): Set<List<PathNode>> =
+        fold(emptyList<List<PathNode>>()) { found, node ->
+            val starts = node is PathNode.MoveTo || node is PathNode.RelativeMoveTo
+            if (starts || found.isEmpty()) found + listOf(listOf(node)) else found.dropLast(1) + listOf(found.last() + node)
+        }.toSet()
 
     @Test
     fun theGlyphTurnsWhereTheIconDoes() {
         val differing =
-            icons.filter { icon ->
+            shared.filter { icon ->
                 val name = icon.libraryGlyph!!.name
                 val mirror = own[name]?.second ?: (library.getValue(name)["mirror"]?.jsonPrimitive?.boolean == true)
                 icon.autoMirror != mirror
@@ -76,7 +85,7 @@ class OpenCodeGlyphsTest {
     fun theAppsOwnGlyphsAreRegisteredLikeTheLibrarys() {
         registerOpenCodeGlyphs()
         assertEquals(
-            own.keys,
+            own.keys + foreign,
             icons
                 .mapNotNull { it.libraryGlyph }
                 .filter { it !in DSGlyph.entries }

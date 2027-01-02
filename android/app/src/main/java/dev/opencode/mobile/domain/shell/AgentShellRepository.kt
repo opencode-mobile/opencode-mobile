@@ -29,6 +29,17 @@ interface AgentShellRepository {
     fun shells(session: AgentShellSession): Flow<List<AgentShell>>
 
     /**
+     * The session's shells last seen running since the app launched, so a reopened session starts
+     * with them while the server's list loads.
+     */
+    fun lastSeenRunning(sessionId: String): List<AgentShell> = emptyList()
+
+    fun noteSeen(
+        shells: List<AgentShell>,
+        sessionId: String,
+    ) = Unit
+
+    /**
      * Output of [shell] while collected. A running shell is read until it ends or the collector
      * goes away; an ended one is read once. Emits only changes; ends when the shell is removed.
      */

@@ -131,12 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile està bloquejat</string>
     <string name="privacy_cover_unlock">Desbloqueja</string>
     <string name="servers_title">Servidors</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d connexió desada</item>
-        <item quantity="many">%1$d de connexions desades</item>
-        <item quantity="other">%1$d connexions desades</item>
-    </plurals>
-    <string name="servers_saved">Desades</string>
     <string name="server_health_title">Estat del servidor</string>
     <string name="server_health_now">ara</string>
     <string name="server_health_range_hour">1 h</string>
@@ -199,13 +193,11 @@
     <string name="server_health_status_offline">Sense connexió</string>
     <string name="server_health_status_auth_failed">Autenticació fallida</string>
     <string name="server_health_status_stopped">Sense mesurar</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Temps d\'activitat %1$s · %2$d reconnexió avui</item>
-        <item quantity="many">Temps d\'activitat %1$s · %2$d de reconnexions avui</item>
-        <item quantity="other">Temps d\'activitat %1$s · %2$d reconnexions avui</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d reconnexió en 24 h</item>
+        <item quantity="many">%1$d de reconnexions en 24 h</item>
+        <item quantity="other">%1$d reconnexions en 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mesurant…</string>
-    <string name="server_health_details">Detalls</string>
     <string name="server_health_open_details">Obre l\'estat del servidor</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">fa %1$s</string>
@@ -278,8 +270,6 @@
     <string name="common_terminal">Terminal</string>
     <string name="common_selected">Seleccionat</string>
     <string name="home_sessions_title">Sessions</string>
-    <string name="home_servers_sheet_using_now">En ús ara</string>
-    <string name="home_servers_sheet_switch_to">Canvia a</string>
     <string name="home_servers_sheet_manage">Gestiona a Configuració</string>
     <string name="home_servers_sheet_sign_in_failed">Error d\'inici de sessió</string>
     <string name="home_servers_sheet_sign_in_failed_hint">El servidor ha rebutjat l\'inici de sessió desat.</string>
@@ -308,11 +298,6 @@
         <item quantity="other">%1$d projectes</item>
     </plurals>
     <string name="home_main_checkout">checkout principal</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d worktree</item>
-        <item quantity="many">%1$d de worktrees</item>
-        <item quantity="other">%1$d worktrees</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">Tot el worktree (%1$d)</item>
         <item quantity="many">Tots els worktrees (%1$d)</item>
@@ -323,14 +308,7 @@
         <item quantity="many">%1$d en execució</item>
         <item quantity="other">%1$d en execució</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">Mostra\'l</item>
-        <item quantity="many">Mostra\'ls tots (%1$d)</item>
-        <item quantity="other">Mostra\'ls tots (%1$d)</item>
-    </plurals>
     <string name="home_show_fewer">Mostra\'n menys</string>
-    <string name="home_show_worktrees">Mostra els worktrees de %1$s</string>
-    <string name="home_hide_worktrees">Amaga els worktrees de %1$s</string>
     <string name="home_reorder_note">Toca un projecte per canviar-ne la icona. Arrossega per reordenar. Els worktrees es queden amb el seu projecte.</string>
     <string name="home_session_actions_title">Accions de la sessió</string>
     <string name="home_session_actions_rename">Canvia el nom de la sessió</string>
@@ -610,6 +588,7 @@
     <string name="session_chat_variant_default">Per defecte</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Carregant el model…</string>
+    <string name="session_chat_folder_missing">No s\'ha trobat la carpeta al servidor. Potser s\'ha mogut o suprimit.</string>
     <string name="session_chat_model_notice_load_failed">No s\'han pogut carregar els models. Toca Model per tornar-ho a provar.</string>
     <string name="session_chat_model_notice_none_usable">No hi ha cap model disponible per utilitzar. Toca Model per tornar-ho a provar.</string>
     <string name="session_chat_model_notice_variant_unavailable">La variant recordada no està disponible. S\'utilitza la predeterminada.</string>
@@ -653,6 +632,7 @@
     <string name="session_chat_activity_review_permission_request">Revisa la sol·licitud de permís</string>
     <string name="session_chat_activity_answer_question">Respon la pregunta</string>
     <string name="session_chat_activity_request_failed">Ha fallat la sol·licitud</string>
+    <string name="session_chat_activity_usage_limit">S\'ha arribat al límit d\'ús</string>
     <string name="session_chat_activity_btw_failed">/btw ha fallat · Torna-ho a provar</string>
     <string name="session_chat_activity_btw_failed_count">/btw ha fallat ×%1$d · Torna-ho a provar</string>
     <string name="session_chat_activity_btw_ready">Resposta de /btw preparada</string>
@@ -724,6 +704,7 @@
     <string name="new_session_discard_draft">Descarta l\'esborrany</string>
     <string name="new_session_run_in_caption">Executa la sessió a</string>
     <string name="new_session_project">Projecte</string>
+    <string name="new_session_choose_project">Tria un projecte</string>
     <string name="new_session_worktree">Worktree</string>
     <string name="new_session_starts_from">Parteix de</string>
     <string name="new_session_local">Local</string>
@@ -732,6 +713,7 @@
     <string name="new_session_created_on_send">Es crea en enviar</string>
     <string name="new_session_search_projects">Cerca projectes</string>
     <string name="new_session_no_project_matches">Cap projecte coincident</string>
+    <string name="new_session_folder_not_found">No s\'ha trobat la carpeta</string>
     <string name="new_session_add_project">Afegeix un projecte…</string>
     <string name="new_session_run_in_project">Executa a %1$s</string>
     <string name="new_session_current_checkout">%1$s · checkout actual</string>
@@ -953,6 +935,52 @@
     <string name="timeline_step_skill_named">Habilitat %1$s</string>
     <string name="timeline_step_thought_duration">Ha pensat · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">S\'ha editat %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">S\'ha editat %1$d fitxer</item>
+        <item quantity="many">S\'han editat %1$d de fitxers</item>
+        <item quantity="other">S\'han editat %1$d fitxers</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">S\'ha executat %1$d ordre</item>
+        <item quantity="many">S\'han executat %1$d d\'ordres</item>
+        <item quantity="other">S\'han executat %1$d ordres</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">S\'ha utilitzat %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">S\'ha utilitzat %1$d agent</item>
+        <item quantity="many">S\'han utilitzat %1$d d\'agents</item>
+        <item quantity="other">S\'han utilitzat %1$d agents</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">S\'ha llegit %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">S\'ha llegit %1$d fitxer</item>
+        <item quantity="many">S\'han llegit %1$d de fitxers</item>
+        <item quantity="other">S\'han llegit %1$d fitxers</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">S\'ha cercat %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">S\'ha cercat %1$d vegada</item>
+        <item quantity="many">S\'ha cercat %1$d de vegades</item>
+        <item quantity="other">S\'ha cercat %1$d vegades</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">S\'ha obtingut %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">S\'ha obtingut %1$d pàgina</item>
+        <item quantity="many">S\'han obtingut %1$d de pàgines</item>
+        <item quantity="other">S\'han obtingut %1$d pàgines</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">S\'ha utilitzat %1$d eina</item>
+        <item quantity="many">S\'han utilitzat %1$d d\'eines</item>
+        <item quantity="other">S\'han utilitzat %1$d eines</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Ha pensat %1$d vegada</item>
+        <item quantity="many">Ha pensat %1$d de vegades</item>
+        <item quantity="other">Ha pensat %1$d vegades</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Explorat — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Tu</string>
@@ -1000,6 +1028,12 @@
     <string name="timeline_failure_session_work_failed">El treball de la sessió ha fallat</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">Tria un model</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d vegada</item>
+        <item quantity="many">%1$d de vegades</item>
+        <item quantity="other">%1$d vegades</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">Compacta</string>
     <string name="session_chat_compact_status">Compactant…</string>
     <string name="session_chat_turn_sending">Enviant…</string>
@@ -1193,6 +1227,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Una línia per pas en un carril, en directe mentre l\'agent treballa</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Targeta d\'activitat</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Els passos en curs en una targeta en directe que es plega en un resum</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimalista</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Una línia discreta per a cada sèrie de passos, amb els detalls a un toc</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Mode de l\'agent</string>
     <string name="session_chat_sheet_picker_back_to_providers">Torna als proveïdors</string>
@@ -1368,6 +1404,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Una línia per pas en un carril, en directe mentre l\'agent treballa</string>
     <string name="settings_timeline_style_activity_card_title">Targeta d\'activitat</string>
     <string name="settings_timeline_style_activity_card_subtitle">Els passos en execució en una targeta en directe que es plega en un resum</string>
+    <string name="settings_timeline_style_minimal_title">Minimalista</string>
+    <string name="settings_timeline_style_minimal_subtitle">Una línia discreta per a cada sèrie de passos, amb els detalls a un toc</string>
     <string name="settings_follow_up_title">Enviament mentre treballa</string>
     <string name="settings_follow_up_steer">Redirigeix</string>
     <string name="settings_follow_up_queue">Cua</string>
@@ -1418,6 +1456,11 @@
     <string name="settings_rate_app_subtitle">Una ressenya ajuda altres persones a trobar l\'aplicació</string>
     <string name="settings_star_on_github_title">Marca amb una estrella a GitHub</string>
     <string name="settings_follow_on_x_title">Segueix-nos a X</string>
+    <string name="settings_support_us_title">Dona’ns suport</string>
+    <string name="settings_support_us_subtitle">Valora, marca amb una estrella o segueix-nos</string>
+    <string name="support_us_body">OpenCode Mobile és gratuït i de codi obert. Hi ha unes quantes maneres ràpides d’ajudar.</string>
+    <string name="support_prompt_see_how">Mira com pots ajudar</string>
+    <string name="support_prompt_not_now">Potser la pròxima vegada</string>
     <string name="diagnostics_title">Registres de diagnòstic</string>
     <string name="diagnostics_loading">Carregant els registres de diagnòstic</string>
     <string name="diagnostics_entries_title">Entrades</string>
@@ -1763,11 +1806,17 @@
     <string name="dictation_record_more">Grava més</string>
     <string name="dictation_rerecord">Regrava</string>
     <string name="dictation_insert_all">Insereix-ho tot</string>
+    <string name="dictation_send_all">Envia-ho tot</string>
+    <string name="dictation_review_instead">Revisa-ho primer</string>
+    <string name="dictation_will_send">El missatge s’enviarà quan estigui a punt</string>
+    <string name="dictation_changed">La transcripció ha canviat. Revisa-la abans d’enviar-la.</string>
+    <string name="dictation_incomplete">La transcripció s’ha aturat abans d’acabar. No s’ha enviat res.</string>
     <string name="dictation_discard">Descarta el dictat</string>
     <string name="dictation_clear_selection">Desselecciona</string>
     <string name="dictation_delete_recording">Suprimeix la gravació</string>
     <string name="dictation_cancel_recording">Cancel·la la gravació</string>
     <string name="dictation_done">Fet</string>
+    <string name="dictation_review">Revisa</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d gravació</item>
         <item quantity="many">%d de gravacions</item>
@@ -1802,6 +1851,11 @@
     <string name="component_composer_model_effort">Model %1$s, esforç %2$s</string>
     <string name="component_activity_card_working">Treballant</string>
     <string name="component_activity_card_opens_activity">%1$s, obre l\'activitat</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d ha fallat</item>
+        <item quantity="many">%1$d han fallat</item>
+        <item quantity="other">%1$d han fallat</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, carregant</string>
     <string name="session_list_dock_new_session">Nova sessió</string>
     <string name="component_composer_always_allows">Permet sempre: %1$s</string>
@@ -1971,6 +2025,15 @@
     <string name="component_truncation_row_full_message_title">Mostra el missatge complet</string>
     <string name="component_truncation_row_full_message_caption">%1$s de %2$s caràcters mostrats</string>
     <string name="component_truncation_row_full_message_hint">Obre el missatge sencer</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Incidència · %1$s</string>
+    <string name="component_link_card_repository">Repositori · %1$s</string>
+    <string name="component_link_card_file">Fitxer · %1$s</string>
+    <string name="component_link_card_folder">Carpeta · %1$s</string>
+    <string name="component_link_card_release">Versió · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Debat · %1$s</string>
+    <string name="component_link_card_local_server">Servidor local · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d enllaç més</item>
         <item quantity="many">%1$d d’enllaços més</item>
@@ -2046,6 +2109,19 @@
     <string name="component_activity_sheet_working_count">Treballant %1$d</string>
     <string name="session_list_status_retrying">Reintentant</string>
     <string name="component_attachment_remove">Elimina %1$s</string>
+    <string name="component_composer_attachments_show_all">Mostra-ho tot</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Mostra-ho tot, %1$d adjunt</item>
+        <item quantity="many">Mostra-ho tot, %1$d d’adjunts</item>
+        <item quantity="other">Mostra-ho tot, %1$d adjunts</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d adjunt</item>
+        <item quantity="many">%1$d d’adjunts</item>
+        <item quantity="other">%1$d adjunts</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Elimina-ho tot</string>
+    <string name="component_composer_attachments_remove_all_title">Vols eliminar tots els adjunts?</string>
     <string name="component_composer_send_steer">Envia com a redirecció</string>
     <string name="component_composer_next_permission">Sol·licitud de permís següent</string>
     <string name="session_list_dock_project_filter">Filtre de projectes</string>

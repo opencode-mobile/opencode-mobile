@@ -1,11 +1,9 @@
 package dev.opencode.mobile.ui.serverhealth
 
-import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.connection.testConnectionSessionCoordinator
 import dev.opencode.mobile.domain.serverhealth.InMemoryServerHealthStore
 import dev.opencode.mobile.domain.serverhealth.ServerHealthClock
 import dev.opencode.mobile.domain.serverhealth.ServerHealthConnectionState
-import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.domain.text.resolve
 import dev.opencode.mobile.network.ActiveConnectionManager
 import dev.opencode.mobile.network.OpencodeHttpClient
@@ -87,10 +85,8 @@ class ServersHealthQuickViewTest {
             assertEquals("a", viewModel.uiState.value.activeId)
             assertEquals(ServerHealthConnectionState.Stopped, quickView.state)
             assertNull(quickView.currentPingMs)
-            assertEquals(listOf(12, null, 15), quickView.recentPings)
-            assertEquals(80.0, quickView.uptimePercent!!, 0.01)
             assertEquals(1, quickView.reconnects)
-            assertEquals("Uptime 80.0% · 1 reconnect today", quickView.caption.resolve(EnglishStrings))
+            assertEquals("1 reconnect in 24 h", quickView.reconnectsLabel?.resolve(EnglishStrings))
         }
 
     @Test
@@ -102,10 +98,10 @@ class ServersHealthQuickViewTest {
             val viewModel = serversViewModel(store, harness)
             advanceUntilIdle()
 
-            assertEquals(
-                UiText.resource(R.string.server_health_quick_view_measuring),
-                viewModel.uiState.value.healthQuickView
-                    ?.caption,
+            // Nothing measured yet: no reconnect count, rather than a zero.
+            assertNull(
+                viewModel.uiState.value.healthQuickView!!
+                    .reconnectsLabel,
             )
 
             harness.connect("a")

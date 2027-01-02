@@ -319,9 +319,9 @@ struct OpenCodeOutgoingMessage: View {
 
     @ViewBuilder
     private func interactiveTextPill(text: String, links: [NativeLinkPreview]) -> some View {
-        // With Link Cards the bubble contains its own buttons: keep them reachable as children.
+        // Link Cards and code blocks have their own buttons: keep them reachable as children.
         let pill = textPill(text: text, links: links)
-            .modifier(LinkCardsAccessibilityContainer(isActive: !links.isEmpty))
+            .modifier(InnerButtonsAccessibilityContainer(isActive: !links.isEmpty || showsCodeBlocks))
         switch (onTap, onLongPress) {
         case (let onTap?, let onLongPress?):
             pill
@@ -362,6 +362,10 @@ struct OpenCodeOutgoingMessage: View {
         }).count == 1
     }
 
+    private var showsCodeBlocks: Bool {
+        rendersMarkdown && renderedMarkdown?.blocks.codeBlocks.isEmpty == false
+    }
+
     @ViewBuilder
     private func pillContent(text: String) -> some View {
         if rendersMarkdown, let renderedMarkdown {
@@ -372,7 +376,7 @@ struct OpenCodeOutgoingMessage: View {
             .foregroundStyle(OpenCodeColors.textStrong)
         } else {
             Text(attributedCommandDisplayText(text))
-                .openCodeFont(.body)
+                .openCodeProse(.body)
                 .foregroundStyle(OpenCodeColors.textStrong)
                 // The bubble sits on the trailing side; its lines read from the leading edge (#1198).
                 .multilineTextAlignment(.leading)
@@ -381,9 +385,9 @@ struct OpenCodeOutgoingMessage: View {
     }
 }
 
-/// Keeps Link Card buttons inside a bubble reachable as their own elements; without cards the
-/// bubble's accessibility stays as it was.
-private struct LinkCardsAccessibilityContainer: ViewModifier {
+/// Keeps the buttons inside a bubble reachable as their own elements; without any the bubble's
+/// accessibility stays as it was.
+private struct InnerButtonsAccessibilityContainer: ViewModifier {
     let isActive: Bool
 
     func body(content: Content) -> some View {

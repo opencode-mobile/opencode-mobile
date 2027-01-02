@@ -118,7 +118,7 @@ enum SseFaultOracleDriver {
                 // chrome a path loss or stop raised, and a path loss before the first frame shows
                 // none. The deadline only turns a hang into a failure.
                 let projection = ProjectionKey.transcript(directory: observedDirectory, sessionID: observedSession)
-                let settled = await waitUntil(timeoutMs: 30_000) {
+                let settled = await waitUntil(timeoutMs: TestWait.backstopMs) {
                     restHold.isHeld
                         ? restInFlight.value > 0
                         : coordinator.handledState(of: projection) == .fresh

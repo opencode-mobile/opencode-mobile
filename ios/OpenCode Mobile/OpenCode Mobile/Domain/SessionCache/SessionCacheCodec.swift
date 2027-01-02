@@ -217,6 +217,25 @@ nonisolated enum SessionCacheCodec {
         return V2LocationCache.Scope(projectID: payload.projectId)
     }
 
+    static func encodeBusyRoots(_ roots: [String: String]) throws -> String {
+        let data = try encoder.encode(CachedBusyRootsPayload(schemaVersion: schemaVersion, roots: roots))
+        guard let string = String(data: data, encoding: .utf8) else {
+            throw SessionCacheCodecError.utf8EncodingFailed
+        }
+        return string
+    }
+
+    static func decodeBusyRoots(_ raw: String) -> [String: String]? {
+        guard let data = raw.data(using: .utf8),
+              let payload = try? decoder.decode(CachedBusyRootsPayload.self, from: data),
+              payload.schemaVersion == schemaVersion
+        else {
+            DiagnosticLog.warning(.session, "busy roots decode failed")
+            return nil
+        }
+        return payload.roots
+    }
+
     static func encodeWorktreeLayout(_ layout: HomeWorktreeLayout) throws -> String {
         let payload = CachedWorktreeLayoutPayload(
             schemaVersion: schemaVersion,
@@ -264,6 +283,12 @@ nonisolated private struct CachedEnvelope: Codable, Sendable {
 nonisolated private struct CachedListScopePayload: Codable, Sendable {
     let schemaVersion: Int
     let projectId: String?
+}
+
+nonisolated private struct CachedBusyRootsPayload: Codable, Sendable {
+    let schemaVersion: Int
+    /// Busy sub-session id to its root's id.
+    let roots: [String: String]
 }
 
 nonisolated private struct CachedProjectResolutionPayload: Codable, Sendable {

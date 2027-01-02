@@ -22,6 +22,7 @@ import dev.opencode.mobile.domain.preferences.AppOnboardingPreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
+import dev.opencode.mobile.domain.preferences.SupportPromptPreferences
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -54,6 +55,7 @@ class StoreScreenshotTest {
         AppOnboardingPreferences.markCompleted()
         // Past onboarding reads as an existing install, which would get the Recents promo over Home.
         HomeDisplayPreferences.finishRecentsPromo()
+        SupportPromptPreferences.finish()
         AnalyticsConsentPreferences.updateProductAnalyticsConsented(true)
         // A fresh install starts on Activity Card; the seeded profile would otherwise read as an existing install.
         SessionChatDisplayPreferences.updateTimelineStyle(SessionChatTimelineStyle.ActivityCard)
@@ -166,7 +168,7 @@ class StoreScreenshotTest {
         }
         waitForText(SESSION_CODE)
         waitForText(RUNNING)
-        waitForText(LIVE)
+        assertTrue("Home never went live", device.wait(Until.hasObject(By.desc(LIVE)), TIMEOUT_MS))
         dismissWhatsNewIfShown()
         settle()
     }
@@ -351,7 +353,7 @@ class StoreScreenshotTest {
         const val SESSION_CODE = "Code samples request"
         const val SESSION_PERMISSION = "Showing app permission dialog"
         const val RUNNING = "Running"
-        const val LIVE = "live"
+        const val LIVE = "Live updates live"
         const val COMPOSER_HINT = "Ask anything..."
         const val CODE_BLOCK_BEFORE = "Here is a variant-first button primitive"
         const val CODE_BLOCK_AFTER = "Should this also expose an IconCircle variant"

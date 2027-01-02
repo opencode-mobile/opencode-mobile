@@ -18,4 +18,7 @@ enum class SettingsDetail {
     PrivacySecurity,
     Storage,
     About,
+
+    /** Ways to help the project, opened from About and the one-time popup (#1430). */
+    SupportUs,
 }

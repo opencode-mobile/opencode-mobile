@@ -106,6 +106,8 @@ final class HomeProjectList {
     /// Busy sessions whose root is being looked up, and ids asked for meanwhile, per worktree.
     private var ancestryTasks: [String: Task<Void, Never>] = [:]
     private var ancestryPending: [String: Set<String>] = [:]
+    /// Busy sub-session roots last written to the cache, per worktree of the observed server.
+    private var rememberedBusyRoots: [String: [String: String]] = [:]
     private var loadMoreTask: Task<Void, Never>?
     /// Recents style: loaded roots of each directory when its last in-window fill started.
     private var recentsFillCounts: [String: Int] = [:]
@@ -482,8 +484,8 @@ final class HomeProjectList {
         return true
     }
 
-    /// `connectionID` reads another profile's cache (a switch before its server is bound); that
-    /// paint has no cached activity, which belongs to the bound profile.
+    /// `connectionID` reads another profile's cache (a switch before its server is bound). Its
+    /// cached activity comes along, so a session running again never paints its last Done.
     private func sectionFromCache(
         worktree: String,
         connectionID: String? = nil,
@@ -494,10 +496,20 @@ final class HomeProjectList {
         let cachedActivity: [SessionActivityCacheEntry]
         if let connectionID {
             seeded = await sessionCache.seedSessions(worktree: worktree, connectionID: connectionID)
-            cachedActivity = []
+            cachedActivity = await sessionCache.seedActivity(directory: worktree, connectionID: connectionID) ?? []
         } else {
             seeded = await sessionCache.seedSessions(worktree: worktree)
             cachedActivity = await sessionCache.seedActivity(directory: worktree) ?? []
+        }
+        // A busy sub-agent marks its root only through these links; the switch cleared the live ones.
+        let busyRoots = await sessionCache.seedBusyRoots(worktree: worktree, connectionID: connectionID) ?? [:]
+        var ancestry = SessionAncestryMap.empty
+        if connectionID == nil {
+            sessionLiveStore.ancestry.recordRoots(busyRoots)
+            ancestry = sessionLiveStore.ancestry.snapshot()
+        } else {
+            // The live ancestry still belongs to the server being left.
+            ancestry.recordRoots(busyRoots)
         }
         var cachedEntries = Dictionary(
             cachedActivity.map { entry in
@@ -521,7 +533,7 @@ final class HomeProjectList {
             sessions: seeded ?? [],
             activity: cachedSnapshot,
             readyIDs: [],
-            ancestry: sessionLiveStore.ancestry.snapshot(),
+            ancestry: ancestry,
             projectID: worktrees.rowScopeProjectID(worktree),
             // The cached read state shows Done/Failed from this first paint; live status corrects it.
             readsServerUnread: cachedReadsServerUnread
@@ -766,6 +778,7 @@ final class HomeProjectList {
         livePendingPermissionsByDirectory = [:]
         livePendingQuestionsByDirectory = [:]
         latestRowBuild = [:]
+        rememberedBusyRoots = [:]
         projectLoadsAwaitingRows = []
         ancestryTasks.values.forEach { $0.cancel() }
         ancestryTasks = [:]
@@ -984,11 +997,20 @@ final class HomeProjectList {
             let result = await Task.detached(priority: .userInitiated) { HomeSessionRows.build(input) }.value
             guard let self, self.latestRowBuild[worktree] == serial else { return }
             self.applyRows(result.items, worktree: worktree, snapshot: snapshot)
+            if input.activity?.seeded == true { self.rememberBusyRoots(result.busyRoots, worktree: worktree) }
             let unresolved = result.unresolvedIDs
             if !unresolved.isEmpty {
                 self.resolveBusyRoots(unresolved, worktree: worktree)
             }
         }
+    }
+
+    /// Keeps the roots of the busy sub-sessions for the next cached paint; unchanged ones are not
+    /// written again.
+    private func rememberBusyRoots(_ roots: [String: String], worktree: String) {
+        guard rememberedBusyRoots[worktree] != roots else { return }
+        rememberedBusyRoots[worktree] = roots
+        sessionCache.rememberBusyRoots(worktree: worktree, roots: roots)
     }
 
     private func rowsInput(worktree: String, sessions: [Session], readyIds: Set<String>) -> HomeSessionRowsInput {

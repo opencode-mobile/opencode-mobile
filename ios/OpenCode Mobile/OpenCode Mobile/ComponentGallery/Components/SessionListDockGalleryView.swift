@@ -82,11 +82,11 @@ struct SessionListDockGalleryView: View {
             isPresented: $showProjectPicker,
             title: "Filter by project",
             // Matches the app's Filter by project sheet; .dismiss is tracked in #680.
-            height: .half,
             keyboard: .keep
         ) {
             SessionListProjectPickerRows(
                 tabs: filterTabs,
+                selectedId: selectedFilterId,
                 onSelect: { id in
                     selectedFilterId = id
                     showProjectPicker = false

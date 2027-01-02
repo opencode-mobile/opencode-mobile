@@ -343,6 +343,25 @@ class SessionChatViewModel
                 logArea = DiagnosticLogArea.Chat,
                 onChange = { publishUiState() },
                 onCommit = { text -> spliceDictationTranscript(text) },
+                canSend = { uiState.value.dictationSendEnabled },
+                onSend = { text ->
+                    spliceDictationTranscript(text)
+                    val ui = uiState.value
+                    val objective =
+                        if (ui.goalCommandAvailable && !ui.sideQuestions.composerMode) {
+                            SessionGoalDraft.objective(composer.state.value.composer.text)
+                        } else {
+                            null
+                        }
+                    // The transcript is in the draft now: when the composer cannot send it, it stays there to edit.
+                    when {
+                        !ui.dictationSendEnabled ->
+                            DiagnosticLog.info(DiagnosticLogArea.Chat, "dictation send skipped reason=composer-blocked")
+                        objective != null && !SessionGoalDraft.canSend(objective) ->
+                            DiagnosticLog.info(DiagnosticLogArea.Chat, "dictation send skipped reason=goal-draft")
+                        else -> sendPrompt()
+                    }
+                },
             )
 
         /** The dictation card's actions and the recognizer's reports. */
@@ -393,6 +412,7 @@ class SessionChatViewModel
                 homeWorktreesFeed = homeWorktreesFeed,
                 currentProfile = { connectionSessionCoordinator.currentProfile() },
                 protocolHint = { activeConnectionManager.protocolHint() },
+                missingDirectories = { modelCatalogStore.missingFolders.directories.value },
                 composerState = { composer.state.value.composer },
                 scope = viewModelScope,
                 nowMs = { nowMs() },
@@ -565,6 +585,10 @@ class SessionChatViewModel
                 newSessionDraft.runningSessions.collect { if (newSessionDraft.isActive) publishUiState() }
             }
             viewModelScope.launch {
+                // The draft's Project sheet marks projects whose folder is gone.
+                modelCatalogStore.missingFolders.directories.collect { if (newSessionDraft.isActive) publishUiState() }
+            }
+            viewModelScope.launch {
                 composer.state.collect { newSessionDraft.syncFromComposer() }
             }
             viewModelScope.launch {
@@ -582,10 +606,14 @@ class SessionChatViewModel
             }
             viewModelScope.launch {
                 snapshotFlow {
-                    SessionChatDisplayPreferences.stepRailTimeline to SessionChatDisplayPreferences.activityCardTimeline
+                    Triple(
+                        SessionChatDisplayPreferences.stepRailTimeline,
+                        SessionChatDisplayPreferences.activityCardTimeline,
+                        SessionChatDisplayPreferences.timelineStyle.activityCardStyle,
+                    )
                 }.distinctUntilChanged()
-                    .collect { (stepRail, activityCard) ->
-                        timeline.updateStepTimelines(stepRail = stepRail, activityCard = activityCard)
+                    .collect { (stepRail, activityCard, cardStyle) ->
+                        timeline.updateStepTimelines(stepRail = stepRail, activityCard = activityCard, cardStyle = cardStyle)
                     }
             }
         }
@@ -1091,6 +1119,11 @@ class SessionChatViewModel
         fun removeAttachment(id: String) {
             logAction(ProductAnalytics.Action.COMPOSER_REMOVE_ATTACHMENT)
             composer.removeAttachment(id)
+        }
+
+        fun removeAllAttachments() {
+            logAction(ProductAnalytics.Action.COMPOSER_REMOVE_ALL_ATTACHMENTS)
+            composer.removeAllAttachments()
         }
 
         fun reportAttachmentError(rejection: AttachmentRejection) {
@@ -2680,6 +2713,17 @@ internal fun orderedPermissionRequests(
     val requestsBySession = requests.groupBy { it.sessionId }
     return sessionOrder.flatMap { requestsBySession[it].orEmpty() }
 }
+
+/** Dictation supplies the content when the composer starts empty. */
+internal val SessionChatUiState.dictationSendEnabled: Boolean
+    get() {
+        if (newSessionDraft == null && OptimisticSessionCreate.isPlaceholder(sessionId)) return false
+        if (!composerEnabled || pendingSend != null) return false
+        if (sideQuestions.composerMode) return true
+        return !isSending && !composer.hasPendingUploads && composer.selectedModel != null &&
+            composer.isModelSelectionReady &&
+            (sideQuestions.supported || SideQuestion.questionInDraft(composer.text) == null)
+    }
 
 internal object EmptyProjectFilesRepository : dev.opencode.mobile.domain.filesystem.ProjectFilesRepository {
     override suspend fun listEntries(

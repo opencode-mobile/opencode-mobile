@@ -22,6 +22,7 @@ import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.actions.DSLink
 import dev.opencode.designsystem.components.actions.LocalDSCircle
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.spec.DSLinkLook
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
@@ -71,6 +72,9 @@ sealed interface OpenCodeButtonVariant {
 enum class OpenCodeButtonContrast {
     High,
     Low,
+
+    /** [Low] without the hairline, for icon buttons that sit beside a leading title. */
+    Quiet,
     Accent,
     Destructive,
 
@@ -144,7 +148,7 @@ private fun TextButton(
     emphasis =
         when (look.contrast) {
             OpenCodeButtonContrast.High -> DSButtonEmphasis.primary
-            OpenCodeButtonContrast.Low -> DSButtonEmphasis.secondary
+            OpenCodeButtonContrast.Low, OpenCodeButtonContrast.Quiet -> DSButtonEmphasis.secondary
             OpenCodeButtonContrast.Accent -> DSButtonEmphasis.accent
             OpenCodeButtonContrast.Destructive -> DSButtonEmphasis.danger
             OpenCodeButtonContrast.Text -> DSButtonEmphasis.tertiary
@@ -158,6 +162,9 @@ private fun TextButton(
     minScale = if (shape == DSButtonShape.pill) OPEN_CODE_BUTTON_PILL_MIN_LABEL_SCALE else 1f,
     longPress = look.onLongClick,
 )
+
+/** The fill of the others without their line: [OpenCodeButtonContrast.Quiet]. */
+private val BarLook = DSIconButtonLook.own("opencode.bar")
 
 @Composable
 private fun IconButton(
@@ -176,13 +183,14 @@ private fun IconButton(
         emphasis =
             when (look.contrast) {
                 OpenCodeButtonContrast.High -> DSIconButtonEmphasis.primary
-                OpenCodeButtonContrast.Low -> DSIconButtonEmphasis.secondary
+                OpenCodeButtonContrast.Low, OpenCodeButtonContrast.Quiet -> DSIconButtonEmphasis.secondary
                 OpenCodeButtonContrast.Accent -> DSIconButtonEmphasis.accent
                 OpenCodeButtonContrast.Destructive -> DSIconButtonEmphasis.danger
                 OpenCodeButtonContrast.Text -> DSIconButtonEmphasis.tertiary
             },
         size = if (look.size == OpenCodeButtonSize.Large) DSIconButtonSize.match else DSIconButtonSize.regular,
         enabled = look.enabled,
+        look = BarLook.takeIf { look.contrast == OpenCodeButtonContrast.Quiet },
         shape = shape,
         letters = letters,
         longPress = look.onLongClick,

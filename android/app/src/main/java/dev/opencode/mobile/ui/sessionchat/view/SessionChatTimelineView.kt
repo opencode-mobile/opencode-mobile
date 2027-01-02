@@ -62,6 +62,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -103,6 +104,7 @@ import dev.opencode.mobile.ui.components.OpenCodeMessageAttachment
 import dev.opencode.mobile.ui.components.OpenCodeImageGallery
 import dev.opencode.mobile.ui.components.LocalOpenCodeAttachmentImageLoader
 import dev.opencode.mobile.ui.components.LocalOpenCodeGalleryImageLoader
+import dev.opencode.mobile.ui.components.rememberOpenCodeMessageTime
 import dev.opencode.mobile.ui.sessionchat.LocalSessionChatFullImageLoader
 import dev.opencode.mobile.ui.sessionchat.SessionChatGalleryImageLoader
 import dev.opencode.mobile.ui.sessionchat.SessionChatImageGalleries
@@ -117,6 +119,10 @@ import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessageLimit
 import dev.opencode.mobile.ui.components.OpenCodeStatusStack
 import dev.opencode.mobile.ui.components.OpenCodeActivityAgentRow
 import dev.opencode.mobile.ui.components.OpenCodeActivityCard
+import dev.opencode.mobile.ui.components.OpenCodeActivityLine
+import dev.opencode.mobile.ui.components.OpenCodeActivityLineDestination
+import dev.opencode.mobile.ui.components.OpenCodeActivityLineStack
+import dev.opencode.mobile.ui.components.OpenCodeActivityLineState
 import dev.opencode.mobile.ui.components.OpenCodeActivityCardState
 import dev.opencode.mobile.ui.components.OpenCodeActivityCurrentRow
 import dev.opencode.mobile.ui.components.OpenCodeActivityIcon
@@ -148,10 +154,13 @@ import dev.opencode.mobile.ui.scroll.rememberMessageListTimeline
 import dev.opencode.mobile.ui.scroll.rememberMessageListUserScroll
 import dev.opencode.mobile.ui.sessionchat.AttachmentPresentationMapper
 import dev.opencode.mobile.ui.sessionchat.SessionBranchPillUiState
+import dev.opencode.mobile.ui.sessionchat.SessionChatFailureRepeat
 import dev.opencode.mobile.ui.sessionchat.SessionChatMessageItem
 import dev.opencode.mobile.ui.sessionchat.SessionChatNoticeCopy
 import dev.opencode.mobile.ui.sessionchat.SessionChatNoticeModelNames
 import dev.opencode.mobile.ui.sessionchat.SessionChatActivityCard
+import dev.opencode.mobile.ui.sessionchat.SessionChatActivityCardStyle
+import dev.opencode.mobile.ui.sessionchat.SessionChatMinimalLine
 import dev.opencode.mobile.ui.sessionchat.SessionChatActivityFooter
 import dev.opencode.mobile.ui.sessionchat.SessionChatActivityItem
 import dev.opencode.mobile.ui.sessionchat.SessionChatActivitySheetContent
@@ -178,6 +187,9 @@ import java.util.Locale
 
 private val LocalHideLiveRetryFailures = staticCompositionLocalOf { false }
 private val LocalRetryCountdownBlockId = staticCompositionLocalOf<String?> { null }
+
+/** The failure that ended the last turn; every other failure caption is history and drawn weak. */
+private val LocalEndingFailureBlockId = staticCompositionLocalOf<String?> { null }
 private val LocalNoticeModelNames = staticCompositionLocalOf { SessionChatNoticeModelNames() }
 
 /** Opens the image viewer on a timeline gallery block and page; null in previews without a host. */
@@ -376,6 +388,8 @@ private fun SessionChatTimelineStateContent(
                 remember(props.messages, props.hideRetryCountdown) {
                     if (props.hideRetryCountdown) null else SessionChatTimelineBlocks.retryCountdownBlockId(props.messages)
                 }
+            val endingFailureBlockId =
+                remember(props.messages) { SessionChatPillSlots.endingFailure(props.messages)?.line?.blockID }
             val serverImageLoader = LocalOpenCodeAttachmentImageLoader.current
             val fullImageLoader = LocalSessionChatFullImageLoader.current
             val galleryLoader =
@@ -397,6 +411,7 @@ private fun SessionChatTimelineStateContent(
                 LocalSessionChatGoal provides goalContext,
                 LocalHideLiveRetryFailures provides props.hideLiveRetryFailures,
                 LocalRetryCountdownBlockId provides retryCountdownBlockId,
+                LocalEndingFailureBlockId provides endingFailureBlockId,
                 LocalNoticeModelNames provides props.noticeModelNames,
                 LocalOpenCodeGalleryImageLoader provides galleryLoader,
                 LocalOpenImageViewer provides props.onOpenImageViewer,
@@ -620,6 +635,9 @@ private fun SessionChatTimelineReadyView(
             userScroll = userScroll,
         )
 
+    // The newest row, and the reply still streaming above prompts sent while it runs.
+    val growingRowIds = remember(committedMessages) { sessionChatGrowingRowIds(committedMessages) }
+
     LaunchedEffect(hasActivityRow, timeline.isPinnedToEnd) {
         reservesActivityRow =
             SessionChatPillSlots.reservesActivityRow(
@@ -744,12 +762,12 @@ private fun SessionChatTimelineReadyView(
                         activityCardFooters = activityCardFooters,
                         debouncedStepIds = debouncedStepIds,
                         onOpenActivityCard = onOpenActivityCard,
-                        // While following the end, the newest row's height glides as text
+                        // While following the end, the newest rows' height glides as text
                         // streams in, so each batch slides the thread up instead of jumping it.
                         // Off the end nothing animates: the reader's place must not move.
                         animateSizeChanges =
                             timeline.isPinnedToEnd &&
-                                message.id == committedMessages.lastOrNull()?.id,
+                                message.id in growingRowIds,
                         onContentSizeAnimationFinished = onContentSizeSettled,
                         modifier =
                             Modifier
@@ -941,6 +959,15 @@ private data class SessionChatReveal(
 )
 
 private const val REVEAL_HIGHLIGHT_ALPHA = 0.12f
+
+/**
+ * Rows whose height glides while the list follows the end: the newest one, and the reply that
+ * goes on streaming above prompts sent while it runs.
+ */
+internal fun sessionChatGrowingRowIds(messages: List<SessionChatMessageItem>): Set<String> {
+    val reply = messages.lastOrNull { it.role != MessageRole.User && it.role != MessageRole.Notice }
+    return setOfNotNull(messages.lastOrNull()?.id, reply?.id)
+}
 
 /** Fades a revealed row's tint in, holds it, fades it out, then reports [onFinished] with its token. */
 @Composable
@@ -1350,13 +1377,24 @@ private fun AssistantMessageContent(
                             stepAction = ::stepAction,
                         )
                     is SessionChatTimelineBlock.ActivityCard ->
-                        ActivityCardBlock(
-                            block = block,
-                            children = activityCardChildren,
-                            footer = activityCardFooters[block.blockID],
-                            onOpen = { onOpenActivityCard(block.blockID) },
-                            stepAction = ::stepAction,
-                        )
+                        when (block.style) {
+                            SessionChatActivityCardStyle.Card ->
+                                ActivityCardBlock(
+                                    block = block,
+                                    children = activityCardChildren,
+                                    footer = activityCardFooters[block.blockID],
+                                    onOpen = { onOpenActivityCard(block.blockID) },
+                                    stepAction = ::stepAction,
+                                )
+                            SessionChatActivityCardStyle.Minimal ->
+                                MinimalLineBlock(
+                                    block = block,
+                                    children = activityCardChildren,
+                                    footer = activityCardFooters[block.blockID],
+                                    onOpen = { onOpenActivityCard(block.blockID) },
+                                    stepAction = ::stepAction,
+                                )
+                        }
                 }
             }
         }
@@ -1633,6 +1671,41 @@ private fun ActivityCardBlock(
 }
 
 /**
+ * Minimal (#1403): the run's line opens the same activity sheet; a running child session's line
+ * opens that session, or the sheet until its session is known.
+ */
+@Composable
+private fun MinimalLineBlock(
+    block: SessionChatTimelineBlock.ActivityCard,
+    children: Map<String, SessionChatChildActivity>,
+    footer: SessionChatActivityFooter?,
+    onOpen: () -> Unit,
+    stepAction: (SessionChatStep) -> (() -> Unit)?,
+) {
+    val line = remember(block, children, footer) { SessionChatMinimalLine.of(block, children, footer) }
+    OpenCodeActivityLineStack {
+        // One composable for both states, so the line stays put when the run settles.
+        line.run?.let { run -> OpenCodeActivityLine(text = run.text.resolve(), state = run.state, onTap = onOpen) }
+        line.children.forEach { child ->
+            key(child.id) {
+                val openChild = block.steps.firstOrNull { it.id == child.id }?.let(stepAction)
+                OpenCodeActivityLine(
+                    text = child.text.resolve(),
+                    state = OpenCodeActivityLineState.Running(child.startedAtMs),
+                    destination =
+                        if (openChild == null) {
+                            OpenCodeActivityLineDestination.Activity
+                        } else {
+                            OpenCodeActivityLineDestination.ChildSession
+                        },
+                    onTap = openChild ?: onOpen,
+                )
+            }
+        }
+    }
+}
+
+/**
  * The live activity sheet (#779) for the card the screen model presents. Its
  * content is resolved from the current timeline every frame, so it grows in
  * place while open and closes once the card is gone. A step with a detail
@@ -1782,10 +1855,21 @@ private fun FailureLineBlock(
         )
     SessionFailureCaption(
         text = block.text.resolve(),
-        isNeutral = block.isNeutral,
+        isNeutral = block.isNeutral || block.blockID != LocalEndingFailureBlockId.current,
         onOpen = target?.let { detail -> { onToolDetailTap(detail) } },
         retryAtEpochMs = block.retryAtEpochMs.takeIf { block.blockID == LocalRetryCountdownBlockId.current },
+        repeatLabel = block.repeat?.let { sessionFailureRepeatLabel(it) },
     )
+}
+
+/** "5 times · 15:30 – 15:40"; the count alone when the times are missing or within one minute. */
+@Composable
+private fun sessionFailureRepeatLabel(repeat: SessionChatFailureRepeat): String {
+    val count = pluralStringResource(R.plurals.timeline_failure_repeat_count, repeat.count, repeat.count)
+    val first = rememberOpenCodeMessageTime(repeat.firstAtEpochMs)?.time
+    val last = rememberOpenCodeMessageTime(repeat.lastAtEpochMs)?.time
+    if (first == null || last == null || first == last) return count
+    return stringResource(R.string.timeline_failure_repeat_span, count, first, last)
 }
 
 @Composable

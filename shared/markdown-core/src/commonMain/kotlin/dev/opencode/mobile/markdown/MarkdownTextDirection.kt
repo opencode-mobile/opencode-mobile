@@ -11,9 +11,9 @@ fun markdownTextDirection(blocks: List<MarkdownBlock>): String? {
             when (block) {
                 is MarkdownBlock.Paragraph -> inlinesDirection(block.inlines)
                 is MarkdownBlock.Heading -> inlinesDirection(block.inlines)
-                is MarkdownBlock.BlockQuote -> inlinesDirection(block.inlines)
-                is MarkdownBlock.BulletList -> block.items.firstNotNullOfOrNull { inlinesDirection(it.inlines) }
-                is MarkdownBlock.OrderedList -> block.items.firstNotNullOfOrNull { inlinesDirection(it.inlines) }
+                is MarkdownBlock.BlockQuote -> markdownTextDirection(block.blocks)
+                is MarkdownBlock.BulletList -> itemsDirection(block.items)
+                is MarkdownBlock.OrderedList -> itemsDirection(block.items)
                 is MarkdownBlock.Table ->
                     (listOf(block.header) + block.rows).firstNotNullOfOrNull { row ->
                         row.cells.firstNotNullOfOrNull { inlinesDirection(it.inlines) }
@@ -25,6 +25,9 @@ fun markdownTextDirection(blocks: List<MarkdownBlock>): String? {
     return null
 }
 
+private fun itemsDirection(items: List<MarkdownListItem>): String? =
+    items.firstNotNullOfOrNull { inlinesDirection(it.inlines) ?: markdownTextDirection(it.blocks) }
+
 private fun inlinesDirection(inlines: List<MarkdownInline>): String? {
     for (inline in inlines) {
         val found =
@@ -32,6 +35,7 @@ private fun inlinesDirection(inlines: List<MarkdownInline>): String? {
                 is MarkdownInline.Text -> textDirection(inline.text)
                 is MarkdownInline.Emphasis -> inlinesDirection(inline.children)
                 is MarkdownInline.Strong -> inlinesDirection(inline.children)
+                is MarkdownInline.Strikethrough -> inlinesDirection(inline.children)
                 is MarkdownInline.Link -> inlinesDirection(inline.children)
                 is MarkdownInline.ImageAlt -> textDirection(inline.alt)
                 else -> null

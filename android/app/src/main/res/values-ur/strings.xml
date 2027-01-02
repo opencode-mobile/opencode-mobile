@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile لاک ہے</string>
     <string name="privacy_cover_unlock">ان لاک کریں</string>
     <string name="servers_title">سرورز</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d محفوظ سرور کنکشن</item>
-        <item quantity="other">%1$d محفوظ سرور کنکشنز</item>
-    </plurals>
-    <string name="servers_saved">محفوظ شدہ</string>
     <string name="server_health_title">سرور کی صحت</string>
     <string name="server_health_now">ابھی</string>
     <string name="server_health_range_hour">1 گھنٹہ</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">آف لائن</string>
     <string name="server_health_status_auth_failed">تصدیق ناکام</string>
     <string name="server_health_status_stopped">پیمائش نہیں ہو رہی</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">اپ ٹائم %1$s · آج %2$d بار دوبارہ کنکشن</item>
-        <item quantity="other">اپ ٹائم %1$s · آج %2$d بار دوبارہ کنکشن</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 گھنٹوں میں %1$d بار دوبارہ کنکشن</item>
+        <item quantity="other">24 گھنٹوں میں %1$d بار دوبارہ کنکشن</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">پیمائش ہو رہی ہے…</string>
-    <string name="server_health_details">تفصیلات</string>
     <string name="server_health_open_details">سرور کی صحت کھولیں</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s پہلے</string>
@@ -275,8 +268,6 @@
     <string name="common_terminal">ٹرمینل</string>
     <string name="common_selected">منتخب شدہ</string>
     <string name="home_sessions_title">سیشنز</string>
-    <string name="home_servers_sheet_using_now">ابھی زیرِ استعمال</string>
-    <string name="home_servers_sheet_switch_to">اس پر جائیں</string>
     <string name="home_servers_sheet_manage">ترتیبات میں منظم کریں</string>
     <string name="home_servers_sheet_sign_in_failed">سائن اِن ناکام</string>
     <string name="home_servers_sheet_sign_in_failed_hint">سرور نے محفوظ سائن اِن مسترد کر دیا۔</string>
@@ -304,10 +295,6 @@
         <item quantity="other">%1$d پروجیکٹس</item>
     </plurals>
     <string name="home_main_checkout">مرکزی چیک آؤٹ</string>
-    <plurals name="home_worktree_count">
-        <item quantity="one">%1$d ورک ٹری</item>
-        <item quantity="other">%1$d ورک ٹریز</item>
-    </plurals>
     <plurals name="home_all_worktrees">
         <item quantity="one">تمام %1$d ورک ٹری</item>
         <item quantity="other">تمام %1$d ورک ٹریز</item>
@@ -316,13 +303,7 @@
         <item quantity="one">%1$d چل رہا ہے</item>
         <item quantity="other">%1$d چل رہے ہیں</item>
     </plurals>
-    <plurals name="home_show_all">
-        <item quantity="one">تمام %1$d دکھائیں</item>
-        <item quantity="other">تمام %1$d دکھائیں</item>
-    </plurals>
     <string name="home_show_fewer">کم دکھائیں</string>
-    <string name="home_show_worktrees">%1$s کے ورک ٹریز دکھائیں</string>
-    <string name="home_hide_worktrees">%1$s کے ورک ٹریز چھپائیں</string>
     <string name="home_reorder_note">پروجیکٹ کا آئیکن بدلنے کے لیے اس پر ٹیپ کریں۔ ترتیب بدلنے کے لیے گھسیٹیں۔ ورک ٹریز اپنے پروجیکٹ کے ساتھ رہتے ہیں۔</string>
     <string name="home_session_actions_title">سیشن کی کارروائیاں</string>
     <string name="home_session_actions_rename">سیشن کا نام تبدیل کریں</string>
@@ -597,6 +578,7 @@
     <string name="session_chat_variant_default">ڈیفالٹ</string>
     <string name="session_chat_model_chip_placeholder">ماڈل</string>
     <string name="session_chat_model_chip_loading">ماڈل لوڈ ہو رہا ہے…</string>
+    <string name="session_chat_folder_missing">سرور پر فولڈر نہیں ملا۔ ہو سکتا ہے اسے منتقل یا حذف کر دیا گیا ہو۔</string>
     <string name="session_chat_model_notice_load_failed">ماڈلز لوڈ نہیں ہو سکے۔ دوبارہ کوشش کے لیے ماڈل پر ٹیپ کریں۔</string>
     <string name="session_chat_model_notice_none_usable">کوئی قابلِ استعمال ماڈل دستیاب نہیں۔ دوبارہ کوشش کے لیے ماڈل پر ٹیپ کریں۔</string>
     <string name="session_chat_model_notice_variant_unavailable">یاد رکھا گیا ویریئنٹ دستیاب نہیں۔ ڈیفالٹ استعمال ہو رہا ہے۔</string>
@@ -637,6 +619,7 @@
     <string name="session_chat_activity_review_permission_request">اجازت کی درخواست کا جائزہ لیں</string>
     <string name="session_chat_activity_answer_question">سوال کا جواب دیں</string>
     <string name="session_chat_activity_request_failed">درخواست ناکام ہو گئی</string>
+    <string name="session_chat_activity_usage_limit">استعمال کی حد پوری ہو گئی</string>
     <string name="session_chat_activity_btw_failed">/btw ناکام · دوبارہ کوشش کریں</string>
     <string name="session_chat_activity_btw_failed_count">/btw ناکام ×%1$d · دوبارہ کوشش کریں</string>
     <string name="session_chat_activity_btw_ready">/btw کا جواب تیار ہے</string>
@@ -699,6 +682,7 @@
     <string name="new_session_discard_draft">ڈرافٹ رد کریں</string>
     <string name="new_session_run_in_caption">سیشن یہاں چلائیں</string>
     <string name="new_session_project">پروجیکٹ</string>
+    <string name="new_session_choose_project">پروجیکٹ منتخب کریں</string>
     <string name="new_session_worktree">ورک ٹری</string>
     <string name="new_session_starts_from">یہاں سے شروع</string>
     <string name="new_session_local">لوکل</string>
@@ -707,6 +691,7 @@
     <string name="new_session_created_on_send">بھیجنے پر بنے گا</string>
     <string name="new_session_search_projects">پروجیکٹس تلاش کریں</string>
     <string name="new_session_no_project_matches">کوئی مماثل پروجیکٹ نہیں</string>
+    <string name="new_session_folder_not_found">فولڈر نہیں ملا</string>
     <string name="new_session_add_project">پروجیکٹ شامل کریں…</string>
     <string name="new_session_run_in_project">%1$s میں چلائیں</string>
     <string name="new_session_current_checkout">%1$s · موجودہ چیک آؤٹ</string>
@@ -900,6 +885,44 @@
     <string name="timeline_step_skill_named">ہنر %1$s</string>
     <string name="timeline_step_thought_duration">سوچ · %1$s</string>
     <string name="timeline_step_tool_named">‏%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s میں ترمیم کی</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d فائل میں ترمیم کی</item>
+        <item quantity="other">%1$d فائلوں میں ترمیم کی</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d کمانڈ چلائی</item>
+        <item quantity="other">%1$d کمانڈ چلائیں</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s استعمال کیا</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d ایجنٹ استعمال کیا</item>
+        <item quantity="other">%1$d ایجنٹ استعمال کیے</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s پڑھی</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d فائل پڑھی</item>
+        <item quantity="other">%1$d فائلیں پڑھیں</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s تلاش کیا</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d بار تلاش کیا</item>
+        <item quantity="other">%1$d بار تلاش کیا</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s حاصل کیا</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d صفحہ حاصل کیا</item>
+        <item quantity="other">%1$d صفحے حاصل کیے</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d ٹول استعمال کیا</item>
+        <item quantity="other">%1$d ٹول استعمال کیے</item>
+    </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">%1$d بار سوچا</item>
+        <item quantity="other">%1$d بار سوچا</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">‏%1$s: %2$s</string>
     <string name="timeline_explore_title">دریافت کیا — %1$s</string>
     <string name="timeline_list_separator">‏%1$s · %2$s</string>
     <string name="timeline_role_you">آپ</string>
@@ -943,6 +966,11 @@
     <string name="timeline_failure_session_work_failed">سیشن کا کام ناکام ہو گیا</string>
     <string name="timeline_failure_http_status">HTTP %1$d · %2$s</string>
     <string name="timeline_failure_pick_model">ماڈل منتخب کریں</string>
+    <plurals name="timeline_failure_repeat_count">
+        <item quantity="one">%1$d بار</item>
+        <item quantity="other">%1$d بار</item>
+    </plurals>
+    <string name="timeline_failure_repeat_span">‏%1$s · %2$s – %3$s</string>
     <string name="timeline_failure_compact">مختصر کریں</string>
     <string name="session_chat_compact_status">مختصر ہو رہا ہے…</string>
     <string name="session_chat_turn_sending">بھیجا جا رہا ہے…</string>
@@ -1131,6 +1159,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">پٹی پر ہر مرحلے کی ایک لائن، ایجنٹ کے کام کے دوران براہ راست</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">سرگرمی کارڈ</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">جاری مراحل ایک براہ راست کارڈ پر، جو خلاصے میں سمٹ جاتا ہے</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">سادہ</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">مراحل کے ہر سلسلے کی ایک سادہ لائن، تفصیلات بس ایک ٹیپ دور</string>
     <string name="session_chat_sheet_picker_model">ماڈل</string>
     <string name="session_chat_sheet_picker_agent_mode">ایجنٹ موڈ</string>
     <string name="session_chat_sheet_picker_back_to_providers">فراہم کرنے والوں پر واپس جائیں</string>
@@ -1295,6 +1325,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">پٹی پر ہر مرحلے کی ایک لائن، ایجنٹ کے کام کے دوران براہ راست</string>
     <string name="settings_timeline_style_activity_card_title">سرگرمی کارڈ</string>
     <string name="settings_timeline_style_activity_card_subtitle">جاری مراحل ایک براہ راست کارڈ پر، جو خلاصے میں سمٹ جاتا ہے</string>
+    <string name="settings_timeline_style_minimal_title">سادہ</string>
+    <string name="settings_timeline_style_minimal_subtitle">مراحل کے ہر سلسلے کی ایک سادہ لائن، تفصیلات بس ایک ٹیپ دور</string>
     <string name="settings_follow_up_title">کام کے دوران بھیجنا</string>
     <string name="settings_follow_up_steer">رہنمائی</string>
     <string name="settings_follow_up_queue">قطار</string>
@@ -1344,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">ایک ریویو دوسروں کو ایپ تلاش کرنے میں مدد دیتا ہے</string>
     <string name="settings_star_on_github_title">GitHub پر اسٹار دیں</string>
     <string name="settings_follow_on_x_title">X پر فالو کریں</string>
+    <string name="settings_support_us_title">ہماری حمایت کریں</string>
+    <string name="settings_support_us_subtitle">ریٹ کریں، اسٹار دیں یا فالو کریں</string>
+    <string name="support_us_body">OpenCode Mobile مفت اور اوپن سورس ہے۔ مدد کرنے کے چند آسان طریقے ہیں۔</string>
+    <string name="support_prompt_see_how">دیکھیں کیسے مدد کریں</string>
+    <string name="support_prompt_not_now">شاید اگلی بار</string>
     <string name="diagnostics_title">تشخیصی لاگز</string>
     <string name="diagnostics_loading">تشخیصی لاگز لوڈ ہو رہے ہیں</string>
     <string name="diagnostics_entries_title">اندراجات</string>
@@ -1671,11 +1708,17 @@
     <string name="dictation_record_more">مزید ریکارڈ کریں</string>
     <string name="dictation_rerecord">دوبارہ ریکارڈ کریں</string>
     <string name="dictation_insert_all">سب داخل کریں</string>
+    <string name="dictation_send_all">سارا متن بھیجیں</string>
+    <string name="dictation_review_instead">پہلے جائزہ لیں</string>
+    <string name="dictation_will_send">پیغام تیار ہوتے ہی بھیج دیا جائے گا</string>
+    <string name="dictation_changed">متن بدل گیا ہے۔ بھیجنے سے پہلے اس کا جائزہ لیں۔</string>
+    <string name="dictation_incomplete">آواز کو متن میں بدلنے کا عمل مکمل ہونے سے پہلے رک گیا۔ کچھ بھی نہیں بھیجا گیا۔</string>
     <string name="dictation_discard">ڈکٹیشن رد کریں</string>
     <string name="dictation_clear_selection">انتخاب ختم کریں</string>
     <string name="dictation_delete_recording">ریکارڈنگ حذف کریں</string>
     <string name="dictation_cancel_recording">ریکارڈنگ منسوخ کریں</string>
     <string name="dictation_done">ہو گیا</string>
+    <string name="dictation_review">جائزہ لیں</string>
     <plurals name="dictation_recording_count">
         <item quantity="one">%d ریکارڈنگ</item>
         <item quantity="other">%d ریکارڈنگز</item>
@@ -1709,6 +1752,10 @@
     <string name="component_composer_model_effort">ماڈل %1$s، کوشش %2$s</string>
     <string name="component_activity_card_working">کام جاری ہے</string>
     <string name="component_activity_card_opens_activity">%1$s، سرگرمی کھولتا ہے</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d ناکام</item>
+        <item quantity="other">%1$d ناکام</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s، لوڈ ہو رہی ہے</string>
     <string name="session_list_dock_new_session">نیا سیشن</string>
     <string name="component_composer_always_allows">ہمیشہ اجازت: %1$s</string>
@@ -1870,6 +1917,15 @@
     <string name="component_truncation_row_full_message_title">پورا پیغام دکھائیں</string>
     <string name="component_truncation_row_full_message_caption">%2$s میں سے %1$s حروف دکھائے گئے</string>
     <string name="component_truncation_row_full_message_hint">پورا پیغام کھولتا ہے</string>
+    <string name="component_link_card_pull_request">پل ریکویسٹ · %1$s</string>
+    <string name="component_link_card_issue">ایشو · %1$s</string>
+    <string name="component_link_card_repository">ریپوزٹری · %1$s</string>
+    <string name="component_link_card_file">فائل · %1$s</string>
+    <string name="component_link_card_folder">فولڈر · %1$s</string>
+    <string name="component_link_card_release">ریلیز · %1$s</string>
+    <string name="component_link_card_commit">کمٹ · %1$s</string>
+    <string name="component_link_card_discussion">گفتگو · %1$s</string>
+    <string name="component_link_card_local_server">مقامی سرور · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d مزید لنک</item>
         <item quantity="other">+%1$d مزید لنکس</item>
@@ -1942,6 +1998,17 @@
     <string name="component_activity_sheet_working_count">کام جاری %1$d</string>
     <string name="session_list_status_retrying">دوبارہ کوشش جاری</string>
     <string name="component_attachment_remove">%1$s ہٹائیں</string>
+    <string name="component_composer_attachments_show_all">سب دکھائیں</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">سب دکھائیں، %1$d اٹیچمنٹ</item>
+        <item quantity="other">سب دکھائیں، %1$d اٹیچمنٹس</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d اٹیچمنٹ</item>
+        <item quantity="other">%1$d اٹیچمنٹس</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">سب ہٹائیں</string>
+    <string name="component_composer_attachments_remove_all_title">تمام اٹیچمنٹس ہٹائیں؟</string>
     <string name="component_composer_send_steer">رہنمائی کے طور پر بھیجیں</string>
     <string name="component_composer_next_permission">اگلی اجازت کی درخواست</string>
     <string name="session_list_dock_project_filter">پروجیکٹ فلٹر</string>

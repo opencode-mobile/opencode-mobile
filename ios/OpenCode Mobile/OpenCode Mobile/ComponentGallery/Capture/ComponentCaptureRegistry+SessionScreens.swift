@@ -64,34 +64,12 @@ private extension ComponentCaptureRegistry {
     }
 
     static func projectPicker(isEditing: Bool = false) -> some View {
-        let projectName = "opencode-mobile"
-        func worktree(_ title: String, _ path: String) -> HomeProjectPickerRow {
-            .worktree(SessionListFilterTab(id: path, title: title, subtitle: path, isWorktree: true, parentId: mobileWorktree))
-        }
-        let pill = HomeProjectPickerPill(
-            title: HomeProjectCopy.worktreeCount(2),
-            isExpanded: !isEditing,
-            enabled: !isEditing,
-            accessibilityLabel: isEditing
-                ? HomeProjectCopy.showWorktrees(of: projectName)
-                : HomeProjectCopy.hideWorktrees(of: projectName)
-        )
-        var rows: [HomeProjectPickerRow] = isEditing ? [.note] : []
-        for tab in sessionListGalleryFilterTabs {
-            if tab.isAll {
-                rows.append(.all(tab))
-            } else if tab.id == mobileWorktree {
-                rows.append(.project(tab, pill: pill))
-                if !isEditing {
-                    rows.append(worktree("main", "~/opencode-mobile"))
-                    rows.append(worktree("feature/compact-rows", "~/opencode-mobile-803"))
-                }
-            } else {
-                rows.append(.project(tab, pill: nil))
-            }
-        }
-        return SessionListProjectPickerRows(
-            rows: rows,
+        SessionListProjectPickerRows(
+            rows: HomeProjectPickerRow.rows(
+                tabs: sessionListGalleryFilterTabs,
+                selectedId: mobileWorktree,
+                isEditing: isEditing
+            ),
             isEditing: isEditing,
             onSelect: { _ in },
             onEditProjectIcon: { _ in },
@@ -212,6 +190,9 @@ private extension ComponentCaptureRegistry {
             ("recording-quiet", .recordingQuiet),
             ("recording-loud", .recordingLoud),
             ("recording-no-text-yet", .recordingNoText),
+            ("draft-no-text-yet", .draftNoText),
+            ("draft-recording", .draftRecording),
+            ("draft-review", .draftReview),
             ("re-recording", .rerecording),
             ("transcribing", .transcribing),
             ("review-1", .reviewOne),

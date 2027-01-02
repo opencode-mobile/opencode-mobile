@@ -69,8 +69,12 @@ class SystemComposerDictationSession(
     private var acceptCallbacks: Boolean = false
     private var restartFailures: Int = 0
     private var finishing: Boolean = false
+    private var betweenUtterances = false
     private val restartRunnable = Runnable { startListening() }
-    private val finishTimeout = Runnable { deliverFinal() }
+    private val finishTimeout = Runnable { incomplete() }
+
+    /** A partial was committed without the recognizer's final result, so the text may miss words. */
+    private var unconfirmed = false
 
     override fun start(
         listener: ComposerDictationSession.Listener,
@@ -101,7 +105,8 @@ class SystemComposerDictationSession(
         restartFailures = 0
         finishing = false
         acceptCallbacks = true
-        recognizer.setRecognitionListener(recognitionListener)
+        unconfirmed = false
+        recognizer.setRecognitionListener(recognitionListener(recognizer))
         startListening()
     }
 
@@ -109,19 +114,20 @@ class SystemComposerDictationSession(
         if (!acceptCallbacks || finishing) return
         finishing = true
         mainHandler.removeCallbacks(restartRunnable)
-        val recognizer = recognizer
-        if (recognizer == null || volatileHypothesis.isBlank()) return deliverFinal()
-        // The recognizer still holds the last utterance; its final result beats the partial.
+        if (betweenUtterances) return deliverFinal()
+        val recognizer = recognizer ?: return incomplete()
+        // Even a blank preview can have an entire utterance waiting in the recognizer.
         try {
             recognizer.stopListening()
         } catch (_: RuntimeException) {
-            return deliverFinal()
+            return incomplete()
         }
         mainHandler.postDelayed(finishTimeout, FINISH_TIMEOUT_MS)
     }
 
     override fun stop() {
         acceptCallbacks = false
+        betweenUtterances = false
         finishing = false
         listener = null
         mainHandler.removeCallbacks(restartRunnable)
@@ -139,6 +145,7 @@ class SystemComposerDictationSession(
             return deliverFinal()
         }
         commitUtterance(utterance)
+        betweenUtterances = true
         mainHandler.removeCallbacks(restartRunnable)
         mainHandler.postDelayed(restartRunnable, delayMs)
     }
@@ -150,6 +157,7 @@ class SystemComposerDictationSession(
     }
 
     private fun startListening() {
+        betweenUtterances = false
         if (!acceptCallbacks) return
         val recognizer = recognizer ?: return
         try {
@@ -168,10 +176,14 @@ class SystemComposerDictationSession(
         current?.onUnavailable(reason, message)
     }
 
-    /** Ends the take with everything heard so far, including the unconfirmed tail. */
+    /** The final text could not be confirmed: the take fails, and the region keeps what was heard for review. */
+    private fun incomplete() = fail(OpenCodeDictationUnavailableReason.RecognizerError, null)
+
+    /** Ends the take with its confirmed text. A tail the recognizer never confirmed makes it [incomplete]. */
     private fun deliverFinal() {
+        if (unconfirmed || volatileHypothesis.isNotBlank()) return incomplete()
         val current = listener
-        val text = appendDictationUtterance(committed, volatileHypothesis)
+        val text = committed
         stop()
         current?.onFinished(text)
     }
@@ -187,37 +199,45 @@ class SystemComposerDictationSession(
         }
     }
 
-    private val recognitionListener =
+    private fun recognitionListener(owner: SpeechRecognizer) =
         object : RecognitionListener {
+            private val active get() = acceptCallbacks && owner === recognizer
+
             override fun onReadyForSpeech(params: Bundle?) = Unit
 
             override fun onBeginningOfSpeech() {
+                if (!active) return
                 restartFailures = 0
             }
 
             override fun onRmsChanged(rmsdB: Float) {
-                if (!acceptCallbacks || finishing) return
+                if (!active || finishing) return
                 listener?.onLevel(dictationLevelFromRmsDb(rmsdB))
             }
 
             override fun onBufferReceived(buffer: ByteArray?) = Unit
 
             override fun onEndOfSpeech() {
-                if (!acceptCallbacks) return
+                if (!active) return
                 listener?.onLevel(0f)
             }
 
             override fun onError(error: Int) {
-                if (!acceptCallbacks) return
-                if (finishing) return deliverFinal()
+                if (!active) return
+                if (finishing) {
+                    // Silence after Done is a clean end: nothing more was said. Anything else lost the last result.
+                    val silent = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                    return if (silent) deliverFinal() else incomplete()
+                }
+                if (volatileHypothesis.isNotBlank()) unconfirmed = true
                 when (dictationErrorAction(error, restartFailures, hasTranscript())) {
                     DictationErrorAction.Restart -> continueListening(volatileHypothesis)
                     DictationErrorAction.RetryLater -> {
                         restartFailures += 1
                         continueListening(volatileHypothesis, delayMs = RetryDelayMs * restartFailures)
                     }
-                    // The recognizer gave up, but what it heard is the take's text.
-                    DictationErrorAction.KeepTranscript -> deliverFinal()
+                    // The recognizer gave up mid-utterance: the region keeps what was heard, for review.
+                    DictationErrorAction.KeepTranscript -> incomplete()
                     DictationErrorAction.PermissionDenied ->
                         fail(OpenCodeDictationUnavailableReason.PermissionDenied, null)
                     DictationErrorAction.Fail ->
@@ -226,24 +246,25 @@ class SystemComposerDictationSession(
             }
 
             override fun onResults(results: Bundle) {
-                if (!acceptCallbacks) return
+                if (!active) return
                 // A pause ends the recognizer's utterance, not the user's dictation.
-                continueListening(firstHypothesis(results).ifEmpty { volatileHypothesis })
+                continueListening(resultOrPartial(results))
             }
 
             // Segmented session: a pause yields a segment while the mic stays open.
             override fun onSegmentResults(segmentResults: Bundle) {
-                if (!acceptCallbacks) return
-                commitUtterance(firstHypothesis(segmentResults).ifEmpty { volatileHypothesis })
+                if (!active) return
+                commitUtterance(resultOrPartial(segmentResults))
             }
 
             override fun onEndOfSegmentedSession() {
-                if (!acceptCallbacks) return
+                if (!active) return
+                if (volatileHypothesis.isNotBlank()) unconfirmed = true
                 continueListening(volatileHypothesis)
             }
 
             override fun onPartialResults(partialResults: Bundle) {
-                if (!acceptCallbacks || finishing) return
+                if (!active) return
                 val hypothesis = firstHypothesis(partialResults)
                 if (hypothesis.isEmpty()) return
                 volatileHypothesis = hypothesis
@@ -256,12 +277,18 @@ class SystemComposerDictationSession(
             ) = Unit
         }
 
+    private fun resultOrPartial(results: Bundle): String =
+        firstHypothesis(results).ifEmpty {
+            if (volatileHypothesis.isNotBlank()) unconfirmed = true
+            volatileHypothesis
+        }
+
     private fun hasTranscript(): Boolean = appendDictationUtterance(committed, volatileHypothesis).isNotBlank()
 
     private companion object {
         const val RetryDelayMs = 250L
 
-        /** How long [finish] waits for the last result before using the partial it has. */
+        /** How long [finish] waits before handing the partial to review. */
         const val FINISH_TIMEOUT_MS = 3_000L
     }
 }

@@ -13,8 +13,6 @@ class HomeTextTest {
         assertEquals("3 projects", HomeText.projectCount(3).english())
         assertEquals("All 3 worktrees", HomeText.allWorktrees(3).english())
         assertEquals("2 running", HomeText.runningCount(2).english())
-        assertEquals("Show all 7", HomeText.showAll(7).english())
-        assertEquals("Show fewer", HomeText.showFewer.english())
     }
 
     @Test

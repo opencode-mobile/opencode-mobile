@@ -3,6 +3,7 @@ package dev.opencode.mobile.domain.session
 import dev.opencode.mobile.data.remote.dto.ApiSessionActiveDto
 import dev.opencode.mobile.domain.event.ResumeTiming
 import dev.opencode.mobile.domain.event.SyncRouteClass
+import dev.opencode.mobile.domain.filesystem.MissingFolderStore
 import dev.opencode.mobile.domain.live.LiveStoreScope
 import dev.opencode.mobile.domain.sessioncache.SessionCache
 import dev.opencode.mobile.domain.sync.SyncCoordinator
@@ -23,6 +24,7 @@ class V2SessionReads
         syncCoordinator: SyncCoordinator,
         activeConnectionManager: ActiveConnectionManager,
         liveStoreScope: LiveStoreScope,
+        missingFolders: MissingFolderStore,
     ) {
         val location: V2LocationCache =
             V2LocationCache(
@@ -32,6 +34,7 @@ class V2SessionReads
                 revalidateInBackground = { block ->
                     liveStoreScope.coroutineScope.launch { syncCoordinator.runBackground(block) }
                 },
+                onFolderAnswer = missingFolders::record,
                 onRequest = { ResumeTiming.countRequest(SyncRouteClass.Location) },
             )
 

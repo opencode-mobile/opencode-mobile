@@ -21,7 +21,8 @@ nonisolated enum SessionChatTimelineBlock: Equatable, Sendable {
     case stopNote(blockID: String, reason: MessageStopReason)
     /// A failed run under the reply. A provider body or an action opens the detail sheet.
     /// `coveredByLiveRetry` is a rate-limit or quota the composer status already shows.
-    /// `retryAtEpochMs` is when the provider said to try again.
+    /// `retryAtEpochMs` is when the provider said to try again. `info` says whether it is a
+    /// usage limit and whether it ended several runs in a row (`SessionChatFailureRuns`).
     case failureLine(
         blockID: String,
         text: TimelineText,
@@ -30,7 +31,8 @@ nonisolated enum SessionChatTimelineBlock: Equatable, Sendable {
         action: FailureAction?,
         actionLabel: TimelineText?,
         coveredByLiveRetry: Bool,
-        retryAtEpochMs: Int64? = nil
+        retryAtEpochMs: Int64? = nil,
+        info: SessionChatFailureInfo = .plain
     )
     /// A session-level change (moved, agent, model, instructions, restart) on its own row.
     case notice(blockID: String, notice: TimelineNotice)
@@ -60,7 +62,7 @@ nonisolated enum SessionChatTimelineBlock: Equatable, Sendable {
             blockID
         case .stopNote(let blockID, _):
             blockID
-        case .failureLine(let blockID, _, _, _, _, _, _, _):
+        case .failureLine(let blockID, _, _, _, _, _, _, _, _):
             blockID
         case .notice(let blockID, _):
             blockID
@@ -134,11 +136,12 @@ nonisolated enum SessionChatTimelineBlock: Equatable, Sendable {
         case let (.stopNote(lID, lReason), .stopNote(rID, rReason)):
             lID == rID && lReason == rReason
         case let (
-            .failureLine(lID, lText, lBody, lNeutral, lAction, lLabel, lCovered, lRetryAt),
-            .failureLine(rID, rText, rBody, rNeutral, rAction, rLabel, rCovered, rRetryAt)
+            .failureLine(lID, lText, lBody, lNeutral, lAction, lLabel, lCovered, lRetryAt, lInfo),
+            .failureLine(rID, rText, rBody, rNeutral, rAction, rLabel, rCovered, rRetryAt, rInfo)
         ):
             lID == rID && lText == rText && lBody == rBody && lNeutral == rNeutral
                 && lAction == rAction && lLabel == rLabel && lCovered == rCovered && lRetryAt == rRetryAt
+                && lInfo == rInfo
         case let (.notice(lID, lNotice), .notice(rID, rNotice)):
             lID == rID && lNotice == rNotice
         case let (.imageGallery(lID, lGallery), .imageGallery(rID, rGallery)):
@@ -392,6 +395,8 @@ nonisolated struct SessionChatStep: Equatable, Sendable, Identifiable {
     let card: SessionChatToolCardBlock?
     /// Thought steps: the thought text a tap opens.
     let thoughtText: String?
+    /// Files a read or edit step touched, for the Minimal line's file counts; empty when unknown.
+    let filePaths: [String]
 
     init(
         id: String,
@@ -410,7 +415,8 @@ nonisolated struct SessionChatStep: Equatable, Sendable, Identifiable {
         isInterrupted: Bool = false,
         childSession: SessionChatStepChildSession? = nil,
         card: SessionChatToolCardBlock? = nil,
-        thoughtText: String? = nil
+        thoughtText: String? = nil,
+        filePaths: [String] = []
     ) {
         self.id = id
         self.kind = kind
@@ -429,6 +435,7 @@ nonisolated struct SessionChatStep: Equatable, Sendable, Identifiable {
         self.childSession = childSession
         self.card = card
         self.thoughtText = thoughtText
+        self.filePaths = filePaths
     }
 
     func withBranch(_ isBranch: Bool) -> SessionChatStep {
@@ -449,7 +456,8 @@ nonisolated struct SessionChatStep: Equatable, Sendable, Identifiable {
             isInterrupted: isInterrupted,
             childSession: childSession,
             card: card,
-            thoughtText: thoughtText
+            thoughtText: thoughtText,
+            filePaths: filePaths
         )
     }
 
@@ -519,6 +527,14 @@ nonisolated enum SessionChatStepRailRow: Equatable, Sendable, Identifiable {
     }
 }
 
+/// How a run of steps on an activity card is drawn.
+nonisolated enum SessionChatActivityCardStyle: String, Sendable {
+    /// Activity Card (#779): a live card that settles into a summary.
+    case card
+    /// Minimal (#1403): one muted line, also for a run with one step.
+    case minimal
+}
+
 /// Activity card timeline (#779): the same run of steps as a step rail, shown
 /// as one card. `id` is "ac:" + the first member's part id, so the card keeps
 /// its identity while later steps stream in.
@@ -528,25 +544,32 @@ nonisolated struct SessionChatActivityCardBlock: Equatable, Sendable {
     /// The last card of a turn that is still working. Set at render time from
     /// session status (`withLive`); blocks built from parts are never live.
     let isLive: Bool
+    let style: SessionChatActivityCardStyle
 
-    init(id: String, steps: [SessionChatStep], isLive: Bool = false) {
+    init(
+        id: String,
+        steps: [SessionChatStep],
+        isLive: Bool = false,
+        style: SessionChatActivityCardStyle = .card
+    ) {
         self.id = id
         self.steps = steps
         self.isLive = isLive
+        self.style = style
     }
 
     func withLive(_ isLive: Bool) -> SessionChatActivityCardBlock {
         guard isLive != self.isLive else { return self }
-        return SessionChatActivityCardBlock(id: id, steps: steps, isLive: isLive)
+        return SessionChatActivityCardBlock(id: id, steps: steps, isLive: isLive, style: style)
     }
 
-    /// Child-session steps, running or finished, in order: the sheet's Agent section.
+    /// Child-session steps, running or finished, in order: the card's and the sheet's Agent section.
     var childSteps: [SessionChatStep] { steps.filter { $0.kind == .childSession } }
 
     /// Every other step, in order: the sheet's Steps section.
     var toolSteps: [SessionChatStep] { steps.filter { $0.kind != .childSession } }
 
-    /// Child sessions still in flight: the live card's Agent section.
+    /// Child sessions still in flight.
     var runningChildren: [SessionChatStep] { childSteps.filter(\.status.isInFlight) }
 
     /// Tools still in flight, child sessions excluded.
@@ -678,6 +701,7 @@ nonisolated enum SessionChatTimelineBlocks {
         collapseConsecutiveToolCalls: Bool = false,
         stepRail: Bool = false,
         activityCard: Bool = false,
+        activityCardStyle: SessionChatActivityCardStyle = .card,
         messageStarts: Set<Int> = []
     ) -> SessionChatTimelineBlocksResult {
         guard !parts.isEmpty else { return .ok([]) }
@@ -688,7 +712,7 @@ nonisolated enum SessionChatTimelineBlocks {
             return buildStepRails(parts: parts, messageStarts: messageStarts)
         }
         if activityCard, role == .assistant {
-            return buildActivityCards(parts: parts, messageStarts: messageStarts)
+            return buildActivityCards(parts: parts, messageStarts: messageStarts, style: activityCardStyle)
         }
 
         let allowToolCards = role == .assistant
@@ -815,6 +839,7 @@ nonisolated enum SessionChatTimelineBlocks {
         collapseConsecutiveToolCalls: Bool = false,
         stepRail: Bool = false,
         activityCard: Bool = false,
+        activityCardStyle: SessionChatActivityCardStyle = .card,
         messageStarts: Set<Int> = []
     ) -> [SessionChatTimelineBlock] {
         func fallbackBlocks() -> [SessionChatTimelineBlock] {
@@ -835,6 +860,7 @@ nonisolated enum SessionChatTimelineBlocks {
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
             stepRail: stepRail,
             activityCard: activityCard,
+            activityCardStyle: activityCardStyle,
             messageStarts: messageStarts
         ) {
         case .ok(let blocks):
@@ -869,7 +895,7 @@ nonisolated enum SessionChatTimelineBlocks {
         for row in rows.reversed() {
             if row.role == .user { return nil }
             for block in row.blocks.reversed() {
-                if case .failureLine(let id, _, _, _, _, _, _, let retryAt) = block, retryAt != nil { return id }
+                if case .failureLine(let id, _, _, _, _, _, _, let retryAt, _) = block, retryAt != nil { return id }
             }
         }
         return nil
@@ -879,7 +905,7 @@ nonisolated enum SessionChatTimelineBlocks {
     static func newestLiveRetryProviderBody(in rows: [SessionChatRow]) -> String? {
         for row in rows.reversed() {
             for block in row.blocks {
-                if case .failureLine(_, _, let body, _, _, _, let covered, _) = block,
+                if case .failureLine(_, _, let body, _, _, _, let covered, _, _) = block,
                    covered,
                    let body = body?.trimmingCharacters(in: .whitespacesAndNewlines),
                    !body.isEmpty
@@ -920,22 +946,25 @@ nonisolated enum SessionChatTimelineBlocks {
         _ bodies: [DisplayMessageBody],
         collapseConsecutiveToolCalls: Bool,
         stepRail: Bool = false,
-        activityCard: Bool = false
+        activityCard: Bool = false,
+        activityCardStyle: SessionChatActivityCardStyle = .card
     ) -> [DisplayMessageBody] {
         mergeBodies(
             bodies,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
             stepRail: stepRail,
-            activityCard: activityCard && !stepRail
+            activityCard: activityCard && !stepRail,
+            activityCardStyle: activityCardStyle
         )
         .map(withStopNote)
+        .foldingRepeatedFailures()
     }
 
     /// Caption under a failed reply: the server message, or app text when it sent none.
     static func failureLineText(_ failure: SessionFailure) -> TimelineText {
         let message = failure.message
         let isBlank = message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        guard let status = failure.status else {
+        guard let status = failure.shownStatus else {
             return isBlank ? .app("timeline.failure.session_work_failed", "Session work failed") : .verbatim(message)
         }
         let shown = isBlank ? TimelineText.app("timeline.failure.session_work_failed", "Session work failed").resolved : message
@@ -988,7 +1017,8 @@ nonisolated enum SessionChatTimelineBlocks {
                     action: failure.action(),
                     actionLabel: failureActionLabel(failure.action()),
                     coveredByLiveRetry: failure.coversLiveRetry(),
-                    retryAtEpochMs: failure.retryAtEpochMs()
+                    retryAtEpochMs: failure.retryAtEpochMs(),
+                    info: SessionChatFailureInfo(isUsageLimit: failure.isUsageLimit)
                 )
             )
         }
@@ -997,7 +1027,8 @@ nonisolated enum SessionChatTimelineBlocks {
             message: body.message,
             isStreaming: body.isStreaming,
             blocks: blocks,
-            renderedMarkdown: body.renderedMarkdown
+            renderedMarkdown: body.renderedMarkdown,
+            failedAtEpochMs: body.failedAtEpochMs
         )
     }
 
@@ -1005,7 +1036,8 @@ nonisolated enum SessionChatTimelineBlocks {
         _ bodies: [DisplayMessageBody],
         collapseConsecutiveToolCalls: Bool,
         stepRail: Bool,
-        activityCard: Bool
+        activityCard: Bool,
+        activityCardStyle: SessionChatActivityCardStyle
     ) -> [DisplayMessageBody] {
         let mergesTurns = stepRail || activityCard
         guard collapseConsecutiveToolCalls || mergesTurns, bodies.count >= 2 else { return bodies }
@@ -1048,6 +1080,7 @@ nonisolated enum SessionChatTimelineBlocks {
                 collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
                 stepRail: stepRail,
                 activityCard: activityCard,
+                activityCardStyle: activityCardStyle,
                 messageStarts: messageStarts
             )
             if blocks.isEmpty {
@@ -1063,7 +1096,9 @@ nonisolated enum SessionChatTimelineBlocks {
                     message: message,
                     isStreaming: run.contains(where: \.isStreaming),
                     blocks: blocks,
-                    renderedMarkdown: nil
+                    renderedMarkdown: nil,
+                    // The failing step's time, not the first step's.
+                    failedAtEpochMs: run.last(where: { $0.message.failure != nil }).flatMap(SessionChatFailureRuns.failedAt)
                 )
             )
             index = end
@@ -1179,9 +1214,10 @@ nonisolated enum SessionChatTimelineBlocks {
     /// tool or a thought shows that step as the standard timeline does (its tool
     /// card or reasoning row); every other card stays a card. Liveness is known
     /// only at render time, so the card block stays in the row and this decides.
+    /// Minimal draws every run as its line.
     static func activityCardDisplayBlock(_ card: SessionChatActivityCardBlock) -> SessionChatTimelineBlock {
         let cardBlock = SessionChatTimelineBlock.activityCard(blockID: card.id, card: card)
-        guard !card.isLive, card.steps.count == 1, let step = card.steps.first, !step.status.isInFlight else {
+        guard card.style == .card, !card.isLive, card.steps.count == 1, let step = card.steps.first, !step.status.isInFlight else {
             return cardBlock
         }
         switch step.kind {
@@ -1201,10 +1237,14 @@ nonisolated enum SessionChatTimelineBlocks {
     }
 
     /// The same runs as `buildStepRails`, each as one activity card.
-    private static func buildActivityCards(parts: [MessagePart], messageStarts: Set<Int>) -> SessionChatTimelineBlocksResult {
+    private static func buildActivityCards(
+        parts: [MessagePart],
+        messageStarts: Set<Int>,
+        style: SessionChatActivityCardStyle
+    ) -> SessionChatTimelineBlocksResult {
         buildStepRuns(parts: parts, messageStarts: messageStarts) { first, steps in
             let id = PresentationBlockId.activityCard(first)
-            return .activityCard(blockID: id, card: SessionChatActivityCardBlock(id: id, steps: steps))
+            return .activityCard(blockID: id, card: SessionChatActivityCardBlock(id: id, steps: steps, style: style))
         }
     }
 
@@ -1423,8 +1463,24 @@ nonisolated enum SessionChatTimelineBlocks {
             deletions: isChange ? card.deletions : nil,
             startedAtMs: startedAtMs,
             isInterrupted: card.isInterrupted,
-            card: card
+            card: card,
+            filePaths: stepFilePaths(tool, card: card)
         )
+    }
+
+    /// The files a read or edit touched: every file of a patch, else the card's one path.
+    private static func stepFilePaths(_ tool: ToolPart, card: SessionChatToolCardBlock) -> [String] {
+        switch tool.toolName.lowercased() {
+        case "read":
+            return [nonEmpty(readPath(tool))].compactMap { $0 }
+        case "list", "ls":
+            return [nonEmpty(tool.inputTargetPath ?? tool.inputDirectory)].compactMap { $0 }
+        case "edit", "write", "apply_patch", "patch":
+            if let count = tool.patchFileCount, count > 1 { return tool.patchFiles.map(\.path) }
+            return [nonEmpty(card.isReceivingArguments ? nil : card.subtitle?.verbatimValue)].compactMap { $0 }
+        default:
+            return []
+        }
     }
 
     private static func stepFamily(_ tool: ToolPart) -> SessionChatStepFamily? {
@@ -1665,7 +1721,7 @@ nonisolated enum SessionChatTimelineBlocks {
         return firstLine(string).map { TimelineText.verbatim($0) }
     }
 
-    private static func lastPathComponent(_ path: String) -> String {
+    static func lastPathComponent(_ path: String) -> String {
         let trimmed = path.hasSuffix("/") ? String(path.dropLast()) : path
         guard let slash = trimmed.lastIndex(of: "/") else { return trimmed }
         let component = String(trimmed[trimmed.index(after: slash)...])
@@ -1688,7 +1744,8 @@ nonisolated enum SessionChatTimelineBlocks {
         catalog: CommandInvocationCollapser.Catalog = .init([]),
         collapseConsecutiveToolCalls: Bool = false,
         stepRail: Bool = false,
-        activityCard: Bool = false
+        activityCard: Bool = false,
+        activityCardStyle: SessionChatActivityCardStyle = .card
     ) -> [SessionChatTimelineBlock] {
         let built = buildOrFallback(
             role: message.role,
@@ -1697,7 +1754,8 @@ nonisolated enum SessionChatTimelineBlocks {
             fallbackText: message.text,
             collapseConsecutiveToolCalls: collapseConsecutiveToolCalls,
             stepRail: stepRail,
-            activityCard: activityCard
+            activityCard: activityCard,
+            activityCardStyle: activityCardStyle
         )
         let collapsed = collapseCommandInvocations(
             role: message.role,

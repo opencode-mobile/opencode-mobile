@@ -15,6 +15,7 @@ demo() { adb shell am broadcast -a com.android.systemui.demo "$@" >/dev/null; }
 restore() {
   demo -e command exit || true
   adb shell settings delete global animator_duration_scale >/dev/null || true
+  adb shell settings delete global hide_error_dialogs >/dev/null || true
   adb shell cmd uimode night no >/dev/null || true
   # Leave nothing seeded behind; a fresh install also skips the What's new sheet.
   adb uninstall "${app}.test" >/dev/null || true
@@ -33,6 +34,9 @@ demo -e command clock -e hhmm 0941
 demo -e command notifications -e visible false
 demo -e command battery -e level 100 -e plugged false
 demo -e command network -e wifi show -e level 4 -e fully true
+
+# On a busy Mac a slow System UI puts "isn't responding" over the app.
+adb shell settings put global hide_error_dialogs 1
 
 # Pulsing dots would make every image different.
 adb shell settings put global animator_duration_scale 0

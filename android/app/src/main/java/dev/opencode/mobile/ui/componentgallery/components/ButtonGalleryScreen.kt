@@ -117,6 +117,7 @@ fun ButtonGalleryScreen(modifier: Modifier = Modifier) {
                         when (option) {
                             OpenCodeButtonContrast.High -> "High contrast"
                             OpenCodeButtonContrast.Low -> "Low contrast"
+                            OpenCodeButtonContrast.Quiet -> "Quiet"
                             OpenCodeButtonContrast.Accent -> "Accent"
                             OpenCodeButtonContrast.Destructive -> "Destructive"
                             OpenCodeButtonContrast.Text -> "Text"

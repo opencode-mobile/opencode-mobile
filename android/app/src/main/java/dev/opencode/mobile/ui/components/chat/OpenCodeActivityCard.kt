@@ -525,7 +525,7 @@ private fun SettledLine(
  */
 internal enum class OpenCodeActivityEmphasis { Standard, Card }
 
-internal enum class ActivityChevronPlacement { Sheet, Card, CardFooter }
+internal enum class ActivityChevronPlacement { Sheet, Card, CardFooter, Line }
 
 /** `Working` with the running text shimmer; static text-base with animations off. */
 @Composable
@@ -639,6 +639,7 @@ internal fun ActivityChevron(placement: ActivityChevronPlacement = ActivityChevr
                     ActivityChevronPlacement.Sheet -> "text-weaker"
                     ActivityChevronPlacement.Card -> "icon-base"
                     ActivityChevronPlacement.CardFooter -> "text-base"
+                    ActivityChevronPlacement.Line -> "text-weak"
                 },
             ),
     )

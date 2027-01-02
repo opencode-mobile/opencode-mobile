@@ -26,6 +26,7 @@ import dev.opencode.mobile.domain.diagnostic.DiagnosticLogPath
 import dev.opencode.mobile.domain.event.ForegroundEventStream
 import dev.opencode.mobile.domain.event.isStreamReconnect
 import dev.opencode.mobile.domain.event.triggersModelCatalogRefresh
+import dev.opencode.mobile.domain.filesystem.MissingFolderError
 import dev.opencode.mobile.domain.filesystem.ProjectFilesRepository
 import dev.opencode.mobile.domain.goal.SessionGoalCommandEcho
 import dev.opencode.mobile.domain.message.Attachment
@@ -59,6 +60,7 @@ import dev.opencode.mobile.domain.model.ModelPreferencesStore
 import dev.opencode.mobile.domain.model.ModelSelection
 import dev.opencode.mobile.domain.model.ModelSelectionCatalog
 import dev.opencode.mobile.domain.model.ModelSelectionConnectionIdentity
+import dev.opencode.mobile.domain.model.ModelSelectionError
 import dev.opencode.mobile.domain.model.ModelSelectionOption
 import dev.opencode.mobile.domain.model.ModelVariants
 import dev.opencode.mobile.domain.model.ProviderVisibilityAction
@@ -568,11 +570,17 @@ class SessionChatComposer(
                 }
             }.onFailure { throwable ->
                 if (generation != catalogLoadGeneration) return@onFailure
+                val isFolderMissing = MissingFolderError.matches(throwable)
                 logW(
                     "loadCatalog failed ${DiagnosticLogCause.summarize(throwable)} " +
-                        "ms=${started.elapsedNow().inWholeMilliseconds}",
+                        "ms=${started.elapsedNow().inWholeMilliseconds}" +
+                        if (isFolderMissing) " reason=folder-missing" else "",
                 )
-                if (emptyRetryAttempt > 0) scheduleEmptyCatalogRetry(emptyRetryAttempt)
+                if (isFolderMissing) {
+                    if (boundWorktree == worktree) showFolderMissing()
+                    return@onFailure
+                }
+                if (emptyRetryAttempt > 0 || isServerStarting(throwable)) scheduleEmptyCatalogRetry(emptyRetryAttempt)
                 if (keepLoaded && loadedCatalog?.options?.isNotEmpty() == true) return@onFailure
                 if (boundWorktree == worktree) {
                     updateComposer {
@@ -586,6 +594,26 @@ class SessionChatComposer(
             }
         }
     }
+
+    /** Asking again does not bring the folder back; the notice names the real problem. */
+    private fun showFolderMissing() {
+        val hasCatalog = loadedCatalog?.options?.isNotEmpty() == true
+        updateComposer {
+            if (hasCatalog) {
+                it.copy(isFolderMissing = true)
+            } else {
+                it.copy(
+                    isFolderMissing = true,
+                    isModelSelectionReady = false,
+                    modelCatalogError = SessionChatModelNotice.folderMissing,
+                    modelNotice = null,
+                )
+            }
+        }
+    }
+
+    /** v2 answers 503 while the folder's plugins still load. */
+    private fun isServerStarting(error: Throwable): Boolean = error is ModelSelectionError.Http && error.statusCode == 503
 
     private fun scheduleEmptyCatalogRetry(attempt: Int) {
         val delayMs = catalogRetryDelaysMs.getOrNull(attempt) ?: return
@@ -1210,6 +1238,15 @@ class SessionChatComposer(
         // Removing a chip that is still uploading is the cancel control: abort quietly.
         uploadJobs.remove(id)?.cancel()
         dropAttachment(id)
+    }
+
+    fun removeAllAttachments() {
+        val ids =
+            _state.value.composer.attachments
+                .map { it.id }
+        DiagnosticLog.info(DiagnosticLogArea.Chat, "attachments remove all start count=${ids.size}")
+        ids.forEach(::removeAttachment)
+        DiagnosticLog.info(DiagnosticLogArea.Chat, "attachments remove all success count=${ids.size}")
     }
 
     fun reportAttachmentError(rejection: AttachmentRejection) {
@@ -2328,6 +2365,7 @@ class SessionChatComposer(
     ): Boolean = boundSessionId == sessionId && boundWorktree == worktree
 
     private fun applyCatalog(catalog: ModelSelectionCatalog) {
+        if (_state.value.composer.isFolderMissing) updateComposer { it.copy(isFolderMissing = false) }
         if (catalog.options.isEmpty()) {
             updateComposer {
                 it.copy(

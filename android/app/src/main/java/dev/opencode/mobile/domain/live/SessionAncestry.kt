@@ -87,6 +87,18 @@ class SessionAncestry(
     }
 
     /**
+     * Adds remembered links from a sub-session to its root. A parent already known wins; the
+     * root itself stays unknown until it is listed or fetched.
+     */
+    fun recordRoots(roots: Map<String, String>) {
+        var learned = false
+        for ((id, root) in roots) {
+            if (id != root && parents.putIfAbsent(id, root) == null) learned = true
+        }
+        if (learned) _changes.update { it + 1 }
+    }
+
+    /**
      * Root id of [sessionId] from known links; null while a link on the way up is unknown, and
      * for an archived session.
      */

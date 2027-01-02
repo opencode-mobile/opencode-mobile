@@ -83,6 +83,21 @@
     return withImages(`<div class="ct-ac ${s.agents ? "ct-ac-hasagents" : ""}">${line}${acAgents(s.agents, ctx)}</div>`, p, ctx);
   };
 
+  // Activity Line
+  const lineText = { running: "Running ./gradlew test", finished: "Edited 2 files · Ran 2 commands", long: "Edited 2 files · Ran 2 commands · Used 1 agent · Read 3 files · Thought 5 times", thought: "Thought" };
+  const lineRow = (txt, { secs, failed = 0, note = "Line tapped: opens the activity sheet" } = {}, ctx) => `<button class="ct-al ct-btn press" data-ct-note="${note}" aria-label="${esc(txt)}"><span class="ct-al-text t-secondary${secs != null ? " ct-al-run" : ""}">${esc(txt)}</span>${secs != null ? clock(secs, "ct-ac-time") : ""}${failed ? `<span class="ct-al-failed t-secondary">· ${failed} failed</span>` : ""}${chev(isA(ctx) ? 16 : 14, "text-weak")}</button>`;
+  const activityLine = (p, ctx) => {
+    const failed = Number(p.failed) || 0;
+    const child = lineRow("Explore: Searching roundTotal", { secs: 9, note: "Agent line tapped: opens its child session" }, ctx);
+    const run = p.sample === "running"
+      ? (on(p.agent) ? lineRow("Editing InvoiceTotals.kt", { secs: 2 }, ctx) + child : lineRow(lineText.running, { secs: 4 }, ctx))
+      : lineRow(lineText[p.sample], { failed }, ctx);
+    const stack = `<div class="ct-al-stack">${run}</div>`;
+    const msg = (t) => `<p class="ct-al-msg t-body">${t}</p>`;
+    const html = on(p.messages) ? `<div class="ct-al-turn">${msg("Found it. Each line is rounded before tax is added, so the cents drift.")}${stack}${msg("Totals are now rounded once, after tax. All 148 tests pass.")}</div>` : stack;
+    return withImages(html, p, ctx);
+  };
+
   // Child Session Row, Shell Row, Task Row
   const childColor = { "waiting for input": "warning", failed: "error" };
   const childRow = (p) => {
@@ -446,6 +461,20 @@
       spec: "## Intent\nOne card per run of an agent's steps.\n\n## Public API\n- `state`: live (with start time) or settled (worst status and step count).\n- `summary`, `agents`, `current`, `idleText`, `onAgentTap`, `onOpen`.\n\n## Behavior\nLive shows a shimmering Working header with elapsed time, a summary, one row per running child session, and a footer band with the latest tool. A new tool crossfades over 200 ms, while +N and elapsed change in place. Settled shows one line with the worst-status dot, then any child sessions. Nothing expands inline.",
       source: { ios: "Components/Chat/OpenCodeActivityCard.swift", android: "ui/components/chat/OpenCodeActivityCard.kt" },
       render: activityCard, mount: mountTools,
+    },
+    {
+      id: "activity-line", align: "stretch", pad: true,
+      params: [sel("sample", ["running", "finished", "long", "thought"]), sel("failed", ["0", "1", "3"], "0", "failed steps"), bool("agent", false, "running agent"), bool("messages", false, "between messages"), imageParam],
+      states: [["Running", { sample: "running" }], ["Running with agent", { sample: "running", agent: true }], ["Finished", { sample: "finished" }], ["Finished, failed", { sample: "finished", failed: "1" }], ["Long, failed", { sample: "long", failed: "1" }], ["Thought", { sample: "thought" }], ["Between messages", { sample: "finished", messages: true }], ["With tool images", { sample: "finished", images: "2" }]],
+      sheet: [
+        { title: "Running", kind: "stack", inset: true, items: [["One step", { sample: "running" }], ["With a running agent", { sample: "running", agent: true }]] },
+        { title: "Finished", kind: "stack", inset: true, items: [["Summary", { sample: "finished" }], ["Failed step", { sample: "finished", failed: "1" }], ["Long, failed", { sample: "long", failed: "1" }], ["Thought", { sample: "thought" }]] },
+        { title: "In a turn", kind: "stack", inset: true, items: [["Between messages", { sample: "finished", messages: true }], ["Tool images under the run", { sample: "finished", images: "2" }]] },
+      ],
+      tokens: [["activityLine.spacing", 6], ["activityLine.tapHeight", "44 iOS, 48 Android"], ["activityLine.verticalBleed", 8], ["activityLine.pressedOpacity", 0.5], ["activityLine.pressFadeOut", "150ms"], ["text", "body secondary, text-base"], ["chevron", "text-weak"]],
+      spec: "## Intent\nOne run of an agent's steps as a single muted line, for the Minimal timeline.\n\n## Public API\n- `text`: the running step or the run's summary.\n- `state`: running (with start time) or finished (failed step count).\n- `destination`: the activity sheet or a child session, for the accessibility text.\n- `onTap`.\n\n## Behavior\nRunning shimmers and shows elapsed time; with reduced motion the text is still. Finished shows still text and a muted failed count. Long text truncates; the elapsed time, failed count and chevron never do. The tap target is a full row that overlaps the gap to the neighbouring messages. A press dims the text and draws no shape. `OpenCodeActivityLineStack` holds the lines of one run. Nothing expands inline.",
+      source: { ios: "Components/Chat/OpenCodeActivityLine.swift", android: "ui/components/chat/OpenCodeActivityLine.kt" },
+      render: activityLine, mount: mountTools,
     },
     {
       id: "child-session-row", doc: "child-session-row", align: "stretch", pad: true,

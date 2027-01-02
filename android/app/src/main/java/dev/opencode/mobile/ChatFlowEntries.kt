@@ -120,8 +120,8 @@ internal fun EntryProviderScope<NavKey>.chatFlowEntries(
                         ),
                     )
                 },
-                onSessionContextClick = {
-                    navigator.push(SessionContext(key.sessionId, key.worktree))
+                onSessionContextClick = { sessionId, worktree ->
+                    navigator.push(SessionContext(sessionId, worktree))
                 },
                 onReviewChangesClick = { target ->
                     navigator.push(
@@ -141,7 +141,7 @@ internal fun EntryProviderScope<NavKey>.chatFlowEntries(
                             sessionTitle = target.sessionTitle,
                             worktree = target.worktree,
                             optimisticNavigationInstanceId = target.optimisticNavigationInstanceId,
-                            parentId = key.sessionId,
+                            parentId = target.parentId,
                         ),
                     )
                 },

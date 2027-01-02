@@ -446,11 +446,11 @@ struct SessionListFilterTab: Identifiable, Hashable {
     var accent: LetterAccent? { badge?.identity.accent }
     /// Set while this project's sessions are still loading or failed to load.
     let load: SessionListScopeLoad?
-    /// One worktree of a multi-worktree project: an indented branch row in the picker.
+    /// One worktree of a multi-worktree project; the picker marks its project instead.
     let isWorktree: Bool
     /// The tab a worktree scope sits inside (its project), for the dock swipe.
     let parentId: String?
-    /// Picker row text when it differs from the dock (worktree rows, project worktree counts).
+    /// Picker row text when it differs from the dock (project worktree counts).
     let pickerTitleOverride: String?
     let pickerSubtitleOverride: String?
 
@@ -493,8 +493,7 @@ struct SessionListFilterTab: Identifiable, Hashable {
     }
 
     /// A Home project. The dock reads "All N worktrees" while worktrees are shown and the
-    /// project has several, else the path; the picker row reads the path (its worktree pill
-    /// carries the worktree count).
+    /// project has several, else the path; the picker row reads the path.
     static func homeProject(
         _ project: HomeProject,
         load: SessionListScopeLoad? = nil,

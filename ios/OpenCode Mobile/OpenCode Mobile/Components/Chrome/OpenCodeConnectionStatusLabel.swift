@@ -49,6 +49,17 @@ private extension OpenCodeSessionConnectionStatus {
     }
 }
 
+extension OpenCodeSessionConnectionStatus {
+    /// For the dot beside a title, which the app draws.
+    var dotColor: Color {
+        switch self {
+        case .live: OpenCodeColors.success
+        case .connecting: OpenCodeColors.warning
+        case .offline, .authFailed: OpenCodeColors.error
+        }
+    }
+}
+
 #Preview("Connection status") {
     VStack(alignment: .leading, spacing: 8) {
         ForEach(OpenCodeSessionConnectionStatus.allCases, id: \.self) { status in

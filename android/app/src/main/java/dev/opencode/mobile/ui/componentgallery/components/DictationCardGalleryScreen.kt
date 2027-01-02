@@ -51,7 +51,11 @@ internal enum class DictationCardGallerySample(
     Demo("Interactive"),
     RecordingQuiet("Recording, quiet"),
     RecordingLoud("Recording, loud"),
+    RecordingLong("Recording, long"),
     RecordingNoText("Recording, no text yet"),
+    DraftNoText("Draft, no text yet"),
+    DraftRecording("Draft, recording"),
+    DraftReview("Draft, review"),
     Rerecording("Re-recording"),
     Transcribing("Transcribing"),
     ReviewOne("Review, 1"),
@@ -78,6 +82,19 @@ private val GalleryLines =
         "Leave the locale settings alone.",
         "Add a short explanation of the integer conversion.",
     )
+
+/** Taller than the card, so it shows the newest words and hides the first. */
+private val GalleryLongText =
+    listOf(
+        "Start with the failing checkout test and find out why it fails.",
+        "Run the unit tests for the composer with a subagent.",
+        "If anything fails, fix it before you touch the gallery.",
+        "Then check the largest text size and the dark theme.",
+        "Keep the screenshots to the gallery only.",
+        "Mention what you could not verify on a device.",
+        "Open a pull request with a short summary.",
+        "These are the newest words.",
+    ).joinToString(" ")
 
 private fun galleryRecordings(count: Int): List<DictationRecording> =
     (0 until count).map { DictationRecording(id = it + 1L, text = GalleryLines[it % GalleryLines.size], durationSeconds = 4.0 + it) }
@@ -138,8 +155,36 @@ internal fun dictationCardGalleryState(
             ComposerDictationUiState(ComposerDictationPhase.Recording, take = take.copy(level = 0f))
         DictationCardGallerySample.RecordingLoud ->
             ComposerDictationUiState(ComposerDictationPhase.Recording, take = take.copy(level = level))
+        DictationCardGallerySample.RecordingLong ->
+            ComposerDictationUiState(ComposerDictationPhase.Recording, take = take.copy(committed = GalleryLongText, volatile = "", level = level))
         DictationCardGallerySample.RecordingNoText ->
             ComposerDictationUiState(ComposerDictationPhase.Recording, take = DictationTake(id = 99, level = 0.3f, startedAtEpochMs = 0))
+        DictationCardGallerySample.DraftNoText ->
+            ComposerDictationUiState(
+                ComposerDictationPhase.Recording,
+                take = DictationTake(id = 99, level = 0.3f, startedAtEpochMs = 0),
+                draftBefore = "I had never",
+            )
+        DictationCardGallerySample.DraftRecording ->
+            ComposerDictationUiState(
+                ComposerDictationPhase.Recording,
+                take =
+                    DictationTake(
+                        id = 99,
+                        committed = "seen this crash before the last update.",
+                        level = 0.3f,
+                        startedAtEpochMs = 0,
+                    ),
+                draftBefore = "I had never",
+            )
+        DictationCardGallerySample.DraftReview ->
+            // The cursor was inside the draft, so its end follows the recordings.
+            ComposerDictationUiState(
+                ComposerDictationPhase.Review,
+                recordings = galleryRecordings(2),
+                draftBefore = "Before you start:\n",
+                draftAfter = " Thanks!",
+            )
         DictationCardGallerySample.Rerecording ->
             ComposerDictationUiState(
                 ComposerDictationPhase.Recording,
@@ -157,6 +202,7 @@ internal fun dictationCardGalleryState(
                         volatile = " when tests pass",
                         startedAtEpochMs = 0,
                         endedAtEpochMs = 12_000,
+                        sendPreview = "Push the branch when tests pass",
                     ),
             )
         DictationCardGallerySample.ReviewOne -> ComposerDictationUiState(ComposerDictationPhase.Review, galleryRecordings(1))
@@ -170,7 +216,7 @@ internal fun dictationCardGalleryState(
         DictationCardGallerySample.ModelDownloadQueued -> unavailable(OpenCodeDictationUnavailableReason.ModelDownloadQueued)
         DictationCardGallerySample.ModelDownloadFailed -> unavailable(OpenCodeDictationUnavailableReason.ModelDownloadFailed)
         DictationCardGallerySample.RecognizerError -> unavailable(OpenCodeDictationUnavailableReason.RecognizerError)
-    }
+    }.copy(sendEnabled = true)
 }
 
 /** The composer's floating surface, so the card is seen where it lives. */
@@ -196,7 +242,8 @@ private fun DictationGalleryDemo() {
                 nowMs = { System.currentTimeMillis() },
                 logArea = DiagnosticLogArea.Chat,
                 onChange = {},
-                onCommit = { inserted = it },
+                onCommit = { inserted = "Inserted: $it" },
+                onSend = { inserted = "Sent in demo: $it" },
             )
         }
     val session = remember(scope) { GalleryDictationSession(scope) }
@@ -218,12 +265,14 @@ private fun DictationGalleryDemo() {
                 OpenCodeChoiceBadge(label = "Dictate", selected = false, onClick = { region.startTake("English") })
             } else {
                 OpenCodeDictationCard(
-                    state = dictation,
+                    state = dictation.copy(sendEnabled = true),
                     elapsedSeconds = elapsed,
                     actions =
                         OpenCodeDictationCardActions(
                             onCancelRecording = region::cancelRecording,
                             onDone = region::done,
+                            onSend = region::send,
+                            onReviewInstead = region::reviewInstead,
                             onDiscard = region::discard,
                             onClearSelection = region::clearSelection,
                             onRecordMore = { region.startTake("English") },
@@ -239,7 +288,7 @@ private fun DictationGalleryDemo() {
         }
         if (inserted.isNotEmpty()) {
             Text(
-                text = "Inserted: $inserted",
+                text = inserted,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

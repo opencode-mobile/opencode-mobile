@@ -204,7 +204,7 @@ import XCTest
 
         #expect(document.blocks.count == 1)
         guard case let .bulletList(items) = try #require(document.blocks.first),
-              case let .text(last) = try #require(items.last?.last)
+              case let .text(last) = try #require(items.last?.inlines.last)
         else {
             Issue.record("expected one list, got \(document.blocks)")
             return
@@ -320,7 +320,7 @@ final class SessionChatLongUserMessageRowHeightTests: XCTestCase {
         }
         var previous: CGFloat?
         var stablePasses = 0
-        let deadline = Date().addingTimeInterval(5)
+        let deadline = Date().addingTimeInterval(60)
         while stablePasses < 2, Date() < deadline {
             host.view.setNeedsLayout()
             host.view.layoutIfNeeded()

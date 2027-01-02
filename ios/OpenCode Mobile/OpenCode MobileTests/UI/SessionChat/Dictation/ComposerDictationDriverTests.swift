@@ -78,7 +78,8 @@ struct ComposerDictationDriverTests {
     }
 
     private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0 ..< 200 where !condition() {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while !condition(), ContinuousClock.now < deadline {
             await Task.yield()
         }
     }
@@ -139,6 +140,22 @@ struct ComposerDictationDriverTests {
 
         #expect(region.state.dictation?.phase == .recording)
         #expect(session.calls == ["start"])
+    }
+
+    @Test func reviewInsteadWhileFinishingDrainsTheSessionOnce() async {
+        let (driver, session, region) = make()
+        var sent: [String] = []
+        region.onSend = { sent.append($0) }
+        await driver.begin(region)
+        region.perform(.send)
+        await waitUntil { session.isFinishing }
+        region.perform(.reviewInstead)
+        session.deliver("Run the tests")
+        await waitUntil { region.state.dictation?.phase == .review }
+        #expect(sent.isEmpty)
+        #expect(session.calls == ["start", "finish"])
+        region.perform(.send)
+        #expect(sent == ["Run the tests"])
     }
 
     @Test func done_finishesTheTakeAndDeliversItsText() async {

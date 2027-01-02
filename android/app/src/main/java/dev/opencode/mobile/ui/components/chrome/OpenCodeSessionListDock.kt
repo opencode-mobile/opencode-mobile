@@ -63,7 +63,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -613,43 +612,26 @@ sealed interface SessionListProjectPickerRow {
     }
 
     /**
-     * The All row or a project. A project with [worktreeCount] above one shows the worktrees
-     * pill, pointing up while [expanded].
+     * The All row or a project; [selected] marks the current filter. [worktreeFilter] names the one
+     * worktree Home is narrowed to (Worktrees, Show sessions): the row shows it in place of the
+     * path, and a tap widens the filter to the whole project.
      */
     data class Scope(
         val tab: SessionListFilterTab,
-        val worktreeCount: Int = 0,
-        val expanded: Boolean = false,
+        val selected: Boolean = false,
+        val worktreeFilter: String? = null,
     ) : SessionListProjectPickerRow {
         override val key: String get() = tab.id
-        val showsWorktreesPill: Boolean get() = !tab.isAll && worktreeCount > 1
-    }
-
-    /** A worktree of the project above, indented under it. */
-    data class Worktree(
-        val tab: SessionListFilterTab,
-    ) : SessionListProjectPickerRow {
-        override val key: String get() = tab.id
-    }
-
-    /** "Show all N" / "Show fewer" under an expanded project with many worktrees. */
-    data class ShowAll(
-        val projectId: String,
-        val title: String,
-    ) : SessionListProjectPickerRow {
-        override val key: String get() = "showAll:$projectId"
     }
 }
 
 /**
- * Project picker rows: All, projects, and the worktrees of an expanded project. Tap selects a
- * scope; a project's worktrees pill calls [onToggleWorktrees]; "Show all" calls
- * [onToggleShowAll]. While [isEditing], project rows show drag handles and reorder by
- * dragging them and the pills stay visible but disabled. With [onEditProjectIcon], an editing
- * project row shows a pencil on its badge and a tap opens its icon editor; outside edit its
- * context menu offers Edit icon before Remove. Outside edit, rows only reorder with
- * [reorderOnLongPress]. Swiping a project row left reveals Remove in both modes. All,
- * worktree, and Show all rows never move or reveal.
+ * Project picker rows: All and projects, a check on the current filter. Tap selects a scope.
+ * While [isEditing], project rows show drag handles and reorder by dragging them. With
+ * [onEditProjectIcon], an editing project row shows a pencil on its badge and a tap opens its icon
+ * editor; outside edit its context menu offers Edit icon before Remove. Outside edit, rows only
+ * reorder with [reorderOnLongPress]. Swiping a project row left reveals Remove in both modes. All
+ * never moves or reveals.
  */
 @Composable
 fun SessionListProjectPickerRows(
@@ -658,8 +640,6 @@ fun SessionListProjectPickerRows(
     modifier: Modifier = Modifier,
     isEditing: Boolean = false,
     reorderOnLongPress: Boolean = false,
-    onToggleWorktrees: (String) -> Unit = {},
-    onToggleShowAll: (String) -> Unit = {},
     onRemoveProject: ((String) -> Unit)? = null,
     onReorderProjects: ((List<String>) -> Unit)? = null,
     onEditProjectIcon: ((SessionListFilterTab) -> Unit)? = null,
@@ -676,8 +656,6 @@ fun SessionListProjectPickerRows(
                         !isEditing || row.tab.isAll -> onSelect(row.tab.id)
                         onEditProjectIcon != null -> onEditProjectIcon(row.tab)
                     }
-                is SessionListProjectPickerRow.Worktree -> onSelect(row.tab.id)
-                is SessionListProjectPickerRow.ShowAll -> onToggleShowAll(row.projectId)
                 is SessionListProjectPickerRow.Note -> Unit
             }
         },
@@ -701,7 +679,7 @@ fun SessionListProjectPickerRows(
         },
         // As on iOS, a project's swipe offers Edit icon before Remove.
         swipeMenuActions = true,
-        modifier = modifier,
+        modifier = modifier.padding(horizontal = PickerRowInset),
     ) { row ->
         when (row) {
             is SessionListProjectPickerRow.Note ->
@@ -728,30 +706,26 @@ fun SessionListProjectPickerRows(
                     }
                     OpenCodeListItem(
                         title = tab.pickerTitle,
-                        subtitle = displayedScopeSubtitle(tab),
+                        subtitle = row.worktreeFilter ?: displayedScopeSubtitle(tab),
                         subtitleReadsLeftToRight = scopeSubtitleIsPath(tab),
+                        subtitleOverflow = TextOverflow.MiddleEllipsis,
+                        // The row carries the selected state; the check stays silent.
+                        choiceSelected = if (isEditing) null else row.selected,
                         startDecorator = pickerStartDecorator(tab, editable = isEditing && onEditProjectIcon != null),
                         trailing = {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                if (row.showsWorktreesPill) {
-                                    SessionListWorktreesPill(
-                                        count = row.worktreeCount,
-                                        expanded = row.expanded,
-                                        enabled = !isEditing,
-                                        contentDescription =
-                                            if (row.expanded) {
-                                                stringResource(R.string.home_hide_worktrees, tab.title)
-                                            } else {
-                                                stringResource(R.string.home_show_worktrees, tab.title)
-                                            },
-                                        onClick = { onToggleWorktrees(tab.id) },
-                                        modifier = Modifier.testTag(SessionListProjectPickerTags.worktreesPill(tab.title)),
+                                SessionListScopeTrailing(tab = tab)
+                                if (row.selected) {
+                                    Icon(
+                                        imageVector = OpenCodeIcons.Check,
+                                        contentDescription = null,
+                                        tint = openCodeColor("text-interactive-base"),
+                                        modifier = Modifier.size(PickerCheckSize),
                                     )
                                 }
-                                SessionListScopeTrailing(tab = tab)
                             }
                         },
                         modifier =
@@ -761,52 +735,22 @@ fun SessionListProjectPickerRows(
                     )
                 }
             }
-            is SessionListProjectPickerRow.Worktree ->
-                OpenCodeListItem(
-                    title = row.tab.pickerTitle,
-                    subtitle = displayedScopeSubtitle(row.tab),
-                    subtitleReadsLeftToRight = scopeSubtitleIsPath(row.tab),
-                    startDecorator = pickerStartDecorator(row.tab),
-                    trailing = { SessionListScopeTrailing(tab = row.tab) },
-                    // A project's worktrees sit indented directly under it.
-                    modifier =
-                        Modifier
-                            .padding(start = WorktreeRowIndent)
-                            .testTag(SessionListProjectPickerTags.worktreeRow(row.tab.title)),
-                )
-            is SessionListProjectPickerRow.ShowAll ->
-                Text(
-                    text = row.title,
-                    color = openCodeColor("text-interactive-base"),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 44.dp)
-                            .padding(start = WorktreeRowIndent + 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
-                            .testTag(SessionListProjectPickerTags.SHOW_ALL),
-                )
         }
     }
 }
 
-/**
- * Picker rows for plain [tabs] (galleries and older callers): projects reorder with a
- * long-press, and worktree tabs sit indented under their project.
- */
+/** Picker rows for plain [tabs] with [selectedId] checked (galleries); projects reorder with a long-press. */
 @Composable
 fun SessionListProjectPickerRows(
     tabs: List<SessionListFilterTab>,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    selectedId: String? = null,
     onRemoveProject: ((String) -> Unit)? = null,
     onReorderProjects: ((List<String>) -> Unit)? = null,
 ) {
     SessionListProjectPickerRows(
-        rows =
-            tabs.map { tab ->
-                if (tab.isWorktree) SessionListProjectPickerRow.Worktree(tab) else SessionListProjectPickerRow.Scope(tab)
-            },
+        rows = tabs.map { SessionListProjectPickerRow.Scope(it, selected = it.id == selectedId) },
         onSelect = onSelect,
         modifier = modifier,
         reorderOnLongPress = true,
@@ -819,21 +763,16 @@ fun SessionListProjectPickerRows(
 object SessionListProjectPickerTags {
     const val EDIT = "projectPickerEdit"
     const val REORDER_NOTE = "projectPickerReorderNote"
-    const val SHOW_ALL = "projectPickerShowAll"
-
-    fun worktreesPill(projectTitle: String): String = "projectPickerWorktreesPill:$projectTitle"
 
     fun dragHandle(projectTitle: String): String = "projectPickerDragHandle:$projectTitle"
 
     fun scopeRow(title: String): String = "projectPickerRow:$title"
-
-    fun worktreeRow(title: String): String = "projectPickerWorktreeRow:$title"
 }
 
 private val SessionListProjectPickerRow.isProjectRow: Boolean
     get() = this is SessionListProjectPickerRow.Scope && !tab.isAll
 
-/** Project ids in their new order after moving row [from] to [to]; worktree and other rows drop out. */
+/** Project ids in their new order after moving row [from] to [to]; other rows drop out. */
 fun reorderedProjectPickerProjectIds(
     rows: List<SessionListProjectPickerRow>,
     from: Int,
@@ -854,54 +793,9 @@ fun reorderedProjectPickerWorktrees(
         .filterNot { it.isAll || it.isWorktree }
         .map { it.id }
 
-/**
- * Trailing "N worktrees" pill of a project row: its own tap target that shows or hides the
- * project's worktrees. The chevron points up while [expanded]. Disabled, it stays visible.
- */
-@Composable
-fun SessionListWorktreesPill(
-    count: Int,
-    expanded: Boolean,
-    onClick: () -> Unit,
-    contentDescription: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    val textStrong = openCodeColor("text-strong")
-    val contentColor = if (enabled) openCodeColor("text-base") else openCodeColor("text-weak")
-    val rotation by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "worktreesPillChevron")
-    Row(
-        modifier =
-            modifier
-                .clip(RoundedCornerShape(percent = 50))
-                .background(textStrong.copy(alpha = if (enabled) 0.08f else 0.04f))
-                .openCodeFocusRing(RoundedCornerShape(percent = 50))
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .semantics { this.contentDescription = contentDescription }
-                .heightIn(min = 28.dp)
-                .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = pluralStringResource(R.plurals.home_worktree_count, count, count),
-            color = contentColor,
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-            maxLines = 1,
-        )
-        Icon(
-            imageVector = OpenCodeIcons.KeyboardArrowDown,
-            contentDescription = null,
-            tint = contentColor,
-            modifier =
-                Modifier
-                    .size(16.dp)
-                    .graphicsLayer { rotationZ = rotation },
-        )
-    }
-}
-
-private val WorktreeRowIndent = 28.dp
+/** List rows carry a 16dp inset of their own; this brings their content in line with the sheet's title. */
+private val PickerRowInset = OpenCodeLayout.SheetContentHorizontalInset - 16.dp
+private val PickerCheckSize = 20.dp
 
 private fun displayedScopeSubtitle(tab: SessionListFilterTab): String = if (tab.isAll) tab.subtitle else compactHomePath(tab.subtitle)
 
@@ -959,7 +853,6 @@ private fun pickerStartDecorator(
     tab: SessionListFilterTab,
     editable: Boolean = false,
 ): StartDecorator {
-    if (tab.isWorktree) return StartDecorator.Icon(OpenCodeIcons.CallSplit, null)
     val subject = tab.badge ?: return StartDecorator.IconCircle(OpenCodeIcons.Widgets, null)
     val badge = resolvedBadge(subject)
     // The picker rows sit on the sheet's surface.

@@ -80,7 +80,7 @@ html[data-platform=android] .c-ab-title { font-size: calc(16px * var(--ts, 1)); 
 .c-ov.sheet-hiding > .c-ov-scrim { opacity: 0; transition: opacity 280ms cubic-bezier(.4, 0, 1, 1); }
 
 /* Bottom Sheet */
-.c-bs-card { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-direction: column; overflow: hidden; background: var(--surface-base); border-radius: 24px 24px 47px 47px; touch-action: none; will-change: transform; }
+.c-bs-card { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-direction: column; overflow: hidden; background: var(--surface-base); border: 1px solid var(--border-weak-base); border-radius: 24px 24px 47px 47px; touch-action: none; will-change: transform; }
 .c-ov:has(> .c-bs-kb) > .c-bs-card { bottom: calc(38% + 8px); }
 .c-bs-card.settling { transition: height 310ms cubic-bezier(.22, 1, .36, 1), transform 310ms cubic-bezier(.22, 1, .36, 1); }
 .c-bs-kb { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; display: grid; place-items: center; background: var(--surface-raised-base-hover); color: var(--text-weak); font: 500 11px/14px var(--mono); }

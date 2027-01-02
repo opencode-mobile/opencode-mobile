@@ -259,6 +259,35 @@ import Testing
         #expect(await cache.seedWorktreeLayout(worktree: "/repo", connectionID: nil) == nil)
     }
 
+    @Test func activityAndBusyRootsAreReadByConnectionAndPurged() async {
+        let store = InMemorySessionCacheStore()
+        let cache = DefaultSessionCache(
+            store: store,
+            connectionIdProvider: { connectionId },
+            clock: { 2_000 },
+            activityDebounceMilliseconds: 0
+        )
+        let entries = [SessionActivityCacheEntry(sessionId: "child", activity: .running, observedAtMs: 1_000)]
+        await cache.rememberActivity(directory: "/repo", entries: entries)
+        cache.rememberBusyRoots(worktree: "/repo", roots: ["child": "root"])
+
+        // Another server is bound; the switch reads this one by its id.
+        let bound = DefaultSessionCache(store: store, connectionIdProvider: { "other" }, clock: { 2_000 })
+        var roots = await bound.seedBusyRoots(worktree: "/repo", connectionID: connectionId)
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while roots == nil, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+            roots = await bound.seedBusyRoots(worktree: "/repo", connectionID: connectionId)
+        }
+        #expect(roots == ["child": "root"])
+        #expect(await bound.seedBusyRoots(worktree: "/repo", connectionID: nil) == nil)
+        #expect(await bound.seedActivity(directory: "/repo", connectionID: connectionId) == entries)
+        #expect(await bound.seedActivity(directory: "/repo") == nil)
+
+        await cache.purgeWorktree(serverBaseURL: "http://localhost:4096/", worktree: "/repo")
+        #expect(await cache.seedBusyRoots(worktree: "/repo", connectionID: nil) == nil)
+    }
+
     @Test func purgeDropsAWorktreeLayoutStillQueued() async {
         let cache = DefaultSessionCache(store: InMemorySessionCacheStore(), connectionIdProvider: { connectionId })
         cache.rememberWorktreeLayout(worktree: "/repo", layout: HomeWorktreeLayout(directories: ["/repo"], branches: [:]))

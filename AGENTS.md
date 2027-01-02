@@ -184,8 +184,8 @@ Agents in several worktrees share one Mac, so use the scripts that take turns:
 - `scripts/evidence.sh <screen>... [ios|android]` for screenshots of app screens
   (see Pull Request Evidence). It builds, then takes the devices, by itself.
 
-A machine that is also a CI runner runs these at background priority, which is
-much slower. Do not add `taskpolicy -b` yourself.
+While a CI job runs on the same machine these start at background priority,
+which is much slower. Do not add `taskpolicy -b` yourself.
 
 Measured device geometry for unusual form factors (iPhone Duo poses, safe
 areas, status column, fold, system bars, simulator pose control) lives in

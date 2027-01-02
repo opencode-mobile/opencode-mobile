@@ -400,7 +400,7 @@ object TimelineProjector {
             is SessionChatTimelineBlock.StopNote -> "x:${block.blockID}:${block.reason}"
             is SessionChatTimelineBlock.FailureLine ->
                 "f:${block.blockID}:${block.providerBody != null}:${block.isNeutral}:${block.action != null}:" +
-                    "${block.retryAtEpochMs != null}"
+                    "${block.retryAtEpochMs != null}:${block.repeat != null}"
             is SessionChatTimelineBlock.Notice -> "o:${block.blockID}:${block.notice.hashCode()}"
             is SessionChatTimelineBlock.GoalStatus -> "gs:${block.blockID}"
         }
@@ -411,9 +411,9 @@ object TimelineProjector {
             "${step.kind.ordinal}:${step.status.ordinal}:${step.isBranch}:${step.detail != null}"
         }
 
-    /** Step count and status change the card's running lines, footer and settled line. */
+    /** Style, step count and status change the card's running lines, footer and settled line. */
     private fun activityCardFingerprint(block: SessionChatTimelineBlock.ActivityCard): String =
-        block.steps.joinToString(",") { step -> "${step.kind.ordinal}:${step.status.ordinal}" }
+        block.steps.joinToString(",", prefix = "${block.style}:") { step -> "${step.kind.ordinal}:${step.status.ordinal}" }
 
     private data class LayoutKey(
         val blockCount: Int,

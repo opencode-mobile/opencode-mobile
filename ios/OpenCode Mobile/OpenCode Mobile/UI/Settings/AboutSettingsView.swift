@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Settings › About (#1250): the version, links about the project, and Developer Tools.
+/// Settings › About (#1250): the version, the source link, Support us and Developer Tools.
 struct AboutSettingsView: View {
     var version: String = AppVersion.current().version
     var build: String = AppVersion.current().build
@@ -9,6 +9,7 @@ struct AboutSettingsView: View {
     var detailControl: OpenCodeSplitPaneDetailControl? = nil
     @Environment(\.externalOpener) private var externalOpener
     @State private var showDeveloperTools = false
+    @State private var showSupportUs = false
 
     /// One row for both numbers: "1.2.3 (45)". Tapping the row copies it.
     static func versionLabel(version: String, build: String) -> String {
@@ -44,52 +45,27 @@ struct AboutSettingsView: View {
             .accessibilityIdentifier("settingsSourceCode")
 
             OpenCodeListItem(
-                title: "settings.rate_app.title",
-                subtitle: "settings.rate_app.subtitle",
+                title: "settings.support_us.title",
+                subtitle: "settings.support_us.subtitle",
                 style: .card,
-                startDecorator: .icon(.rateReview, accessibilityLabel: "settings.rate_app.title"),
+                startDecorator: .icon(.heart, accessibilityLabel: "settings.support_us.title"),
                 accessory: .disclosure,
                 action: {
-                    log(ProductAnalytics.Action.settingsRateApp)
-                    externalOpener.request(.web(SupportLinks.appStoreReview))
+                    log(ProductAnalytics.Action.settingsOpenSupportUs)
+                    showSupportUs = true
                 }
             )
             .padding(.horizontal, 16)
-            .accessibilityIdentifier("settings.rateApp")
-
-            OpenCodeListItem(
-                title: "settings.star_on_github.title",
-                subtitle: .verbatim(SourceCode.repository),
-                style: .card,
-                startDecorator: .icon(.star, accessibilityLabel: "settings.star_on_github.title"),
-                accessory: .disclosure,
-                action: {
-                    log(ProductAnalytics.Action.settingsStarOnGitHub)
-                    externalOpener.request(.web(SupportLinks.gitHub))
-                }
-            )
-            .padding(.horizontal, 16)
-            .accessibilityIdentifier("settings.starOnGitHub")
-
-            OpenCodeListItem(
-                title: "settings.follow_on_x.title",
-                subtitle: .verbatim(SupportLinks.xHandle),
-                style: .card,
-                startDecorator: .icon(.atSign, accessibilityLabel: "settings.follow_on_x.title"),
-                accessory: .disclosure,
-                action: {
-                    log(ProductAnalytics.Action.settingsFollowOnX)
-                    externalOpener.request(.web(SupportLinks.xProfile))
-                }
-            )
-            .padding(.horizontal, 16)
-            .accessibilityIdentifier("settings.followOnX")
+            .accessibilityIdentifier("settings.supportUs")
 
             SettingsDeveloperToolsRow(selected: false, action: { showDeveloperTools = true })
         }
         // Pushed inside About's own stack, also in the split's detail pane.
         .navigationDestination(isPresented: $showDeveloperTools) {
             DeveloperToolsView()
+        }
+        .navigationDestination(isPresented: $showSupportUs) {
+            SupportUsView()
         }
         .task {
             ProductAnalytics.logScreenView(

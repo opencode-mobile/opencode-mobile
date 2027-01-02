@@ -211,32 +211,18 @@ private fun swipeCapture(
     }
 }
 
-/** The project picker's rows, with opencode-mobile's worktrees open, or in Edit. */
+/** The project picker's rows, filtered to opencode-mobile, or in Edit. */
 private fun projectPickerCapture(
     id: String,
     editing: Boolean,
-) = ComponentCaptureState(id, height = if (editing) 380.dp else 440.dp) {
-    fun worktree(
-        title: String,
-        path: String,
-    ) = SessionListProjectPickerRow.Worktree(
-        SessionListFilterTab(id = path, title = title, subtitle = path, parentId = MOBILE_WORKTREE),
-    )
+) = ComponentCaptureState(id, height = if (editing) 380.dp else 320.dp) {
     val note = stringResource(R.string.home_reorder_note)
     SessionListProjectPickerRows(
         rows =
             buildList {
                 if (editing) add(SessionListProjectPickerRow.Note(note))
                 sessionListGalleryFilterTabs.forEach { tab ->
-                    if (tab.id == MOBILE_WORKTREE) {
-                        add(SessionListProjectPickerRow.Scope(tab, worktreeCount = 2, expanded = !editing))
-                        if (!editing) {
-                            add(worktree("main", "~/opencode-mobile"))
-                            add(worktree("feature/compact-rows", "~/opencode-mobile-803"))
-                        }
-                    } else {
-                        add(SessionListProjectPickerRow.Scope(tab))
-                    }
+                    add(SessionListProjectPickerRow.Scope(tab, selected = !editing && tab.id == MOBILE_WORKTREE))
                 }
             },
         onSelect = {},
@@ -332,6 +318,9 @@ private fun dictationCardCaptures(): ComponentCaptureComponent {
                 state("recording-quiet", DictationCardGallerySample.RecordingQuiet),
                 state("recording-loud", DictationCardGallerySample.RecordingLoud, level = 1f),
                 state("recording-no-text-yet", DictationCardGallerySample.RecordingNoText),
+                state("draft-no-text-yet", DictationCardGallerySample.DraftNoText),
+                state("draft-recording", DictationCardGallerySample.DraftRecording),
+                state("draft-review", DictationCardGallerySample.DraftReview),
                 state("re-recording", DictationCardGallerySample.Rerecording),
                 state("transcribing", DictationCardGallerySample.Transcribing),
                 state("review-1", DictationCardGallerySample.ReviewOne),

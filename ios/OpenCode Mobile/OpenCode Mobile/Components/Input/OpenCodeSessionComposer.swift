@@ -14,6 +14,9 @@ enum OpenCodeSessionComposerState {
         let showPendingRevert: Bool
         /// Server model name, or app text while none is chosen or it loads.
         let selectedModelLabel: OpenCodeText
+        /// What is wrong with the selected model ("Usage limit reached"), read after its name.
+        /// Non-nil marks the model badge until another model is picked.
+        let selectedModelIssue: String?
         let selectedModeLabel: String
         /// Server variant name, or the app's "Default".
         let selectedVariantLabel: OpenCodeText
@@ -53,6 +56,7 @@ enum OpenCodeSessionComposerState {
             attachments: [OpenCodeAttachmentPresentation] = [],
             showPendingRevert: Bool = false,
             selectedModelLabel: OpenCodeText,
+            selectedModelIssue: String? = nil,
             selectedModeLabel: String,
             selectedVariantLabel: OpenCodeText,
             showVariant: Bool,
@@ -78,6 +82,7 @@ enum OpenCodeSessionComposerState {
             self.attachments = attachments
             self.showPendingRevert = showPendingRevert
             self.selectedModelLabel = selectedModelLabel
+            self.selectedModelIssue = selectedModelIssue
             self.selectedModeLabel = selectedModeLabel
             self.selectedVariantLabel = selectedVariantLabel
             self.showVariant = showVariant
@@ -350,6 +355,8 @@ enum OpenCodeSessionComposerAction {
     case attach
     case openCommands
     case removeAttachment(String)
+    /// Every attachment goes; the composer has already asked for confirmation.
+    case removeAllAttachments
     /// An image or file was pasted into the prompt; only sent while the prompt's `attachEnabled`.
     case pasteAttachments([NSItemProvider])
     case cancelRevert
@@ -455,6 +462,8 @@ struct OpenCodeSessionComposer: View {
     @State private var focusWasInPrompt = false
     /// ↑ / ↓ prompt recall.
     @State private var historyBrowser = OpenCodePromptHistoryBrowser()
+    /// The "Show all" sheet and picture viewer over the prompt's attachments.
+    @State private var attachmentReview = ComposerAttachmentReviewState()
     @Environment(\.layoutDirection) private var layoutDirection
 
     init(
@@ -759,10 +768,13 @@ struct OpenCodeSessionComposer: View {
                     if prompt.showPendingRevert {
                         pendingRevertChip
                     }
-                    ForEach(prompt.attachments) { attachment in
-                        OpenCodeAttachmentChip(attachment: attachment) { id in
-                            onAction(.removeAttachment(id))
-                        }
+                    if !prompt.attachments.isEmpty {
+                        OpenCodeComposerAttachmentTray(
+                            attachments: prompt.attachments,
+                            onOpen: { attachmentReview.viewedID = $0 },
+                            onShowAll: { attachmentReview.allShown = true },
+                            onRemove: { onAction(.removeAttachment($0)) }
+                        )
                     }
                 }
             }
@@ -814,6 +826,14 @@ struct OpenCodeSessionComposer: View {
             )
             .padding(.horizontal, 4)
             .padding(.vertical, 4)
+            .composerAttachmentReview(
+                $attachmentReview,
+                attachments: prompt.attachments,
+                addEnabled: prompt.attachEnabled,
+                onAdd: { onAction(.attach) },
+                onRemove: { onAction(.removeAttachment($0)) },
+                onRemoveAll: { onAction(.removeAllAttachments) }
+            )
 
             if let footnote = prompt.footnote {
                 Text(footnote.text)
@@ -1002,8 +1022,10 @@ struct OpenCodeSessionComposer: View {
                         label: prompt.selectedModelLabel,
                         selected: false,
                         variant: .glass,
+                        status: prompt.selectedModelIssue == nil ? .default : .error,
                         action: { onAction(.selectModel) }
                     )
+                    .accessibilityValue(prompt.selectedModelIssue ?? "")
                     .openCodeFocusKey(OpenCodeComposerFocusTarget.afterPrompt)
                     OpenCodeChoiceBadge(
                         label: .verbatim(prompt.selectedModeLabel),
@@ -1639,7 +1661,8 @@ struct OpenCodeSessionComposer: View {
 
     /// How the shell resizes between modes. Chrome that rides on the composer's top
     /// edge (corner pills, the timeline end) moves on the same curve.
-    static let morphAnimation = Animation.easeInOut(duration: 0.24)
+    static let morphCurve = MessageListTimelineInsetCurve.easeInOut(duration: 0.24)
+    static let morphAnimation = morphCurve.animation
 
     /// Send button label. Steer/Queue only describe what Send does while work is running;
     /// an idle session just sends. A shell command always runs now.

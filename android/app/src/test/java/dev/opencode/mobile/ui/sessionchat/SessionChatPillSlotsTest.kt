@@ -342,17 +342,91 @@ class SessionChatPillSlotsTest {
         )
     }
 
+    @Test
+    fun aUsageLimitNamesItselfOnThePill() {
+        val rows = listOf(assistant("a1", failure("a1:failure", usageLimit = true)))
+        val limited = SessionChatPillSlots.latestFailure(rows, isRetrying = false)
+
+        assertEquals(SessionChatActivityItem.RequestFailed("a1", "a1:failure", isUsageLimit = true), limited)
+        assertEquals("Usage limit reached", limited?.label?.english())
+        assertEquals("Request failed", SessionChatActivityItem.RequestFailed("a1", "a1:failure").label.english())
+    }
+
+    @Test
+    fun theEndingFailureIsTheNewestOneWithNoPromptAfterIt() {
+        val older = assistant("a1", failure("a1:failure"))
+        val newer = assistant("a2", failure("a2:failure", neutral = true))
+
+        assertEquals("a2:failure", SessionChatPillSlots.endingFailure(listOf(older, newer))?.line?.blockID)
+        assertNull(SessionChatPillSlots.endingFailure(listOf(older, newer, user("u2"))))
+        assertNull(SessionChatPillSlots.endingFailure(listOf(user("u1"))))
+    }
+
+    @Test
+    fun theSelectedModelIsMarkedOnlyWhileItIsTheOneOutOfUsage() {
+        val limited = listOf(assistant("a1", failure("a1:failure", usageLimit = true), providerId = "acme", modelId = "acme-coder-1"))
+
+        fun marked(
+            rows: List<SessionChatMessageItem>,
+            providerId: String = "acme",
+            modelId: String = "acme-coder-1",
+        ) = SessionChatPillSlots.isSelectedModelOutOfUsage(rows, providerId, setOf(modelId))
+
+        assertTrue(marked(limited))
+        // Another model, or the same id at another provider, is not the one that failed.
+        assertFalse(marked(limited, modelId = "acme-coder-2"))
+        assertFalse(marked(limited, providerId = "other"))
+        // A prompt after the failure, or a failure that is not a usage limit, marks nothing.
+        assertFalse(marked(limited + user("u2")))
+        assertFalse(marked(listOf(assistant("a1", failure("a1:failure"), providerId = "acme", modelId = "acme-coder-1"))))
+        // A failure that names no model cannot point at one.
+        assertFalse(marked(listOf(assistant("a1", failure("a1:failure", usageLimit = true)))))
+    }
+
+    @Test
+    fun theEndingFailureIsLoggedByItsIdsAndFlags() {
+        val repeated =
+            failure("a1:failure", usageLimit = true)
+                .copy(repeat = SessionChatFailureRepeat(count = 5, firstAtEpochMs = 1_000, lastAtEpochMs = 9_000))
+
+        assertEquals(
+            "failure shown session=ses_1 block=a1:failure usageLimit=1 repeat=5 modelMarked=1",
+            SessionChatPillSlots.endingFailureLogLine("ses_1", listOf(assistant("a1", repeated)), modelMarked = true),
+        )
+        assertEquals(
+            "failure shown session=ses_1 block=a1:failure usageLimit=0 repeat=1 modelMarked=0",
+            SessionChatPillSlots.endingFailureLogLine("ses_1", listOf(assistant("a1", failure("a1:failure"))), modelMarked = false),
+        )
+        assertNull(SessionChatPillSlots.endingFailureLogLine("ses_1", listOf(user("u1")), modelMarked = false))
+    }
+
     private fun user(id: String) = SessionChatMessageItem(id = id, role = MessageRole.User, text = "Hi", metadataLabel = "")
 
     private fun assistant(
         id: String,
         failure: SessionChatTimelineBlock,
-    ) = SessionChatMessageItem(id = id, role = MessageRole.Assistant, text = "", metadataLabel = "", blocks = listOf(failure))
+        providerId: String? = null,
+        modelId: String? = null,
+    ) = SessionChatMessageItem(
+        id = id,
+        role = MessageRole.Assistant,
+        text = "",
+        metadataLabel = "",
+        blocks = listOf(failure),
+        modelProviderId = providerId,
+        modelId = modelId,
+    )
 
     private fun failure(
         blockId: String,
         neutral: Boolean = false,
-    ) = SessionChatTimelineBlock.FailureLine(blockID = blockId, text = UiText.verbatim("HTTP 500 · Server error"), isNeutral = neutral)
+        usageLimit: Boolean = false,
+    ) = SessionChatTimelineBlock.FailureLine(
+        blockID = blockId,
+        text = UiText.verbatim("HTTP 500 · Server error"),
+        isNeutral = neutral,
+        isUsageLimit = usageLimit,
+    )
 
     // Background work (subagents)
 

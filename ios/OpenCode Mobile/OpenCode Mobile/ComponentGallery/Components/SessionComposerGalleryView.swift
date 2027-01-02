@@ -146,6 +146,7 @@ private extension OpenCodeSessionComposerAction {
         case .attach: "Attach"
         case .openCommands: "Open commands"
         case .removeAttachment: "Remove attachment"
+        case .removeAllAttachments: "Remove all attachments"
         case .pasteAttachments: "Paste attachment"
         case .cancelRevert: "Cancel revert"
         case .exitShellMode: "Exit shell mode"

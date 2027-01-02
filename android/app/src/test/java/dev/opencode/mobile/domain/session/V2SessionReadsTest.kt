@@ -1,6 +1,7 @@
 package dev.opencode.mobile.domain.session
 
 import dev.opencode.mobile.data.remote.MessagesApi
+import dev.opencode.mobile.data.remote.ProjectsApi
 import dev.opencode.mobile.data.remote.SessionsApi
 import dev.opencode.mobile.data.remote.dto.V2LocationInfoDto
 import dev.opencode.mobile.domain.message.FirstFrameInbox
@@ -63,6 +64,32 @@ class V2SessionReadsTest {
             remote.invalidateListScope(null)
             remote.listRootSessionsWindow("/b", 50)
             assertEquals(4, requests.locationCalls())
+        }
+
+    @Test
+    fun location_reportsAMissingFolder_butNotAServerWithoutTheRoute() =
+        runTest {
+            val reports = mutableListOf<Pair<String, Boolean>>()
+            val cache = V2LocationCache(onFolderAnswer = { directory, isMissing -> reports += directory to isMissing })
+            val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
+            val client =
+                HttpClient(
+                    MockEngine { request ->
+                        val directory = request.url.parameters["location[directory]"]
+                        when (directory) {
+                            "/gone" -> respond("""{"_tag":"LocationNotFoundError"}""", HttpStatusCode.NotFound, jsonHeaders)
+                            "/old" -> respond("Not Found", HttpStatusCode.NotFound)
+                            else -> respond("""{"directory":"/a"}""", HttpStatusCode.OK, jsonHeaders)
+                        }
+                    },
+                ) { install(ContentNegotiation) { json(json) } }
+            val api = ProjectsApi(client)
+
+            listOf("/a", "/gone", "/old").forEach { directory ->
+                runCatching { cache.location(directory) { api.locationV2(directory) } }
+            }
+
+            assertEquals(listOf("/a" to false, "/gone" to true), reports)
         }
 
     @Test

@@ -369,7 +369,7 @@ class SessionChatActivityCardTest {
     // Live card
 
     @Test
-    fun live_agentsOnlyWhileRunning_withObservedActionOrDescription() {
+    fun live_keepsFinishedAgentsListed_withObservedActionOrDescription() {
         val steps =
             listOf(
                 step("a", SessionChatStepFamily.Read),
@@ -389,11 +389,15 @@ class SessionChatActivityCardTest {
                     ),
             )
         val live = SessionChatActivityCard.live(card(steps), children)
-        assertEquals(listOf("c1", "c2"), live.agents.map { it.id })
+        assertEquals(listOf("c1", "c2", "c3"), live.agents.map { it.id })
         assertEquals("Explore", live.agents[0].agentName)
         assertEquals("Searching pill", live.agents[0].action.english())
         assertEquals("Review the diff", live.agents[1].action.english())
         assertEquals(1_000L, live.agents[0].startedAtMs)
+        // Finished: no elapsed time, and the same text the settled card shows.
+        assertEquals(null, live.agents[2].startedAtMs)
+        val settled = SessionChatActivityCard.settled(card(steps, isLive = false))
+        assertEquals(settled.agents[2].action, live.agents[2].action)
     }
 
     @Test
@@ -430,7 +434,7 @@ class SessionChatActivityCardTest {
         assertEquals("Waiting for agents", waiting.idleText?.english())
         val thinking = SessionChatActivityCard.live(card(listOf(step("a", SessionChatStepFamily.Read), child("c1", SessionChatStepStatus.Completed))))
         assertEquals("Thinking…", thinking.idleText?.english())
-        assertTrue(thinking.agents.isEmpty())
+        assertEquals(listOf("c1"), thinking.agents.map { it.id })
     }
 
     // Settled one-step segments (#779): the standard block for the step

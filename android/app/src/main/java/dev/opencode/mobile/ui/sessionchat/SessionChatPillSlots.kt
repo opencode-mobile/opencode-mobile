@@ -50,13 +50,24 @@ sealed interface SessionChatActivityItem {
             if (pill.needsInput) SessionChatActivityPriority.NeedsInput else SessionChatActivityPriority.Running
     }
 
-    /** The last turn failed. [messageId] is the timeline row to scroll to; [blockId] identifies the failure. */
+    /**
+     * The last turn failed. [messageId] is the timeline row to scroll to; [blockId] identifies the
+     * failure. [isUsageLimit] names the problem: the model is out of its usage allowance.
+     */
     data class RequestFailed(
         val messageId: String,
         val blockId: String,
+        val isUsageLimit: Boolean = false,
     ) : SessionChatActivityItem {
         override val id = "failed:$blockId"
         override val priority = SessionChatActivityPriority.Error
+
+        /** "Usage limit reached", or "Request failed" for every other failure. */
+        val label: UiText
+            get() =
+                UiText.resource(
+                    if (isUsageLimit) R.string.session_chat_activity_usage_limit else R.string.session_chat_activity_request_failed,
+                )
     }
 
     /** `/btw` side questions that failed; tapping asks them again. */
@@ -288,13 +299,13 @@ object SessionChatPillSlots {
             label: UiText,
             mark: OpenCodeTurnStatusAttentionMark,
         ) = OpenCodeTurnStatusPillPhase.Attention(label.resolve(text), mark)
-        val failure = items.firstOrNull { it is SessionChatActivityItem.RequestFailed }
+        val failure = items.firstNotNullOfOrNull { it as? SessionChatActivityItem.RequestFailed }
         val blockedSubagent =
             items.firstNotNullOfOrNull { item -> (item as? SessionChatActivityItem.Subagents)?.pill?.takeIf { it.needsInput } }
         val (phase, item) =
             when {
                 failure != null ->
-                    OpenCodeTurnStatusPillPhase.Failed(UiText.resource(R.string.session_chat_activity_request_failed).resolve(text)) to failure
+                    OpenCodeTurnStatusPillPhase.Failed(failure.label.resolve(text)) to failure
                 SessionChatActivityItem.ReviewPermission in items ->
                     attention(UiText.resource(R.string.session_chat_activity_review_permission), OpenCodeTurnStatusAttentionMark.Reopen) to
                         SessionChatActivityItem.ReviewPermission
@@ -453,13 +464,60 @@ object SessionChatPillSlots {
         isRetrying: Boolean,
     ): SessionChatActivityItem.RequestFailed? {
         if (isRetrying) return null
+        val ending = endingFailure(messages) ?: return null
+        if (ending.line.isNeutral) return null
+        return SessionChatActivityItem.RequestFailed(ending.message.id, ending.line.blockID, ending.line.isUsageLimit)
+    }
+
+    /** A failure caption and the row it sits on. */
+    data class EndingFailure(
+        val message: SessionChatMessageItem,
+        val line: SessionChatTimelineBlock.FailureLine,
+    )
+
+    /**
+     * The failure that ended the last turn: the newest failure caption with no user row after
+     * it. Its dot is red; every earlier failure is history and drawn weak (#1389).
+     */
+    fun endingFailure(messages: List<SessionChatMessageItem>): EndingFailure? {
         for (message in messages.asReversed()) {
             if (message.role == MessageRole.User) return null
             val failure =
                 message.blocks.lastOrNull { it is SessionChatTimelineBlock.FailureLine }
                     as? SessionChatTimelineBlock.FailureLine ?: continue
-            return if (failure.isNeutral) null else SessionChatActivityItem.RequestFailed(message.id, failure.blockID)
+            return EndingFailure(message, failure)
         }
         return null
+    }
+
+    /**
+     * Whether the composer's selected model ([providerId], and [modelIds]: its id and the id it
+     * is sent under) is the one whose usage limit ended the last turn, so its button is marked
+     * until another model is picked. A failure that names no model marks nothing.
+     */
+    fun isSelectedModelOutOfUsage(
+        messages: List<SessionChatMessageItem>,
+        providerId: String?,
+        modelIds: Set<String>,
+    ): Boolean {
+        val ending = endingFailure(messages)?.takeIf { it.line.isUsageLimit } ?: return false
+        val failedProvider = ending.message.modelProviderId ?: return false
+        val failedModel = ending.message.modelId ?: return false
+        return failedProvider == providerId && failedModel in modelIds
+    }
+
+    /**
+     * The export line for the failure the chat points at: which caption has the red dot, whether
+     * it is a usage limit, how many runs it folded and whether the model button is marked. Null
+     * when the last turn did not fail. Identifiers and flags only.
+     */
+    fun endingFailureLogLine(
+        sessionId: String,
+        messages: List<SessionChatMessageItem>,
+        modelMarked: Boolean,
+    ): String? {
+        val line = endingFailure(messages)?.line ?: return null
+        return "failure shown session=$sessionId block=${line.blockID} usageLimit=${if (line.isUsageLimit) 1 else 0} " +
+            "repeat=${line.repeat?.count ?: 1} modelMarked=${if (modelMarked) 1 else 0}"
     }
 }

@@ -9,7 +9,7 @@ import dev.opencode.mobile.domain.message.FollowUpDelivery
 
 /**
  * How Session Chat lays out an assistant turn (#779): tool cards and groups,
- * one line per step on a rail, or one live activity card per run of steps.
+ * one line per step on a rail, one live activity card per run of steps, or one muted line per run.
  */
 /** Names and descriptions are app text, keyed in the UI (`settings_timeline_style_*`). */
 enum class SessionChatTimelineStyle(
@@ -18,6 +18,9 @@ enum class SessionChatTimelineStyle(
     Standard("standard"),
     StepRail("step_rail"),
     ActivityCard("activity_card"),
+
+    /** Each run of steps as one muted line that opens the activity sheet (#1403). */
+    Minimal("minimal"),
     ;
 
     companion object {
@@ -103,9 +106,12 @@ object SessionChatDisplayPreferences {
     val stepRailTimeline: Boolean
         get() = timelineStyle == SessionChatTimelineStyle.StepRail
 
-    /** Session Chat shows each run of steps as one activity card (#779). */
+    /**
+     * Session Chat builds each run of steps as one activity card (#779);
+     * Minimal draws the same card as one line (#1403).
+     */
     val activityCardTimeline: Boolean
-        get() = timelineStyle == SessionChatTimelineStyle.ActivityCard
+        get() = timelineStyle == SessionChatTimelineStyle.ActivityCard || timelineStyle == SessionChatTimelineStyle.Minimal
 
     private var preferences: SharedPreferences? = null
 

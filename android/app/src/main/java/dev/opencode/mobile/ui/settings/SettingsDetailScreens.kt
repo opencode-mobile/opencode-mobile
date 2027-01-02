@@ -1,23 +1,34 @@
 package dev.opencode.mobile.ui.settings
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.PrivacyPolicy
 import dev.opencode.mobile.ProductAnalytics
@@ -25,11 +36,13 @@ import dev.opencode.mobile.ProductPresentedScreenViewEffect
 import dev.opencode.mobile.R
 import dev.opencode.mobile.SourceCode
 import dev.opencode.mobile.SupportLinks
+import dev.opencode.mobile.domain.preferences.SupportPromptPreferences
 import dev.opencode.mobile.domain.text.UiText
 import dev.opencode.mobile.platform.AppClipboard
 import dev.opencode.mobile.platform.ExternalTarget
 import dev.opencode.mobile.platform.LocalExternalOpener
 import dev.opencode.mobile.theme.OpenCodeTheme
+import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeDialog
 import dev.opencode.mobile.ui.components.OpenCodeDialogOption
 import dev.opencode.mobile.ui.components.OpenCodeListItem
@@ -280,20 +293,19 @@ fun StorageScreen(
 object AboutTags {
     const val VERSION = "settingsVersion"
     const val SOURCE_CODE = "settingsSourceCode"
-    const val RATE_APP = "settingsRateApp"
-    const val STAR_ON_GITHUB = "settingsStarOnGitHub"
-    const val FOLLOW_ON_X = "settingsFollowOnX"
+    const val SUPPORT_US = "settingsSupportUs"
     const val DEVELOPER_TOOLS = "settingsDeveloperTools"
 }
 
 /**
- * Settings › About (#1250): the version ("1.2.3 (45)", tap to copy), the source, store and
- * social links, and Developer Tools.
+ * Settings › About (#1250): the version ("1.2.3 (45)", tap to copy), the source link,
+ * Support us (#1430) and Developer Tools.
  */
 @Composable
 fun AboutScreen(
     onNavigateBack: () -> Unit,
     versionLabel: String,
+    onSupportUsClick: () -> Unit,
     onDeveloperToolsClick: () -> Unit,
     modifier: Modifier = Modifier,
     detailControl: OpenCodeSplitPaneDetailControl? = null,
@@ -328,6 +340,68 @@ fun AboutScreen(
             modifier = Modifier.padding(horizontal = 16.dp).testTag(AboutTags.SOURCE_CODE),
         )
 
+        val supportUsTitle = stringResource(R.string.settings_support_us_title)
+        OpenCodeListItem(
+            title = supportUsTitle,
+            subtitle = stringResource(R.string.settings_support_us_subtitle),
+            style = OpenCodeListItemStyle.Card,
+            startDecorator = StartDecorator.Icon(OpenCodeIcons.Heart, supportUsTitle),
+            accessory = OpenCodeListItemAccessory.Disclosure,
+            onClick = {
+                log(ProductAnalytics.Screen.SETTINGS_ABOUT, ProductAnalytics.Action.SETTINGS_OPEN_SUPPORT_US)
+                onSupportUsClick()
+            },
+            modifier = Modifier.padding(horizontal = 16.dp).testTag(AboutTags.SUPPORT_US),
+        )
+
+        DeveloperToolsRow(
+            selected = developerToolsSelected,
+            onClick = onDeveloperToolsClick,
+            modifier = Modifier.padding(horizontal = 16.dp).testTag(AboutTags.DEVELOPER_TOOLS),
+        )
+    }
+}
+
+/** Test tags of Settings › About › Support us. */
+object SupportUsTags {
+    const val RATE_APP = "settingsRateApp"
+    const val STAR_ON_GITHUB = "settingsStarOnGitHub"
+    const val FOLLOW_ON_X = "settingsFollowOnX"
+}
+
+/**
+ * Settings › About › Support us (#1430): the store page, the GitHub repository and the developer's
+ * X profile. Opening it ends the one-time popup, which only leads here.
+ */
+@Composable
+fun SupportUsScreen(
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    detailControl: OpenCodeSplitPaneDetailControl? = null,
+) {
+    val context = LocalContext.current
+    val externalOpener = LocalExternalOpener.current
+    LaunchedEffect(Unit) { SupportPromptPreferences.finish() }
+    SettingsDetailScaffold(
+        title = stringResource(R.string.settings_support_us_title),
+        onNavigateBack = onNavigateBack,
+        detailControl = detailControl,
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            AppMark(size = 72.dp)
+            Text(
+                text = stringResource(R.string.support_us_body),
+                style = MaterialTheme.typography.bodyLarge,
+                color = openCodeColor("text-base"),
+                textAlign = TextAlign.Center,
+            )
+        }
+
         val rateAppTitle = stringResource(R.string.settings_rate_app_title)
         OpenCodeListItem(
             title = rateAppTitle,
@@ -336,10 +410,10 @@ fun AboutScreen(
             startDecorator = StartDecorator.Icon(OpenCodeIcons.RateReview, rateAppTitle),
             accessory = OpenCodeListItemAccessory.Disclosure,
             onClick = {
-                log(ProductAnalytics.Screen.SETTINGS_ABOUT, ProductAnalytics.Action.SETTINGS_RATE_APP)
+                log(ProductAnalytics.Screen.SETTINGS_SUPPORT_US, ProductAnalytics.Action.SETTINGS_RATE_APP)
                 externalOpener.open(ExternalTarget.StoreListing(context.packageName))
             },
-            modifier = Modifier.padding(horizontal = 16.dp).testTag(AboutTags.RATE_APP),
+            modifier = Modifier.padding(horizontal = 16.dp).testTag(SupportUsTags.RATE_APP),
         )
 
         val starOnGitHubTitle = stringResource(R.string.settings_star_on_github_title)
@@ -350,10 +424,10 @@ fun AboutScreen(
             startDecorator = StartDecorator.Icon(OpenCodeIcons.Star, starOnGitHubTitle),
             accessory = OpenCodeListItemAccessory.Disclosure,
             onClick = {
-                log(ProductAnalytics.Screen.SETTINGS_ABOUT, ProductAnalytics.Action.SETTINGS_STAR_ON_GITHUB)
+                log(ProductAnalytics.Screen.SETTINGS_SUPPORT_US, ProductAnalytics.Action.SETTINGS_STAR_ON_GITHUB)
                 externalOpener.open(ExternalTarget.Web(SupportLinks.GITHUB))
             },
-            modifier = Modifier.padding(horizontal = 16.dp).testTag(AboutTags.STAR_ON_GITHUB),
+            modifier = Modifier.padding(horizontal = 16.dp).testTag(SupportUsTags.STAR_ON_GITHUB),
         )
 
         val followOnXTitle = stringResource(R.string.settings_follow_on_x_title)
@@ -364,19 +438,29 @@ fun AboutScreen(
             startDecorator = StartDecorator.Icon(OpenCodeIcons.AtSign, followOnXTitle),
             accessory = OpenCodeListItemAccessory.Disclosure,
             onClick = {
-                log(ProductAnalytics.Screen.SETTINGS_ABOUT, ProductAnalytics.Action.SETTINGS_FOLLOW_ON_X)
+                log(ProductAnalytics.Screen.SETTINGS_SUPPORT_US, ProductAnalytics.Action.SETTINGS_FOLLOW_ON_X)
                 externalOpener.open(ExternalTarget.Web(SupportLinks.X_PROFILE))
             },
-            modifier = Modifier.padding(horizontal = 16.dp).testTag(AboutTags.FOLLOW_ON_X),
-        )
-
-        DeveloperToolsRow(
-            selected = developerToolsSelected,
-            onClick = onDeveloperToolsClick,
-            modifier = Modifier.padding(horizontal = 16.dp).testTag(AboutTags.DEVELOPER_TOOLS),
+            modifier = Modifier.padding(horizontal = 16.dp).testTag(SupportUsTags.FOLLOW_ON_X),
         )
     }
 }
+
+/** The app icon as a rounded tile. Decorative. */
+@Composable
+internal fun AppMark(
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Image(
+        painter = painterResource(R.drawable.app_mark),
+        contentDescription = null,
+        modifier = modifier.size(size).clip(RoundedCornerShape(size * APP_MARK_CORNER_FRACTION)),
+    )
+}
+
+/** Close to the corner both launchers give the icon. */
+private const val APP_MARK_CORNER_FRACTION = 0.23f
 
 private fun log(
     screenId: String,
@@ -401,6 +485,14 @@ private fun logToggle(
 @Composable
 private fun AboutScreenPreview() {
     OpenCodeTheme(darkTheme = false) {
-        AboutScreen(onNavigateBack = {}, versionLabel = aboutVersionLabel("1.0", "1"), onDeveloperToolsClick = {})
+        AboutScreen(onNavigateBack = {}, versionLabel = aboutVersionLabel("1.0", "1"), onSupportUsClick = {}, onDeveloperToolsClick = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SupportUsScreenPreview() {
+    OpenCodeTheme(darkTheme = false) {
+        SupportUsScreen(onNavigateBack = {})
     }
 }
