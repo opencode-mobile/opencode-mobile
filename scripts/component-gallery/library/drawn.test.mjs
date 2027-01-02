@@ -1571,3 +1571,21 @@ test("the fill on the glass of a Surface is as strong as its look says, and as `
     assert.deepEqual([await alpha(0), await alpha(0.5), await alpha(null)], [[true, 0], [true, 0.5], [true, 0.84]]);
   });
 });
+
+test("the dots of a Slider are the border of their theme, and only Signal has colours of its own for them", { skip }, async () => {
+  await inPage(async (page) => {
+    const found = await page.evaluate(() => {
+      const l = window.DSLibrary, out = [];
+      for (const { id: theme } of l.styles.find((x) => x.id === "opencode").themes) for (const mode of ["light", "dark"]) {
+        const ctx = l.createContext({ style: "opencode", theme, mode });
+        document.body.innerHTML = ctx.scope(`${ctx.render("slider", { kind: "stepped" })}<b style="color: var(--ds-color-border)"></b>`);
+        const dots = [...document.querySelectorAll(".ds-slider-default > .ds-slider-tick")], colors = (passed) => [...new Set(dots.filter((x) => x.hasAttribute("data-passed") === passed).map((x) => getComputedStyle(x).backgroundColor))];
+        out.push([theme, mode, getComputedStyle(document.querySelector("b")).color, colors(true), colors(false)]);
+      }
+      return out;
+    });
+    assert.equal(found.length, 10);
+    const black = "rgb(0, 0, 0)", signal = { light: [[black], ["rgb(255, 255, 255)"]], dark: [[black], [black]] };
+    for (const [theme, mode, border, passed, ahead] of found) assert.deepEqual([passed, ahead], theme === "signal" ? signal[mode] : [[border], [border]], `${theme} ${mode}`);
+  });
+});

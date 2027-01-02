@@ -132,11 +132,11 @@ export function contrastOnGlass(colors, fill, strength, wash = 0, role = "text")
 }
 
 /** A role a theme may leave out, and the one it then is: `colorFallback` in the catalogue. */
-export const FALLBACK = { surfaceQuiet: "surface", borderSoft: "border", borderControl: "borderStrong", dangerText: "danger", bgDeep: "bgSubtle", textSoft: "text", textStrong: "text", textFaint: "textMuted", glyphMuted: "textMuted", surfacePressed: "surfaceSunken", surfaceFloating: "surfaceRaised", glyphFaint: "borderStrong", link: "accentText", selection: "accent", onSelection: "onAccent" };
+export const FALLBACK = { surfaceQuiet: "surface", borderSoft: "border", borderControl: "borderStrong", dangerText: "danger", bgDeep: "bgSubtle", textSoft: "text", textStrong: "text", textFaint: "textMuted", glyphMuted: "textMuted", surfacePressed: "surfaceSunken", surfaceFloating: "surfaceRaised", glyphFaint: "borderStrong", sliderMark: "border", sliderMarkPassed: "border", link: "accentText", selection: "accent", onSelection: "onAccent" };
 /** The same for a typography role: `textFallback` in the catalogue. */
 export const TEXT_FALLBACK = { displayLarge: "display", figure: "title", bodyTight: "body", micro: "labelSmall", supporting: "caption" };
 /** The roles that only a style with the need for one sets. Left out, one is held as the role it stands for, and not twice. */
-const OWN = ["surfaceQuiet", "borderSoft", "bgDeep", "textSoft", "textStrong", "textFaint", "glyphMuted", "surfacePressed", "surfaceFloating", "glyphFaint", "link", "selection", "onSelection"];
+const OWN = ["surfaceQuiet", "borderSoft", "bgDeep", "textSoft", "textStrong", "textFaint", "glyphMuted", "surfacePressed", "surfaceFloating", "glyphFaint", "sliderMark", "sliderMarkPassed", "link", "selection", "onSelection"];
 const eachMode = function* (style) {
   for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) {
     const own = theme[mode] ?? {}, colors = { ...Object.fromEntries(Object.entries(FALLBACK).filter(([role]) => !OWN.includes(role)).map(([role, other]) => [role, own[other]])), ...own };

@@ -55,6 +55,7 @@ enum CatalogPending {
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [
         "between: snackbar.inset", "between: snackbar.textGap", "between: snackbar.actionPadX", "between: dialog.scrim", "between: dialog.rise", "between: dialog.riseOut", "between: bottomSheet.topGap", "between: bottomSheet.bodyFoot", "between: bottomSheet.footLeast", "between: bottomSheet.headHeight", "between: listItem.selectedCorner", "between: listItem.pressSpring", "between: listItem.pressDamping", "between: textInput.areaPadY", "between: searchField.clearGap", "between: searchField.spinner", "between: formField.disabled", "moves: bottomSheet.resize", "moves: textInput.focus",
+        "color: sliderMark", "color: sliderMarkPassed",
         "platforms.glassRefused: system", "between: menu.trailingGap", "between: menu.itemInset", "between: topBar.leastBare", "moves: menu.enter", "moves: menu.leave",
         "between: textInput.disabled",
         "between: searchField.mark", "between: searchField.clearGlyph", "between: searchField.clearDisc", "between: searchField.clearPlace", "between: searchField.disabled",

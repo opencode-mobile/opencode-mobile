@@ -37,6 +37,9 @@ internal object CatalogPending {
             "glyphFaint",
             "surfacePressed",
             "surfaceFloating",
+            // Read by name, `colors["sliderMark"]`, once the dots of a Slider ask for them.
+            "sliderMark",
+            "sliderMarkPassed",
         )
 
     /** Fields of a style file that are not read. The platform's are those under `android`. */

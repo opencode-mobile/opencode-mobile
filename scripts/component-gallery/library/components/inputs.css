@@ -342,7 +342,8 @@
 .ds-slider[data-set-track-color="borderSoft"] { --rest: var(--ds-color-borderSoft); }
 .ds-slider[data-set-track-ends="thumb"] .ds-slider-track { inset-inline: calc(var(--thumb) / 2); }
 .ds-slider[data-set-track-ends="thumb"] .ds-slider-fill { width: calc(var(--ds-at) * 100%); }
-.ds-slider[data-set-tick="dot"] .ds-slider-default > .ds-slider-tick { --dot: var(--ds-slider-tick, var(--ds-space-sm)); inset-block-start: calc(50% - var(--dot) / 2); width: var(--dot); height: var(--dot); margin-inline-start: calc(var(--dot) / -2); border-radius: 50%; background: var(--ds-color-border); }
+.ds-slider[data-set-tick="dot"] .ds-slider-default > .ds-slider-tick { --dot: var(--ds-slider-tick, var(--ds-space-sm)); inset-block-start: calc(50% - var(--dot) / 2); width: var(--dot); height: var(--dot); margin-inline-start: calc(var(--dot) / -2); border-radius: 50%; background: var(--ds-color-sliderMark); }
+.ds-slider[data-set-tick="dot"] .ds-slider-default > .ds-slider-tick[data-passed] { background: var(--ds-color-sliderMarkPassed); }
 .ds-slider[data-set-tick="dot"][data-set-tick-passed="color"] .ds-slider-default > .ds-slider-tick[data-passed] { background: var(--ds-on-bg); }
 .ds-slider[data-set-tick="dot"][data-set-default-mark="large"] .ds-slider-default > .ds-slider-tick[data-default] { --dot: var(--ds-slider-tickDefault, var(--ds-space-md)); }
 .ds-slider[data-set-tick="dot"][data-set-default-mark="faint"] .ds-slider-default > .ds-slider-tick[data-default] { background: var(--ds-color-glyphFaint); }
