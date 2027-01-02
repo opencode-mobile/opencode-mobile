@@ -24,7 +24,7 @@ struct OpenCodeInlineNoticeAction {
     }
 }
 
-/// Tonal inline message. An optional trailing action sits on the same row.
+/// Tonal inline message. An optional action stands where the style puts it.
 struct OpenCodeInlineNotice: View {
     let message: OpenCodeText
     var tone: OpenCodeInlineNoticeTone

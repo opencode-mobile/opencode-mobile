@@ -297,6 +297,6 @@ private struct DSHalfTouch: ViewModifier {
     @Environment(\.dsTheme) private var theme
 
     func body(content: Content) -> some View {
-        if reachesOverGap { content.contentShape(DSMenuHalfTouch(touch: theme.size.touch, gap: theme.space.sm)) } else { content.dsTouchTarget() }
+        if reachesOverGap { content.contentShape(DSMenuHalfTouch(touch: theme.size.touch, gap: theme.component("actionRow").space("gap"))) } else { content.dsTouchTarget() }
     }
 }

@@ -3,29 +3,32 @@ import SwiftUI
 /// The answers to one question: the first action at the start, the others at the end. Before their words would be cut the row
 /// tightens step by step, and then it takes a second line. It holds Buttons, Split Buttons and things of a fixed size, in any wrapper.
 public struct DSActionRow<Content: View>: View {
-    private let content: Content
+    private let actions: Content
     @Environment(\.dsTheme) private var theme
     @Environment(\.displayScale) private var displayScale
 
-    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+    public init(@ViewBuilder actions: () -> Content) { self.actions = actions() }
 
     public var body: some View {
-        let button = theme.component("button"), sides = DSActionRowSides.standard
-        let layout = DSActionRowLayout(gap: theme.space.sm, padX: button.between("padX") ?? button.space("padX"), sides: sides, pixel: 1 / max(1, displayScale))
-        layout { content }
+        let style = theme.component("actionRow"), button = theme.component("button"), sides = DSActionRowSides(style)
+        let layout = DSActionRowLayout(gap: style.space("gap"), padX: button.between("padX") ?? button.space("padX"), sides: sides, pixel: 1 / max(1, displayScale), fit: style.option("fit", as: DSActionRowPlan.Fit.self), overflow: style.option("overflow", as: DSActionRowPlan.Overflow.self))
+        layout { actions }
             .environment(\.dsActionRowSides, sides)
             .dsTouchGap(horizontal: layout.gap, vertical: layout.gap)
     }
 }
 
-/// How far the buttons of an Action Row give way. The catalogue has no entry for it yet: these are its defaults.
+/// How far the buttons of an Action Row give way.
 struct DSActionRowSides: Equatable {
     /// The side room of a button after the first step, and the least it ever has.
     var padStep: CGFloat, padLeast: CGFloat
     /// The least width of the menu's half of a Split Button.
     var menuLeast: CGFloat
+}
 
-    static let standard = DSActionRowSides(padStep: 12, padLeast: 10, menuLeast: 36)
+extension DSActionRowSides {
+    /// The sizes the style gives, or those of the spec.
+    init(_ style: DSComponentStyle) { self.init(padStep: style.between("padStep") ?? 12, padLeast: style.between("padLeast") ?? 10, menuLeast: style.between("menuLeast") ?? 36) }
 }
 
 extension EnvironmentValues {
@@ -107,7 +110,8 @@ struct DSActionRowLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         guard !subviews.isEmpty else { return .zero }
         let steps = steps(subviews), needed = steps[0].reduce(0, +) + gap * CGFloat(subviews.count - 1)
-        let room = proposal.width.map { $0.isFinite ? $0 : needed } ?? needed
+        // Asked for the least, it has room for its widest action on a line of its own, so a Grid gives it a column that wide.
+        let room = proposal.asksForLeast ? steps.last?.max() ?? 0 : proposal.room ?? needed
         let plan = plan(steps, room), heights = heights(subviews, plan)
         return CGSize(width: room, height: heights.reduce(0, +) + gap * CGFloat(heights.count - 1))
     }

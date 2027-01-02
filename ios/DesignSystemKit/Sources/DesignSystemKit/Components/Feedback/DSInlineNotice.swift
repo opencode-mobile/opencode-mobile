@@ -8,7 +8,8 @@ public struct DSInlineNotice: View {
     /// `solid` fills the notice with the tone's own colour, for the one message a page must not hide. `plain` is the words alone.
     public enum Emphasis: String, CaseIterable, Sendable { case soft, solid, plain }
 
-    private enum Accent: String, CaseIterable { case icon, bar, none }
+    /// `iconUnlessNeutral` leaves an ordinary notice as words alone, unless the caller passes a glyph.
+    private enum Accent: String, CaseIterable { case icon, iconUnlessNeutral, bar, none }
 
     fileprivate enum ActionOverflow: String, CaseIterable { case under, squeeze, halves }
 
@@ -17,6 +18,7 @@ public struct DSInlineNotice: View {
     let tone: Tone
     private let emphasis: Emphasis
     private let glyph: DSGlyph
+    private let hasOwnGlyph: Bool
     private let media: DSImageSource?
     private let action: Action
     private let actionLabel: String
@@ -63,6 +65,7 @@ public struct DSInlineNotice: View {
         self.tone = tone
         self.emphasis = emphasis
         self.glyph = glyph ?? tone.glyph
+        hasOwnGlyph = glyph != nil
         self.media = media
         self.action = action
         self.actionLabel = actionLabel
@@ -90,7 +93,7 @@ public struct DSInlineNotice: View {
                 : CGSize(width: theme.space.lg - theme.space.sm, height: theme.space.md - theme.space.sm)
         ) {
             Group {
-                if let media { picture(media) } else if accent == .icon { icon(mark) }
+                if let media { picture(media) } else if accent == .icon || accent == .iconUnlessNeutral && (tone != .neutral || hasOwnGlyph) { icon(mark) }
             }
             .layoutValue(key: DSNoticePart.self, value: .mark)
             VStack(alignment: .leading, spacing: theme.space.xxs) {
