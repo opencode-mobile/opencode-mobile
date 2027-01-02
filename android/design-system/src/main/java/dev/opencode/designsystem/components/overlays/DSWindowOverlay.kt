@@ -142,6 +142,8 @@ internal class WindowLayer(
         keyboardIsUp: Boolean,
         content: @Composable () -> Unit,
     ) {
+        // Who types on the screen goes on in the field that has the focus.
+        val leavesFocus = !trapFocus && (keyboardIsUp || takesText())
         if (trapFocus) takeFocusFromPage()
         hasTrap = trapFocus
         val view = layerView(context, parent, content)
@@ -151,9 +153,14 @@ internal class WindowLayer(
         root.addView(view, ViewGroup.LayoutParams(fill, fill))
         dsOverlayStack(root).push(view, trapFocus)
         host.comes()
-        // Who types on the screen goes on in the field that has the focus.
-        if (trapFocus || !keyboardIsUp) view.requestFocus()
+        if (!leavesFocus) view.requestFocus()
     }
+
+    /**
+     * Whether a field was tapped. For about 200 ms after that the system says nothing of the keyboard that is coming, neither a height nor
+     * that it will be visible.
+     */
+    private fun takesText(): Boolean = root.isInTouchMode && root.findFocus()?.onCheckIsTextEditor() == true
 
     fun update(
         open: Boolean,

@@ -45,14 +45,16 @@ internal data class ActionRowRule(
 
     /**
      * The lines of [actions] in a row [room] wide. On one line while that fits at any step, then the last on a line of its own under the
-     * others, then a line each. `samples/actionRow.json` has the cases every platform is tested against.
+     * others, then a line each. `samples/actionRow.json` has the cases every platform is tested against. [pixel] is how wide one of the
+     * screen is, for the room alone.
      */
     fun lines(
         room: Double,
         actions: List<ActionWidths>,
+        pixel: Double = 0.0,
     ): List<List<ActionLook>> {
         if (actions.isEmpty()) return emptyList()
-        val wide = wholeRoom(room)
+        val wide = wholeRoom(room, pixel)
         fitting(actions, wide)?.let { widths -> return listOf(actions.zip(widths, ::look)) }
         val before = actions.dropLast(1)
         val needs = if (shares && before.size > 1) fitting(before, wide) else null
@@ -101,17 +103,14 @@ internal data class ActionRowRule(
 /** A width that is needed, in whole units. A hundredth that comes from measuring is none. */
 internal fun wholeWidth(width: Double): Double = ceil(width - MEASURED)
 
-/** The room there is, in whole units. */
-internal fun wholeRoom(room: Double): Double = if (room.isInfinite()) room else floor(room + MEASURED)
-
 /**
- * The room a parent gives in [pixels], in dp. A parent that is whole units wide was rounded to a pixel, which can make it up to half a
- * pixel smaller; that half is given back, or 300 would count as 299.
+ * The room there is, in whole units. One that is at most half a [pixel] short of a whole unit counts as that unit: a parent that wide was
+ * itself rounded to a pixel, and 300 would count as 299.
  */
-internal fun roomOf(
-    pixels: Int,
-    density: Float,
-): Double = (pixels + 0.5) / density
+internal fun wholeRoom(
+    room: Double,
+    pixel: Double = 0.0,
+): Double = if (room.isInfinite()) room else floor(room + maxOf(pixel / 2, MEASURED))
 
 private const val MEASURED = 0.05
 

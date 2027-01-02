@@ -2,7 +2,6 @@ package dev.opencode.designsystem
 
 import dev.opencode.designsystem.components.actions.ActionRowRule
 import dev.opencode.designsystem.components.actions.ActionWidths
-import dev.opencode.designsystem.components.actions.roomOf
 import dev.opencode.designsystem.components.actions.wholeRoom
 import dev.opencode.designsystem.components.actions.wholeWidth
 import kotlinx.serialization.json.Json
@@ -102,10 +101,24 @@ class ActionRowTest {
     fun `a width in whole units is the same room at every density`() {
         listOf(1.5f, 2f, 2.625f, 2.75f, 2.8125f, 3f, 3.375f, 3.5f, 4f).forEach { density ->
             (100..900).forEach { units ->
-                assertEquals("$units at $density", units.toDouble(), wholeRoom(roomOf((units * density).roundToInt(), density)), 0.0)
+                assertEquals("$units at $density", units.toDouble(), roomIn((units * density).roundToInt(), density), 0.0)
             }
         }
     }
+
+    @Test
+    fun `a room more than half a pixel short is the unit below`() {
+        // 184.76, which is 0.24 short where half a pixel is 0.19.
+        assertEquals(184.0, roomIn(485, 2.625f), 0.0)
+        assertEquals(291.0, wholeRoom(291.4, pixel = 1.0), 0.0)
+        assertEquals(292.0, wholeRoom(291.5, pixel = 1.0), 0.0)
+        assertEquals("a hundredth from measuring", 292.0, wholeRoom(291.96, pixel = 0.05), 0.0)
+    }
+
+    private fun roomIn(
+        pixels: Int,
+        density: Float,
+    ) = wholeRoom(pixels / density.toDouble(), 1 / density.toDouble())
 
     private companion object {
         /** The least width of a target that is touched. */
