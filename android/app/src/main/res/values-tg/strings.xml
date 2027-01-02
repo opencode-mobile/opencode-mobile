@@ -110,7 +110,7 @@
     <string name="onboarding_features_chat_title">Чат ва қатъ</string>
     <string name="onboarding_features_chat_detail">Фиристодани промптҳо ва қатъи кори ҷорӣ</string>
     <string name="onboarding_features_permissions_title">Иҷозатҳо</string>
-    <string name="onboarding_features_permissions_detail">Тасдиқ ё инкори дархостҳо (бидуни ёдоварии доимӣ)</string>
+    <string name="onboarding_features_permissions_detail">Тасдиқ ё рад кардани дархостҳо (бидуни ёдоварии доимӣ)</string>
     <string name="onboarding_features_changes_title">Тағйирот</string>
     <string name="onboarding_features_changes_detail">Дидани diff-и сессияҳо</string>
     <string name="onboarding_features_live_title">Зинда ҳангоми кушодан</string>
@@ -1576,10 +1576,10 @@
     <string name="keyboard_shortcuts_settings">Танзимотҳо</string>
     <string name="keyboard_shortcuts_project">Лоиҳаи %1$d</string>
     <string name="keyboard_shortcuts_show_project">Нишон додани %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">Як бор иҷозат додан</string>
+    <string name="keyboard_shortcuts_allow_once">Як бор</string>
     <string name="keyboard_shortcuts_always_allow">Ҳамеша иҷозат додан</string>
-    <string name="keyboard_shortcuts_deny">Инкор кардан</string>
-    <string name="keyboard_shortcuts_deny_with_note">Инкор бо ёддошт</string>
+    <string name="keyboard_shortcuts_deny">Рад кардан</string>
+    <string name="keyboard_shortcuts_deny_with_note">Рад кардан бо ёддошт</string>
     <string name="keyboard_shortcuts_send_note">Фиристодани ёддошт</string>
     <string name="keyboard_shortcuts_next_question">Саволи оянда</string>
     <string name="keyboard_shortcuts_submit_answers">Фиристодани ҷавобҳо</string>
@@ -1762,15 +1762,15 @@
     <string name="component_composer_leave_side_question_mode">Аз ҳолати саволи иловагӣ баромадан</string>
     <string name="session_list_worktree_empty_other_projects">Барои дидани сессияҳои лоиҳаҳои дигар филтрро тоза кунед.</string>
     <string name="component_attachment_uploading">Фиристода мешавад…</string>
-    <string name="component_composer_deny">Инкор кардан</string>
-    <string name="component_composer_deny_options">Имконоти бештари инкор</string>
-    <string name="component_composer_deny_with_note_menu">Инкор бо ёддошт…</string>
+    <string name="component_composer_deny">Рад кардан</string>
+    <string name="component_composer_deny_options">Имконоти бештари рад кардан</string>
+    <string name="component_composer_deny_with_note_menu">Рад кардан бо ёддошт…</string>
     <string name="component_composer_deny_with_note_menu_subtitle">Ба агент бигӯед, ки ба ҷояш чӣ кор кунад</string>
-    <string name="component_composer_deny_with_note_title">Инкор бо ёддошт</string>
+    <string name="component_composer_deny_with_note_title">Рад кардан бо ёддошт</string>
     <string name="component_composer_deny_note_placeholder">Ба OpenCode бигӯед, ки чӣ тавр дигар кор кунад</string>
     <plurals name="component_composer_deny_note_also_denies">
-        <item quantity="one">Инчунин %1$d дархости дигари интизориро инкор мекунад.</item>
-        <item quantity="other">Инчунин %1$d дархости дигари интизориро инкор мекунад.</item>
+        <item quantity="one">Инчунин %1$d дархости дигари интизориро рад мекунад.</item>
+        <item quantity="other">Инчунин %1$d дархости дигари интизориро рад мекунад.</item>
     </plurals>
     <string name="dictation_stopped">Вурудоти овозӣ қатъ шуд</string>
     <string name="dictation_microphone_failed">Микрофонро истифода бурдан нашуд</string>
@@ -1874,7 +1874,7 @@
     <string name="dictation_action_download">Боргирӣ</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Лоиҳаи баъдӣ</string>
-    <string name="component_composer_allow_once">Як бор иҷозат додан</string>
+    <string name="component_composer_allow_once">Як бор</string>
     <string name="session_list_worktree_empty_title">Дар ин worktree сессия нест</string>
     <string name="component_activity_card_opens_activity_hint">Фаъолиятро мекушояд</string>
     <string name="dictation_speech_model">модели нутқ</string>
@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 лозим аст</string>
     <string name="push_action_answer">Ҷавоб додан</string>
     <string name="push_action_reply">Ҷавоб навиштан</string>
+    <string name="push_action_allow_once">Як бор иҷозат додан</string>
     <string name="push_action_failed">Фиристода нашуд. Барои кӯшиши дубора OpenCode-ро кушоед.</string>
     <string name="push_channel_needs_you">Шумо лозимед</string>
     <string name="push_channel_needs_you_description">Дархостҳои иҷозат ва саволҳо аз сессияҳои шумо</string>

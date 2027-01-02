@@ -1576,7 +1576,7 @@
     <string name="keyboard_shortcuts_settings">პარამეტრები</string>
     <string name="keyboard_shortcuts_project">პროექტი %1$d</string>
     <string name="keyboard_shortcuts_show_project">ჩვენება: %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">ერთხელ დაშვება</string>
+    <string name="keyboard_shortcuts_allow_once">ერთხელ</string>
     <string name="keyboard_shortcuts_always_allow">ყოველთვის დაშვება</string>
     <string name="keyboard_shortcuts_deny">უარყოფა</string>
     <string name="keyboard_shortcuts_deny_with_note">უარყოფა შენიშვნით</string>
@@ -1874,7 +1874,7 @@
     <string name="dictation_action_download">ჩამოტვირთვა</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">შემდეგი პროექტი</string>
-    <string name="component_composer_allow_once">ერთხელ დაშვება</string>
+    <string name="component_composer_allow_once">ერთხელ</string>
     <string name="session_list_worktree_empty_title">ამ worktree-ში სესიები არ არის</string>
     <string name="component_activity_card_opens_activity_hint">ხსნის აქტივობას</string>
     <string name="dictation_speech_model">მეტყველების მოდელი</string>
@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">საჭიროა opencode v2</string>
     <string name="push_action_answer">პასუხი</string>
     <string name="push_action_reply">პასუხის გაცემა</string>
+    <string name="push_action_allow_once">ერთხელ დაშვება</string>
     <string name="push_action_failed">გაგზავნა ვერ მოხერხდა. ხელახლა საცდელად გახსენით OpenCode.</string>
     <string name="push_channel_needs_you">თქვენ გჭირდებათ</string>
     <string name="push_channel_needs_you_description">ნებართვის მოთხოვნები და კითხვები თქვენი სესიებიდან</string>

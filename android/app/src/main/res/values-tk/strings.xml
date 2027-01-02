@@ -1576,7 +1576,7 @@
     <string name="keyboard_shortcuts_settings">Sazlamalar</string>
     <string name="keyboard_shortcuts_project">Taslama %1$d</string>
     <string name="keyboard_shortcuts_show_project">%1$s görkez</string>
-    <string name="keyboard_shortcuts_allow_once">Bir gezek rugsat ber</string>
+    <string name="keyboard_shortcuts_allow_once">Bir gezek rugsat</string>
     <string name="keyboard_shortcuts_always_allow">Hemişe rugsat ber</string>
     <string name="keyboard_shortcuts_deny">Inkär et</string>
     <string name="keyboard_shortcuts_deny_with_note">Bellik bilen inkär et</string>
@@ -1874,7 +1874,7 @@
     <string name="dictation_action_download">Ýükle</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Indiki taslama</string>
-    <string name="component_composer_allow_once">Bir gezek rugsat ber</string>
+    <string name="component_composer_allow_once">Bir gezek rugsat</string>
     <string name="session_list_worktree_empty_title">Bu worktree-de sessiýa ýok</string>
     <string name="component_activity_card_opens_activity_hint">Işjeňligi açýar</string>
     <string name="dictation_speech_model">söz tanamak modeli</string>
@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 gerek</string>
     <string name="push_action_answer">Jogap ber</string>
     <string name="push_action_reply">Jogapla</string>
+    <string name="push_action_allow_once">Bir gezek rugsat ber</string>
     <string name="push_action_failed">Iberip bolmady. Täzeden synanyşmak üçin OpenCode-y açyň.</string>
     <string name="push_channel_needs_you">Siz gerek</string>
     <string name="push_channel_needs_you_description">Sessiýalaryňyzdan rugsat haýyşlary we soraglar</string>

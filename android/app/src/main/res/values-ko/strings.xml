@@ -2015,6 +2015,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 필요</string>
     <string name="push_action_answer">답변</string>
     <string name="push_action_reply">답장</string>
+    <string name="push_action_allow_once">한 번 허용</string>
     <string name="push_action_failed">보내지 못했어요. OpenCode를 열어 다시 시도하세요.</string>
     <string name="push_channel_needs_you">확인 필요</string>
     <string name="push_channel_needs_you_description">세션의 권한 요청 및 질문</string>

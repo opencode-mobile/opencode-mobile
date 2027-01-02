@@ -2015,6 +2015,7 @@
     <string name="push_settings_row_requires_v2">Memerlukan opencode v2</string>
     <string name="push_action_answer">Jawab</string>
     <string name="push_action_reply">Balas</string>
+    <string name="push_action_allow_once">Benarkan sekali</string>
     <string name="push_action_failed">Tidak dapat menghantar. Buka OpenCode untuk mencuba lagi.</string>
     <string name="push_channel_needs_you">Memerlukan anda</string>
     <string name="push_channel_needs_you_description">Permintaan kebenaran dan soalan daripada sesi anda</string>

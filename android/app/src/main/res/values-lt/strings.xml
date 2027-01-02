@@ -2372,6 +2372,7 @@
     <string name="push_settings_row_requires_v2">Reikia opencode v2</string>
     <string name="push_action_answer">Atsakyti</string>
     <string name="push_action_reply">Atsakyti</string>
+    <string name="push_action_allow_once">Leisti vieną kartą</string>
     <string name="push_action_failed">Nepavyko išsiųsti. Atidarykite OpenCode ir bandykite dar kartą.</string>
     <string name="push_channel_needs_you">Jūsų reikia</string>
     <string name="push_channel_needs_you_description">Leidimo prašymai ir klausimai iš jūsų sesijų</string>

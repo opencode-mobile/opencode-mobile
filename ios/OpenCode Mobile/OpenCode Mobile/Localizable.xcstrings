@@ -94982,19 +94982,19 @@
         "az" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir dəfə icazə ver"
+            "value" : "Bu dəfəlik"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разреши веднъж"
+            "value" : "Само веднъж"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "একবার অনুমতি দিন"
+            "value" : "একবার অনুমতি"
           }
         },
         "bs" : {
@@ -95006,7 +95006,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permet una vegada"
+            "value" : "Permet un cop"
           }
         },
         "cs" : {
@@ -95042,7 +95042,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Να επιτραπεί μία φορά"
+            "value" : "Μόνο μία φορά"
           }
         },
         "en" : {
@@ -95054,7 +95054,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permitir una vez"
+            "value" : "Solo una vez"
           }
         },
         "et" : {
@@ -95084,7 +95084,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autoriser une fois"
+            "value" : "Une seule fois"
           }
         },
         "he" : {
@@ -95108,13 +95108,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Egyszeri engedélyezés"
+            "value" : "Csak egyszer"
           }
         },
         "hy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Թույլատրել մեկ անգամ"
+            "value" : "Մեկ անգամ"
           }
         },
         "id" : {
@@ -95132,7 +95132,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consenti una volta"
+            "value" : "Solo una volta"
           }
         },
         "ja" : {
@@ -95144,7 +95144,7 @@
         "ka" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ერთხელ დაშვება"
+            "value" : "ერთხელ"
           }
         },
         "km" : {
@@ -95186,7 +95186,7 @@
         "mn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нэг удаа зөвшөөрөх"
+            "value" : "Нэг удаа"
           }
         },
         "ms" : {
@@ -95210,13 +95210,13 @@
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "एक पटक अनुमति दिनुहोस्"
+            "value" : "एक पटक अनुमति"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eenmalig toestaan"
+            "value" : "Eén keer"
           }
         },
         "pa-Arab" : {
@@ -95246,7 +95246,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешить один раз"
+            "value" : "Один раз"
           }
         },
         "si" : {
@@ -95288,7 +95288,7 @@
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Як бор иҷозат додан"
+            "value" : "Як бор"
           }
         },
         "th" : {
@@ -95300,19 +95300,19 @@
         "tk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir gezek rugsat ber"
+            "value" : "Bir gezek rugsat"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir kez izin ver"
+            "value" : "Bu seferlik"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дозволити один раз"
+            "value" : "Один раз"
           }
         },
         "ur" : {
@@ -95324,13 +95324,13 @@
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir marta ruxsat berish"
+            "value" : "Bir marta ruxsat"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cho phép một lần"
+            "value" : "Cho phép 1 lần"
           }
         },
         "zh-Hans" : {
@@ -101689,13 +101689,13 @@
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откажи"
+            "value" : "Отхвърли"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "প্রত্যাখ্যান করুন"
+            "value" : "প্রত্যাখ্যান"
           }
         },
         "bs" : {
@@ -101707,7 +101707,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nega"
+            "value" : "Denega"
           }
         },
         "cs" : {
@@ -101743,7 +101743,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Απόρριψη"
+            "value" : "Άρνηση"
           }
         },
         "en" : {
@@ -101809,7 +101809,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Megtagadás"
+            "value" : "Elutasítás"
           }
         },
         "hy" : {
@@ -101833,7 +101833,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nega"
+            "value" : "Rifiuta"
           }
         },
         "ja" : {
@@ -101911,7 +101911,7 @@
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अस्वीकार गर्नुहोस्"
+            "value" : "अस्वीकार"
           }
         },
         "nl" : {
@@ -101989,7 +101989,7 @@
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Инкор кардан"
+            "value" : "Рад кардан"
           }
         },
         "th" : {
@@ -102136,13 +102136,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Отказва и още %lld чакаща заявка."
+                  "value" : "Отхвърля и още %lld чакаща заявка."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Отказва и още %lld чакащи заявки."
+                  "value" : "Отхвърля и още %lld чакащи заявки."
                 }
               }
             }
@@ -102196,19 +102196,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "També nega %lld altra sol·licitud en espera."
+                  "value" : "També denega %lld altra sol·licitud en espera."
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "També nega %lld d'altres sol·licituds en espera."
+                  "value" : "També denega %lld d'altres sol·licituds en espera."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "També nega %lld altres sol·licituds en espera."
+                  "value" : "També denega %lld altres sol·licituds en espera."
                 }
               }
             }
@@ -102538,13 +102538,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Megtagad további %lld várakozó kérést is."
+                  "value" : "Elutasít további %lld várakozó kérést is."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Megtagad további %lld várakozó kérést is."
+                  "value" : "Elutasít további %lld várakozó kérést is."
                 }
               }
             }
@@ -102604,19 +102604,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Nega anche %lld altra richiesta in attesa."
+                  "value" : "Rifiuta anche %lld altra richiesta in attesa."
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Nega anche %lld di altre richieste in attesa."
+                  "value" : "Rifiuta anche %lld di altre richieste in attesa."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Nega anche altre %lld richieste in attesa."
+                  "value" : "Rifiuta anche altre %lld richieste in attesa."
                 }
               }
             }
@@ -103126,13 +103126,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Инчунин %lld дархости дигари интизориро инкор мекунад."
+                  "value" : "Инчунин %lld дархости дигари интизориро рад мекунад."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Инчунин %lld дархости дигари интизориро инкор мекунад."
+                  "value" : "Инчунин %lld дархости дигари интизориро рад мекунад."
                 }
               }
             }
@@ -103697,7 +103697,7 @@
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Още опции за отказ"
+            "value" : "Още опции за отхвърляне"
           }
         },
         "bn" : {
@@ -103715,7 +103715,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Més opcions per negar"
+            "value" : "Més opcions per denegar"
           }
         },
         "cs" : {
@@ -103751,7 +103751,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Περισσότερες επιλογές απόρριψης"
+            "value" : "Περισσότερες επιλογές άρνησης"
           }
         },
         "en" : {
@@ -103817,7 +103817,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "További megtagadási lehetőségek"
+            "value" : "További elutasítási lehetőségek"
           }
         },
         "hy" : {
@@ -103841,7 +103841,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Altre opzioni per negare"
+            "value" : "Altre opzioni per rifiutare"
           }
         },
         "ja" : {
@@ -103997,7 +103997,7 @@
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Имконоти бештари инкор"
+            "value" : "Имконоти бештари рад кардан"
           }
         },
         "th" : {
@@ -104080,13 +104080,13 @@
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откажи с бележка…"
+            "value" : "Отхвърли с бележка…"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "নোটসহ প্রত্যাখ্যান করুন…"
+            "value" : "নোটসহ প্রত্যাখ্যান…"
           }
         },
         "bs" : {
@@ -104098,7 +104098,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nega amb una nota…"
+            "value" : "Denega amb una nota…"
           }
         },
         "cs" : {
@@ -104134,7 +104134,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Απόρριψη με σημείωση…"
+            "value" : "Άρνηση με σημείωση…"
           }
         },
         "en" : {
@@ -104200,7 +104200,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Megtagadás megjegyzéssel…"
+            "value" : "Elutasítás megjegyzéssel…"
           }
         },
         "hy" : {
@@ -104224,7 +104224,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nega con una nota…"
+            "value" : "Rifiuta con una nota…"
           }
         },
         "ja" : {
@@ -104302,7 +104302,7 @@
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "टिप्पणीसहित अस्वीकार गर्नुहोस्…"
+            "value" : "टिप्पणीसहित अस्वीकार…"
           }
         },
         "nl" : {
@@ -104380,7 +104380,7 @@
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Инкор бо ёддошт…"
+            "value" : "Рад кардан бо ёддошт…"
           }
         },
         "th" : {
@@ -104846,13 +104846,13 @@
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отказ с бележка"
+            "value" : "Отхвърляне с бележка"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "নোটসহ প্রত্যাখ্যান করুন"
+            "value" : "নোটসহ প্রত্যাখ্যান"
           }
         },
         "bs" : {
@@ -104864,7 +104864,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nega amb una nota"
+            "value" : "Denega amb una nota"
           }
         },
         "cs" : {
@@ -104900,7 +104900,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Απόρριψη με σημείωση"
+            "value" : "Άρνηση με σημείωση"
           }
         },
         "en" : {
@@ -104966,7 +104966,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Megtagadás megjegyzéssel"
+            "value" : "Elutasítás megjegyzéssel"
           }
         },
         "hy" : {
@@ -104990,7 +104990,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nega con una nota"
+            "value" : "Rifiuta con una nota"
           }
         },
         "ja" : {
@@ -105068,7 +105068,7 @@
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "टिप्पणीसहित अस्वीकार गर्नुहोस्"
+            "value" : "टिप्पणीसहित अस्वीकार"
           }
         },
         "nl" : {
@@ -105146,7 +105146,7 @@
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Инкор бо ёддошт"
+            "value" : "Рад кардан бо ёддошт"
           }
         },
         "th" : {
@@ -320249,19 +320249,19 @@
         "az" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir dəfə icazə ver"
+            "value" : "Bu dəfəlik"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разреши веднъж"
+            "value" : "Само веднъж"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "একবার অনুমতি দিন"
+            "value" : "একবার অনুমতি"
           }
         },
         "bs" : {
@@ -320273,7 +320273,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permet una vegada"
+            "value" : "Permet un cop"
           }
         },
         "cs" : {
@@ -320309,7 +320309,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Να επιτραπεί μία φορά"
+            "value" : "Μόνο μία φορά"
           }
         },
         "en" : {
@@ -320321,7 +320321,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permitir una vez"
+            "value" : "Solo una vez"
           }
         },
         "et" : {
@@ -320351,7 +320351,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autoriser une fois"
+            "value" : "Une seule fois"
           }
         },
         "he" : {
@@ -320375,13 +320375,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Egyszeri engedélyezés"
+            "value" : "Csak egyszer"
           }
         },
         "hy" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Թույլատրել մեկ անգամ"
+            "value" : "Մեկ անգամ"
           }
         },
         "id" : {
@@ -320399,7 +320399,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consenti una volta"
+            "value" : "Solo una volta"
           }
         },
         "ja" : {
@@ -320411,7 +320411,7 @@
         "ka" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ერთხელ დაშვება"
+            "value" : "ერთხელ"
           }
         },
         "km" : {
@@ -320453,7 +320453,7 @@
         "mn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нэг удаа зөвшөөрөх"
+            "value" : "Нэг удаа"
           }
         },
         "ms" : {
@@ -320477,13 +320477,13 @@
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "एक पटक अनुमति दिनुहोस्"
+            "value" : "एक पटक अनुमति"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eenmalig toestaan"
+            "value" : "Eén keer"
           }
         },
         "pa-Arab" : {
@@ -320513,7 +320513,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешить один раз"
+            "value" : "Один раз"
           }
         },
         "si" : {
@@ -320555,7 +320555,7 @@
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Як бор иҷозат додан"
+            "value" : "Як бор"
           }
         },
         "th" : {
@@ -320567,19 +320567,19 @@
         "tk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir gezek rugsat ber"
+            "value" : "Bir gezek rugsat"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir Kez İzin Ver"
+            "value" : "Bu Seferlik"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дозволити один раз"
+            "value" : "Один раз"
           }
         },
         "ur" : {
@@ -320591,13 +320591,13 @@
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir marta ruxsat berish"
+            "value" : "Bir marta ruxsat"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cho phép một lần"
+            "value" : "Cho phép 1 lần"
           }
         },
         "zh-Hans" : {
@@ -321787,13 +321787,13 @@
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откажи"
+            "value" : "Отхвърли"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "প্রত্যাখ্যান করুন"
+            "value" : "প্রত্যাখ্যান"
           }
         },
         "bs" : {
@@ -321805,7 +321805,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nega"
+            "value" : "Denega"
           }
         },
         "cs" : {
@@ -321841,7 +321841,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Απόρριψη"
+            "value" : "Άρνηση"
           }
         },
         "en" : {
@@ -321907,7 +321907,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Megtagadás"
+            "value" : "Elutasítás"
           }
         },
         "hy" : {
@@ -321931,7 +321931,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nega"
+            "value" : "Rifiuta"
           }
         },
         "ja" : {
@@ -322009,7 +322009,7 @@
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अस्वीकार गर्नुहोस्"
+            "value" : "अस्वीकार"
           }
         },
         "nl" : {
@@ -322087,7 +322087,7 @@
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Инкор кардан"
+            "value" : "Рад кардан"
           }
         },
         "th" : {
@@ -322170,13 +322170,13 @@
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откажи с бележка"
+            "value" : "Отхвърли с бележка"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "নোটসহ প্রত্যাখ্যান করুন"
+            "value" : "নোটসহ প্রত্যাখ্যান"
           }
         },
         "bs" : {
@@ -322188,7 +322188,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nega amb una nota"
+            "value" : "Denega amb una nota"
           }
         },
         "cs" : {
@@ -322224,7 +322224,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Απόρριψη με σημείωση"
+            "value" : "Άρνηση με σημείωση"
           }
         },
         "en" : {
@@ -322290,7 +322290,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Megtagadás megjegyzéssel"
+            "value" : "Elutasítás megjegyzéssel"
           }
         },
         "hy" : {
@@ -322314,7 +322314,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nega con una nota"
+            "value" : "Rifiuta con una nota"
           }
         },
         "ja" : {
@@ -322392,7 +322392,7 @@
         "ne" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "नोटसहित अस्वीकार गर्नुहोस्"
+            "value" : "नोटसहित अस्वीकार"
           }
         },
         "nl" : {
@@ -322470,7 +322470,7 @@
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Инкор бо ёддошт"
+            "value" : "Рад кардан бо ёддошт"
           }
         },
         "th" : {
@@ -345931,7 +345931,7 @@
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Одобрявайте или отказвайте заявки (без трайно запомняне)"
+            "value" : "Одобрявайте или отхвърляйте заявки (без трайно запомняне)"
           }
         },
         "bn" : {
@@ -346051,7 +346051,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kérések jóváhagyása vagy megtagadása (a döntést nem jegyzi meg tartósan)"
+            "value" : "Kérések jóváhagyása vagy elutasítása (a döntést nem jegyzi meg tartósan)"
           }
         },
         "hy" : {
@@ -346075,7 +346075,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Approva o nega le richieste (nessuna memoria permanente)"
+            "value" : "Approva o rifiuta le richieste (nessuna memoria permanente)"
           }
         },
         "ja" : {
@@ -346231,7 +346231,7 @@
         "tg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тасдиқ ё инкори дархостҳо (бидуни ёдоварии доимӣ)"
+            "value" : "Тасдиқ ё рад кардани дархостҳо (бидуни ёдоварии доимӣ)"
           }
         },
         "th" : {
@@ -355478,6 +355478,390 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解鎖"
+          }
+        }
+      }
+    },
+    "push.action.allow_once" : {
+      "comment" : "Action on a permission notification: approve this one request. No other button beside it explains it, so keep the verb.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "am" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "አንዴ ይፍቀዱ"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السماح مرة واحدة"
+          }
+        },
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir dəfə icazə ver"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разреши веднъж"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "একবার অনুমতি দিন"
+          }
+        },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dozvoli jednom"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet una vegada"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Povolit jednou"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tillad én gang"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einmal erlauben"
+          }
+        },
+        "dv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "އެއްފަހަރު ހުއްދަ ދޭ"
+          }
+        },
+        "dz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ཐེངས་གཅིག་ཆོག"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Να επιτραπεί μία φορά"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow once"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir una vez"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luba üks kord"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اجازه برای یک بار"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salli kerran"
+          }
+        },
+        "fo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loyv eina ferð"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser une fois"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אפשר פעם אחת"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक बार अनुमति दें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopusti jednom"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyszeri engedélyezés"
+          }
+        },
+        "hy" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Թույլատրել մեկ անգամ"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan sekali"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyfa einu sinni"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti una volta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1回だけ許可"
+          }
+        },
+        "ka" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ერთხელ დაშვება"
+          }
+        },
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អនុញ្ញាតម្តង"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 번 허용"
+          }
+        },
+        "lo" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ອະນຸຍາດຄັ້ງດຽວ"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leisti vieną kartą"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atļaut vienreiz"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозволи еднаш"
+          }
+        },
+        "mn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нэг удаа зөвшөөрөх"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benarkan sekali"
+          }
+        },
+        "my" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "တစ်ကြိမ်ခွင့်ပြုရန်"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tillat én gang"
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक पटक अनुमति दिनुहोस्"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eenmalig toestaan"
+          }
+        },
+        "pa-Arab" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اک واری اجازت دیو"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zezwól raz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir uma vez"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite o dată"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить один раз"
+          }
+        },
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "එක් වරක් ඉඩ දෙන්න"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Povoliť raz"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dovoli enkrat"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lejo një herë"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозволи једном"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tillåt en gång"
+          }
+        },
+        "tg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Як бор иҷозат додан"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาตครั้งเดียว"
+          }
+        },
+        "tk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir gezek rugsat ber"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir kez izin ver"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозволити один раз"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایک بار اجازت دیں"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir marta ruxsat berish"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cho phép một lần"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许一次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許一次"
           }
         }
       }

@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">Kërkon opencode v2</string>
     <string name="push_action_answer">Përgjigju</string>
     <string name="push_action_reply">Përgjigju</string>
+    <string name="push_action_allow_once">Lejo një herë</string>
     <string name="push_action_failed">Nuk u dërgua dot. Hap OpenCode për të provuar sërish.</string>
     <string name="push_channel_needs_you">Të duhesh ti</string>
     <string name="push_channel_needs_you_description">Kërkesa për leje dhe pyetje nga sesionet e tua</string>

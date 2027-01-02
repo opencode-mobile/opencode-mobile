@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 चाहिए</string>
     <string name="push_action_answer">उत्तर दें</string>
     <string name="push_action_reply">जवाब दें</string>
+    <string name="push_action_allow_once">एक बार अनुमति दें</string>
     <string name="push_action_failed">भेजा नहीं जा सका। फिर से कोशिश करने के लिए OpenCode खोलें।</string>
     <string name="push_channel_needs_you">आपकी ज़रूरत है</string>
     <string name="push_channel_needs_you_description">आपके सेशन से अनुमति अनुरोध और प्रश्न</string>

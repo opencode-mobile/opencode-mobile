@@ -110,7 +110,7 @@
     <string name="onboarding_features_chat_title">Чат и спиране</string>
     <string name="onboarding_features_chat_detail">Изпращайте промптове и спирайте текущата работа</string>
     <string name="onboarding_features_permissions_title">Разрешения</string>
-    <string name="onboarding_features_permissions_detail">Одобрявайте или отказвайте заявки (без трайно запомняне)</string>
+    <string name="onboarding_features_permissions_detail">Одобрявайте или отхвърляйте заявки (без трайно запомняне)</string>
     <string name="onboarding_features_changes_title">Промени</string>
     <string name="onboarding_features_changes_detail">Преглед на diff-овете в сесията</string>
     <string name="onboarding_features_live_title">На живо, докато е отворено</string>
@@ -1576,10 +1576,10 @@
     <string name="keyboard_shortcuts_settings">Настройки</string>
     <string name="keyboard_shortcuts_project">Проект %1$d</string>
     <string name="keyboard_shortcuts_show_project">Покажи %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">Разреши веднъж</string>
+    <string name="keyboard_shortcuts_allow_once">Само веднъж</string>
     <string name="keyboard_shortcuts_always_allow">Разреши винаги</string>
-    <string name="keyboard_shortcuts_deny">Откажи</string>
-    <string name="keyboard_shortcuts_deny_with_note">Откажи с бележка</string>
+    <string name="keyboard_shortcuts_deny">Отхвърли</string>
+    <string name="keyboard_shortcuts_deny_with_note">Отхвърли с бележка</string>
     <string name="keyboard_shortcuts_send_note">Изпрати бележка</string>
     <string name="keyboard_shortcuts_next_question">Следващ въпрос</string>
     <string name="keyboard_shortcuts_submit_answers">Изпрати отговорите</string>
@@ -1762,15 +1762,15 @@
     <string name="component_composer_leave_side_question_mode">Изход от режима на страничен въпрос</string>
     <string name="session_list_worktree_empty_other_projects">Изчистете филтъра, за да видите сесиите в други проекти.</string>
     <string name="component_attachment_uploading">Качване…</string>
-    <string name="component_composer_deny">Откажи</string>
-    <string name="component_composer_deny_options">Още опции за отказ</string>
-    <string name="component_composer_deny_with_note_menu">Откажи с бележка…</string>
+    <string name="component_composer_deny">Отхвърли</string>
+    <string name="component_composer_deny_options">Още опции за отхвърляне</string>
+    <string name="component_composer_deny_with_note_menu">Отхвърли с бележка…</string>
     <string name="component_composer_deny_with_note_menu_subtitle">Кажете на агента какво да прави вместо това</string>
-    <string name="component_composer_deny_with_note_title">Отказ с бележка</string>
+    <string name="component_composer_deny_with_note_title">Отхвърляне с бележка</string>
     <string name="component_composer_deny_note_placeholder">Кажете на OpenCode какво да направи по друг начин</string>
     <plurals name="component_composer_deny_note_also_denies">
-        <item quantity="one">Отказва и още %1$d чакаща заявка.</item>
-        <item quantity="other">Отказва и още %1$d чакащи заявки.</item>
+        <item quantity="one">Отхвърля и още %1$d чакаща заявка.</item>
+        <item quantity="other">Отхвърля и още %1$d чакащи заявки.</item>
     </plurals>
     <string name="dictation_stopped">Диктуването спря</string>
     <string name="dictation_microphone_failed">Микрофонът не можа да бъде използван</string>
@@ -1874,7 +1874,7 @@
     <string name="dictation_action_download">Изтегляне</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Следващ проект</string>
-    <string name="component_composer_allow_once">Разреши веднъж</string>
+    <string name="component_composer_allow_once">Само веднъж</string>
     <string name="session_list_worktree_empty_title">Няма сесии в този worktree</string>
     <string name="component_activity_card_opens_activity_hint">Отваря активността</string>
     <string name="dictation_speech_model">модел за реч</string>
@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">Нужен е opencode v2</string>
     <string name="push_action_answer">Отговор</string>
     <string name="push_action_reply">Отговори</string>
+    <string name="push_action_allow_once">Разреши веднъж</string>
     <string name="push_action_failed">Изпращането не бе успешно. Отворете OpenCode, за да опитате отново.</string>
     <string name="push_channel_needs_you">Нужни сте</string>
     <string name="push_channel_needs_you_description">Заявки за разрешение и въпроси от вашите сесии</string>

@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">Vaatii opencode v2:n</string>
     <string name="push_action_answer">Vastaa</string>
     <string name="push_action_reply">Vastaa</string>
+    <string name="push_action_allow_once">Salli kerran</string>
     <string name="push_action_failed">Lähetys epäonnistui. Avaa OpenCode ja yritä uudelleen.</string>
     <string name="push_channel_needs_you">Tarvitsee sinua</string>
     <string name="push_channel_needs_you_description">Käyttöoikeuspyynnöt ja kysymykset istunnoistasi</string>

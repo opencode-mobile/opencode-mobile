@@ -2253,6 +2253,7 @@
     <string name="push_settings_row_requires_v2">Precisa do opencode v2</string>
     <string name="push_action_answer">Responder</string>
     <string name="push_action_reply">Responder</string>
+    <string name="push_action_allow_once">Permitir uma vez</string>
     <string name="push_action_failed">Não foi possível enviar. Abra o OpenCode para tentar de novo.</string>
     <string name="push_channel_needs_you">Precisa de você</string>
     <string name="push_channel_needs_you_description">Solicitações de permissão e perguntas das suas sessões</string>

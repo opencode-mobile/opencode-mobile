@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">Krevur opencode v2</string>
     <string name="push_action_answer">Svara</string>
     <string name="push_action_reply">Svara</string>
+    <string name="push_action_allow_once">Loyv eina ferð</string>
     <string name="push_action_failed">Tað bar ikki til at senda. Lat OpenCode upp fyri at royna aftur.</string>
     <string name="push_channel_needs_you">Tørvar teg</string>
     <string name="push_channel_needs_you_description">Loyvisumbønir og spurningar frá tínum setum</string>

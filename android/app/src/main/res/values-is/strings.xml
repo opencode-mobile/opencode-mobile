@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">Þarf opencode v2</string>
     <string name="push_action_answer">Svara</string>
     <string name="push_action_reply">Svara</string>
+    <string name="push_action_allow_once">Leyfa einu sinni</string>
     <string name="push_action_failed">Ekki tókst að senda. Opnaðu OpenCode til að reyna aftur.</string>
     <string name="push_channel_needs_you">Þarfnast þín</string>
     <string name="push_channel_needs_you_description">Heimildabeiðnir og spurningar úr lotunum þínum</string>

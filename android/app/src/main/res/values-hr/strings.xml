@@ -2253,6 +2253,7 @@
     <string name="push_settings_row_requires_v2">Treba opencode v2</string>
     <string name="push_action_answer">Odgovori</string>
     <string name="push_action_reply">Odgovori</string>
+    <string name="push_action_allow_once">Dopusti jednom</string>
     <string name="push_action_failed">Slanje nije uspjelo. Otvori OpenCode i pokušaj ponovno.</string>
     <string name="push_channel_needs_you">Trebaš</string>
     <string name="push_channel_needs_you_description">Zahtjevi za dopuštenje i pitanja iz tvojih sesija</string>

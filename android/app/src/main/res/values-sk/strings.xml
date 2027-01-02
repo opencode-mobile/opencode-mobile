@@ -2372,6 +2372,7 @@
     <string name="push_settings_row_requires_v2">Vyžaduje opencode v2</string>
     <string name="push_action_answer">Odpovedať</string>
     <string name="push_action_reply">Odpovedať</string>
+    <string name="push_action_allow_once">Povoliť raz</string>
     <string name="push_action_failed">Odoslanie zlyhalo. Otvorte OpenCode a skúste to znova.</string>
     <string name="push_channel_needs_you">Potrebuje vás</string>
     <string name="push_channel_needs_you_description">Žiadosti o povolenie a otázky z vašich relácií</string>

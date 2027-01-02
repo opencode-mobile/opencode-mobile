@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 අවශ්‍යයි</string>
     <string name="push_action_answer">පිළිතුරු දෙන්න</string>
     <string name="push_action_reply">පිළිතුරු යවන්න</string>
+    <string name="push_action_allow_once">එක් වරක් ඉඩ දෙන්න</string>
     <string name="push_action_failed">යැවිය නොහැකි විය. නැවත උත්සාහ කිරීමට OpenCode විවෘත කරන්න.</string>
     <string name="push_channel_needs_you">ඔබ අවශ්‍යයි</string>
     <string name="push_channel_needs_you_description">ඔබේ සැසිවලින් අවසර ඉල්ලීම් සහ ප්‍රශ්න</string>

@@ -1576,7 +1576,7 @@
     <string name="keyboard_shortcuts_settings">Կարգավորումներ</string>
     <string name="keyboard_shortcuts_project">Նախագիծ %1$d</string>
     <string name="keyboard_shortcuts_show_project">Ցույց տալ %1$s-ը</string>
-    <string name="keyboard_shortcuts_allow_once">Թույլատրել մեկ անգամ</string>
+    <string name="keyboard_shortcuts_allow_once">Մեկ անգամ</string>
     <string name="keyboard_shortcuts_always_allow">Միշտ թույլատրել</string>
     <string name="keyboard_shortcuts_deny">Մերժել</string>
     <string name="keyboard_shortcuts_deny_with_note">Մերժել նշումով</string>
@@ -1874,7 +1874,7 @@
     <string name="dictation_action_download">Ներբեռնել</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Հաջորդ նախագիծը</string>
-    <string name="component_composer_allow_once">Թույլատրել մեկ անգամ</string>
+    <string name="component_composer_allow_once">Մեկ անգամ</string>
     <string name="session_list_worktree_empty_title">Այս worktree-ում նիստեր չկան</string>
     <string name="component_activity_card_opens_activity_hint">Բացում է ակտիվությունը</string>
     <string name="dictation_speech_model">խոսքի մոդել</string>
@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">Պետք է opencode v2</string>
     <string name="push_action_answer">Պատասխանել</string>
     <string name="push_action_reply">Պատասխանել</string>
+    <string name="push_action_allow_once">Թույլատրել մեկ անգամ</string>
     <string name="push_action_failed">Չհաջողվեց ուղարկել։ Բացեք OpenCode-ը՝ նորից փորձելու համար։</string>
     <string name="push_channel_needs_you">Դուք պետք եք</string>
     <string name="push_channel_needs_you_description">Թույլտվության հարցումներ և հարցեր ձեր նիստերից</string>

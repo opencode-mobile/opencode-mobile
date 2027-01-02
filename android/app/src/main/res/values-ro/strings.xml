@@ -2253,6 +2253,7 @@
     <string name="push_settings_row_requires_v2">Necesită opencode v2</string>
     <string name="push_action_answer">Răspunde</string>
     <string name="push_action_reply">Răspunde</string>
+    <string name="push_action_allow_once">Permite o dată</string>
     <string name="push_action_failed">Nu s-a putut trimite. Deschide OpenCode ca să încerci din nou.</string>
     <string name="push_channel_needs_you">Are nevoie de tine</string>
     <string name="push_channel_needs_you_description">Cereri de permisiune și întrebări din sesiunile tale</string>

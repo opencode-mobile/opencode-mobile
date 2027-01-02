@@ -1576,10 +1576,10 @@
     <string name="keyboard_shortcuts_settings">সেটিংস</string>
     <string name="keyboard_shortcuts_project">প্রকল্প %1$d</string>
     <string name="keyboard_shortcuts_show_project">%1$s দেখান</string>
-    <string name="keyboard_shortcuts_allow_once">একবার অনুমতি দিন</string>
+    <string name="keyboard_shortcuts_allow_once">একবার অনুমতি</string>
     <string name="keyboard_shortcuts_always_allow">সবসময় অনুমতি দিন</string>
-    <string name="keyboard_shortcuts_deny">প্রত্যাখ্যান করুন</string>
-    <string name="keyboard_shortcuts_deny_with_note">নোটসহ প্রত্যাখ্যান করুন</string>
+    <string name="keyboard_shortcuts_deny">প্রত্যাখ্যান</string>
+    <string name="keyboard_shortcuts_deny_with_note">নোটসহ প্রত্যাখ্যান</string>
     <string name="keyboard_shortcuts_send_note">নোট পাঠান</string>
     <string name="keyboard_shortcuts_next_question">পরবর্তী প্রশ্ন</string>
     <string name="keyboard_shortcuts_submit_answers">উত্তর জমা দিন</string>
@@ -1762,11 +1762,11 @@
     <string name="component_composer_leave_side_question_mode">আনুষঙ্গিক প্রশ্ন মোড থেকে বেরিয়ে আসুন</string>
     <string name="session_list_worktree_empty_other_projects">অন্য প্রকল্পের সেশন দেখতে ফিল্টার মুছুন।</string>
     <string name="component_attachment_uploading">আপলোড হচ্ছে…</string>
-    <string name="component_composer_deny">প্রত্যাখ্যান করুন</string>
+    <string name="component_composer_deny">প্রত্যাখ্যান</string>
     <string name="component_composer_deny_options">প্রত্যাখ্যানের আরও বিকল্প</string>
-    <string name="component_composer_deny_with_note_menu">নোটসহ প্রত্যাখ্যান করুন…</string>
+    <string name="component_composer_deny_with_note_menu">নোটসহ প্রত্যাখ্যান…</string>
     <string name="component_composer_deny_with_note_menu_subtitle">এজেন্টকে বলুন তার বদলে কী করবে</string>
-    <string name="component_composer_deny_with_note_title">নোটসহ প্রত্যাখ্যান করুন</string>
+    <string name="component_composer_deny_with_note_title">নোটসহ প্রত্যাখ্যান</string>
     <string name="component_composer_deny_note_placeholder">OpenCode-কে বলুন কী ভিন্নভাবে করবে</string>
     <plurals name="component_composer_deny_note_also_denies">
         <item quantity="one">অপেক্ষমাণ অন্য %1$dটি অনুরোধও অস্বীকার করা হবে।</item>
@@ -1874,7 +1874,7 @@
     <string name="dictation_action_download">ডাউনলোড করুন</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">পরবর্তী প্রকল্প</string>
-    <string name="component_composer_allow_once">একবার অনুমতি দিন</string>
+    <string name="component_composer_allow_once">একবার অনুমতি</string>
     <string name="session_list_worktree_empty_title">এই worktree-তে কোনো সেশন নেই</string>
     <string name="component_activity_card_opens_activity_hint">অ্যাক্টিভিটি খোলে</string>
     <string name="dictation_speech_model">স্পিচ মডেল</string>
@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 দরকার</string>
     <string name="push_action_answer">উত্তর দিন</string>
     <string name="push_action_reply">জবাব দিন</string>
+    <string name="push_action_allow_once">একবার অনুমতি দিন</string>
     <string name="push_action_failed">পাঠানো যায়নি। আবার চেষ্টা করতে OpenCode খুলুন।</string>
     <string name="push_channel_needs_you">আপনাকে দরকার</string>
     <string name="push_channel_needs_you_description">আপনার সেশনগুলোর অনুমতির অনুরোধ ও প্রশ্ন</string>

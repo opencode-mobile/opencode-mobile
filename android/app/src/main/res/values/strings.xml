@@ -2574,6 +2574,8 @@
     <string name="push_action_answer">Answer</string>
     <!-- Notification button that opens a text field to send a new message to a finished session. -->
     <string name="push_action_reply">Reply</string>
+    <!-- Action on a permission notification: approve this one request. No other button beside it explains it, so keep the verb. -->
+    <string name="push_action_allow_once">Allow once</string>
     <!-- Replaces a notification whose button action failed. -->
     <string name="push_action_failed">Couldn’t send that. Open OpenCode to try again.</string>
     <!-- Name of the Android notification channel for permission requests and questions. -->

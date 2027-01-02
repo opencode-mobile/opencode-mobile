@@ -1576,10 +1576,10 @@
     <string name="keyboard_shortcuts_settings">Ρυθμίσεις</string>
     <string name="keyboard_shortcuts_project">Έργο %1$d</string>
     <string name="keyboard_shortcuts_show_project">Εμφάνιση %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">Να επιτραπεί μία φορά</string>
+    <string name="keyboard_shortcuts_allow_once">Μόνο μία φορά</string>
     <string name="keyboard_shortcuts_always_allow">Να επιτρέπεται πάντα</string>
-    <string name="keyboard_shortcuts_deny">Απόρριψη</string>
-    <string name="keyboard_shortcuts_deny_with_note">Απόρριψη με σημείωση</string>
+    <string name="keyboard_shortcuts_deny">Άρνηση</string>
+    <string name="keyboard_shortcuts_deny_with_note">Άρνηση με σημείωση</string>
     <string name="keyboard_shortcuts_send_note">Αποστολή σημείωσης</string>
     <string name="keyboard_shortcuts_next_question">Επόμενη ερώτηση</string>
     <string name="keyboard_shortcuts_submit_answers">Υποβολή απαντήσεων</string>
@@ -1762,11 +1762,11 @@
     <string name="component_composer_leave_side_question_mode">Έξοδος από τη λειτουργία δευτερεύουσας ερώτησης</string>
     <string name="session_list_worktree_empty_other_projects">Εκκαθαρίστε το φίλτρο για να δείτε συνεδρίες σε άλλα έργα.</string>
     <string name="component_attachment_uploading">Μεταφόρτωση…</string>
-    <string name="component_composer_deny">Απόρριψη</string>
-    <string name="component_composer_deny_options">Περισσότερες επιλογές απόρριψης</string>
-    <string name="component_composer_deny_with_note_menu">Απόρριψη με σημείωση…</string>
+    <string name="component_composer_deny">Άρνηση</string>
+    <string name="component_composer_deny_options">Περισσότερες επιλογές άρνησης</string>
+    <string name="component_composer_deny_with_note_menu">Άρνηση με σημείωση…</string>
     <string name="component_composer_deny_with_note_menu_subtitle">Πείτε στον πράκτορα τι να κάνει αντί για αυτό</string>
-    <string name="component_composer_deny_with_note_title">Απόρριψη με σημείωση</string>
+    <string name="component_composer_deny_with_note_title">Άρνηση με σημείωση</string>
     <string name="component_composer_deny_note_placeholder">Πείτε στο OpenCode τι να κάνει διαφορετικά</string>
     <plurals name="component_composer_deny_note_also_denies">
         <item quantity="one">Απορρίπτει επίσης %1$d άλλο αίτημα σε αναμονή.</item>
@@ -1874,7 +1874,7 @@
     <string name="dictation_action_download">Λήψη</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Επόμενο έργο</string>
-    <string name="component_composer_allow_once">Να επιτραπεί μία φορά</string>
+    <string name="component_composer_allow_once">Μόνο μία φορά</string>
     <string name="session_list_worktree_empty_title">Καμία συνεδρία σε αυτό το worktree</string>
     <string name="component_activity_card_opens_activity_hint">Ανοίγει τη δραστηριότητα</string>
     <string name="dictation_speech_model">μοντέλο ομιλίας</string>
@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">Απαιτεί opencode v2</string>
     <string name="push_action_answer">Απάντηση</string>
     <string name="push_action_reply">Απάντηση</string>
+    <string name="push_action_allow_once">Να επιτραπεί μία φορά</string>
     <string name="push_action_failed">Η αποστολή απέτυχε. Ανοίξτε το OpenCode για να δοκιμάσετε ξανά.</string>
     <string name="push_channel_needs_you">Σας χρειάζεται</string>
     <string name="push_channel_needs_you_description">Αιτήματα άδειας και ερωτήσεις από τις συνεδρίες σας</string>

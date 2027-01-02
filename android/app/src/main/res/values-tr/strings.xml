@@ -1576,7 +1576,7 @@
     <string name="keyboard_shortcuts_settings">Ayarlar</string>
     <string name="keyboard_shortcuts_project">Proje %1$d</string>
     <string name="keyboard_shortcuts_show_project">%1$s göster</string>
-    <string name="keyboard_shortcuts_allow_once">Bir Kez İzin Ver</string>
+    <string name="keyboard_shortcuts_allow_once">Bu Seferlik</string>
     <string name="keyboard_shortcuts_always_allow">Her Zaman İzin Ver</string>
     <string name="keyboard_shortcuts_deny">Reddet</string>
     <string name="keyboard_shortcuts_deny_with_note">Notla Reddet</string>
@@ -1874,7 +1874,7 @@
     <string name="dictation_action_download">İndir</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Sonraki proje</string>
-    <string name="component_composer_allow_once">Bir kez izin ver</string>
+    <string name="component_composer_allow_once">Bu seferlik</string>
     <string name="session_list_worktree_empty_title">Bu worktree\'de oturum yok</string>
     <string name="component_activity_card_opens_activity_hint">Etkinliği açar</string>
     <string name="dictation_speech_model">konuşma modeli</string>
@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 gerekiyor</string>
     <string name="push_action_answer">Yanıtla</string>
     <string name="push_action_reply">Cevapla</string>
+    <string name="push_action_allow_once">Bir kez izin ver</string>
     <string name="push_action_failed">Gönderilemedi. Tekrar denemek için OpenCode’u aç.</string>
     <string name="push_channel_needs_you">Sana ihtiyaç var</string>
     <string name="push_channel_needs_you_description">Oturumlarından gelen izin istekleri ve sorular</string>

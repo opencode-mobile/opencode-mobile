@@ -1760,7 +1760,7 @@
     <string name="keyboard_shortcuts_settings">Налаштування</string>
     <string name="keyboard_shortcuts_project">Проєкт %1$d</string>
     <string name="keyboard_shortcuts_show_project">Показати %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">Дозволити один раз</string>
+    <string name="keyboard_shortcuts_allow_once">Один раз</string>
     <string name="keyboard_shortcuts_always_allow">Завжди дозволяти</string>
     <string name="keyboard_shortcuts_deny">Заборонити</string>
     <string name="keyboard_shortcuts_deny_with_note">Заборонити з приміткою</string>
@@ -2086,7 +2086,7 @@
     <string name="dictation_action_download">Завантажити</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Наступний проєкт</string>
-    <string name="component_composer_allow_once">Дозволити один раз</string>
+    <string name="component_composer_allow_once">Один раз</string>
     <string name="session_list_worktree_empty_title">У цьому worktree немає сесій</string>
     <string name="component_activity_card_opens_activity_hint">Відкриває активність</string>
     <string name="dictation_speech_model">мовна модель</string>
@@ -2372,6 +2372,7 @@
     <string name="push_settings_row_requires_v2">Потрібен opencode v2</string>
     <string name="push_action_answer">Відповісти</string>
     <string name="push_action_reply">Відповісти</string>
+    <string name="push_action_allow_once">Дозволити один раз</string>
     <string name="push_action_failed">Не вдалося надіслати. Відкрийте OpenCode, щоб спробувати ще раз.</string>
     <string name="push_channel_needs_you">Потрібна ваша участь</string>
     <string name="push_channel_needs_you_description">Запити на дозвіл і запитання з ваших сесій</string>

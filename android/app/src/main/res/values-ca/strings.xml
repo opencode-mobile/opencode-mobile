@@ -1668,10 +1668,10 @@
     <string name="keyboard_shortcuts_settings">Configuració</string>
     <string name="keyboard_shortcuts_project">Projecte %1$d</string>
     <string name="keyboard_shortcuts_show_project">Mostra %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">Permet una vegada</string>
+    <string name="keyboard_shortcuts_allow_once">Permet un cop</string>
     <string name="keyboard_shortcuts_always_allow">Permet sempre</string>
-    <string name="keyboard_shortcuts_deny">Nega</string>
-    <string name="keyboard_shortcuts_deny_with_note">Nega amb una nota</string>
+    <string name="keyboard_shortcuts_deny">Denega</string>
+    <string name="keyboard_shortcuts_deny_with_note">Denega amb una nota</string>
     <string name="keyboard_shortcuts_send_note">Envia la nota</string>
     <string name="keyboard_shortcuts_next_question">Pregunta següent</string>
     <string name="keyboard_shortcuts_submit_answers">Envia les respostes</string>
@@ -1862,16 +1862,16 @@
     <string name="component_composer_leave_side_question_mode">Surt del mode de pregunta addicional</string>
     <string name="session_list_worktree_empty_other_projects">Esborra el filtre per veure les sessions d\'altres projectes.</string>
     <string name="component_attachment_uploading">Pujant…</string>
-    <string name="component_composer_deny">Nega</string>
-    <string name="component_composer_deny_options">Més opcions per negar</string>
-    <string name="component_composer_deny_with_note_menu">Nega amb una nota…</string>
+    <string name="component_composer_deny">Denega</string>
+    <string name="component_composer_deny_options">Més opcions per denegar</string>
+    <string name="component_composer_deny_with_note_menu">Denega amb una nota…</string>
     <string name="component_composer_deny_with_note_menu_subtitle">Digues a l\'agent què ha de fer en lloc d\'això</string>
-    <string name="component_composer_deny_with_note_title">Nega amb una nota</string>
+    <string name="component_composer_deny_with_note_title">Denega amb una nota</string>
     <string name="component_composer_deny_note_placeholder">Digues a OpenCode què ha de fer de manera diferent</string>
     <plurals name="component_composer_deny_note_also_denies">
-        <item quantity="one">També nega %1$d altra sol·licitud en espera.</item>
-        <item quantity="many">També nega %1$d d\'altres sol·licituds en espera.</item>
-        <item quantity="other">També nega %1$d altres sol·licituds en espera.</item>
+        <item quantity="one">També denega %1$d altra sol·licitud en espera.</item>
+        <item quantity="many">També denega %1$d d\'altres sol·licituds en espera.</item>
+        <item quantity="other">També denega %1$d altres sol·licituds en espera.</item>
     </plurals>
     <string name="dictation_stopped">Dictat aturat</string>
     <string name="dictation_microphone_failed">No s\'ha pogut utilitzar el micròfon</string>
@@ -1980,7 +1980,7 @@
     <string name="dictation_action_download">Baixa</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Projecte següent</string>
-    <string name="component_composer_allow_once">Permet una vegada</string>
+    <string name="component_composer_allow_once">Permet un cop</string>
     <string name="session_list_worktree_empty_title">No hi ha sessions en aquest worktree</string>
     <string name="component_activity_card_opens_activity_hint">Obre l\'activitat</string>
     <string name="dictation_speech_model">model de veu</string>
@@ -2253,6 +2253,7 @@
     <string name="push_settings_row_requires_v2">Necessita opencode v2</string>
     <string name="push_action_answer">Respon</string>
     <string name="push_action_reply">Respon</string>
+    <string name="push_action_allow_once">Permet una vegada</string>
     <string name="push_action_failed">No s’ha pogut enviar. Obre OpenCode per tornar-ho a provar.</string>
     <string name="push_channel_needs_you">Et necessita</string>
     <string name="push_channel_needs_you_description">Sol·licituds de permís i preguntes de les teves sessions</string>

@@ -1576,7 +1576,7 @@
     <string name="keyboard_shortcuts_settings">Sozlamalar</string>
     <string name="keyboard_shortcuts_project">%1$d-loyiha</string>
     <string name="keyboard_shortcuts_show_project">Ko‘rsatish: %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">Bir marta ruxsat berish</string>
+    <string name="keyboard_shortcuts_allow_once">Bir marta ruxsat</string>
     <string name="keyboard_shortcuts_always_allow">Doim ruxsat berish</string>
     <string name="keyboard_shortcuts_deny">Rad etish</string>
     <string name="keyboard_shortcuts_deny_with_note">Izoh bilan rad etish</string>
@@ -1874,7 +1874,7 @@
     <string name="dictation_action_download">Yuklab olish</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Keyingi loyiha</string>
-    <string name="component_composer_allow_once">Bir marta ruxsat berish</string>
+    <string name="component_composer_allow_once">Bir marta ruxsat</string>
     <string name="session_list_worktree_empty_title">Bu worktree’da seanslar yo‘q</string>
     <string name="component_activity_card_opens_activity_hint">Faoliyatni ochadi</string>
     <string name="dictation_speech_model">nutq modeli</string>
@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 kerak</string>
     <string name="push_action_answer">Javob berish</string>
     <string name="push_action_reply">Javob yozish</string>
+    <string name="push_action_allow_once">Bir marta ruxsat berish</string>
     <string name="push_action_failed">Yuborib bo‘lmadi. Qayta urinish uchun OpenCode’ni oching.</string>
     <string name="push_channel_needs_you">Siz keraksiz</string>
     <string name="push_channel_needs_you_description">Seanslaringizdan ruxsat so‘rovlari va savollar</string>

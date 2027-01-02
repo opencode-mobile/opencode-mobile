@@ -2134,6 +2134,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 ያስፈልጋል</string>
     <string name="push_action_answer">መልስ ይስጡ</string>
     <string name="push_action_reply">ምላሽ ይስጡ</string>
+    <string name="push_action_allow_once">አንዴ ይፍቀዱ</string>
     <string name="push_action_failed">ያንን መላክ አልተቻለም። እንደገና ለመሞከር OpenCodeን ይክፈቱ።</string>
     <string name="push_channel_needs_you">እርስዎን ይፈልጋል</string>
     <string name="push_channel_needs_you_description">ከክፍለ ጊዜዎችዎ የመጡ የፈቃድ ጥያቄዎች እና ጥያቄዎች</string>

@@ -2015,6 +2015,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 དགོ</string>
     <string name="push_action_answer">ལན་བྱིན།</string>
     <string name="push_action_reply">ལན་སློག།</string>
+    <string name="push_action_allow_once">ཐེངས་གཅིག་ཆོག</string>
     <string name="push_action_failed">གཏང་མ་ཚུགས། ལོག་འབད་ནིའི་དོན་ལུ་ OpenCode ཁ་ཕྱེ།</string>
     <string name="push_channel_needs_you">ཁྱོད་དགོ</string>
     <string name="push_channel_needs_you_description">ཁྱོད་ཀྱི་ལཱ་ཡུན་ཚུ་ལས་གནང་བའི་ཞུ་བ་དང་དྲི་བ།</string>
