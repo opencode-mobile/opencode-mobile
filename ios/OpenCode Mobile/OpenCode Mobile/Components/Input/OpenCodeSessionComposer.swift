@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 typealias OpenCodeSessionComposerFootnote = OpenCodeSessionComposerState.Footnote
@@ -446,6 +447,7 @@ struct OpenCodeSessionComposer: View {
     @State private var customAnswerFocused = false
     /// The split Deny's menu (Deny, Deny with a note…) is open.
     @State private var denyMenuPresented = false
+    @State private var sentAnswer = OpenCodeSentAnswer()
     @State private var permissionNoteFocused = false
     /// `OpenCodeKeyboardFocusState.navigationKeyCount` when the current request arrived.
     @State private var navigationKeysAtArrival = 0
@@ -573,6 +575,9 @@ struct OpenCodeSessionComposer: View {
                 customAnswerFocused = true
             }
         }
+        .onChange(of: answerStep) { previous, current in
+            sentAnswer.move(from: previous, to: current)
+        }
         .onChange(of: isPermissionNoteStep) { _, noteStep in
             denyMenuPresented = false
             if !noteStep { permissionNoteFocused = false }
@@ -581,6 +586,21 @@ struct OpenCodeSessionComposer: View {
             OpenCodeKeyboardFocusState.shared.setPromptEntry(promptEntryOwner, key: OpenCodePromptFocusTarget?.none)
         }
     }
+
+    private var answerStep: OpenCodeSentAnswer.Step {
+        switch state {
+        case let .permission(permission): OpenCodeSentAnswer.Step(place: "\(permission.requestID)#\(permission.isNoteStep)", isSending: permission.submitting)
+        case let .question(question): OpenCodeSentAnswer.Step(place: "\(question.requestID)#\(question.questionIndex)", isSending: question.submitting)
+        case .prompt, .childLockout: OpenCodeSentAnswer.Step(place: "", isSending: false)
+        }
+    }
+
+    private func send(_ answer: OpenCodePromptAnswer, _ action: OpenCodeSessionComposerAction) {
+        sentAnswer.send(answer)
+        onAction(action)
+    }
+
+    private func isSending(_ answer: OpenCodePromptAnswer) -> Bool { sentAnswer.shows(answer, in: answerStep) }
 
     private var isPermissionNoteStep: Bool {
         if case let .permission(permission) = state { return permission.isNoteStep }
@@ -806,7 +826,7 @@ struct OpenCodeSessionComposer: View {
 
             pickerChipsRow(prompt)
 
-            HStack {
+            DSActionRow {
                 HStack(spacing: 8) {
                     OpenCodeButton(
                         variant: .iconCircle(.add, accessibilityLabel: "component.composer.add_attachment"),
@@ -835,8 +855,6 @@ struct OpenCodeSessionComposer: View {
                         }
                     }
                 }
-
-                Spacer(minLength: 0)
 
                 HStack(spacing: 8) {
                     if prompt.showStop {
@@ -1118,7 +1136,7 @@ struct OpenCodeSessionComposer: View {
         }
         .padding(.horizontal, 4)
         .padding(.vertical, 4)
-        HStack(spacing: 8) {
+        DSActionRow {
             OpenCodeAnchoredOverflowHost(
                 isPresented: $denyMenuPresented,
                 entries: denyMenuEntries(permission),
@@ -1129,24 +1147,22 @@ struct OpenCodeSessionComposer: View {
                     menuAccessibilityLabel: "component.composer.deny_options",
                     enabled: actionsEnabled,
                     contrast: .low,
+                    isLoading: isSending(.deny),
                     action: {
-                        onAction(.denyPermission(requestID: permission.requestID, sessionID: permission.sessionID))
+                        send(.deny, .denyPermission(requestID: permission.requestID, sessionID: permission.sessionID))
                     },
                     menuAction: { denyMenuPresented = true }
                 )
             }
             .openCodeFocusKey(OpenCodePromptFocusTarget.action(0))
-            Spacer(minLength: 0)
-            if permission.submitting {
-                ProgressView().controlSize(.small)
-            }
             if !permission.alwaysPatterns.isEmpty {
                 OpenCodeButton(
                     variant: .compactText(title: "component.composer.always"),
                     enabled: actionsEnabled,
                     contrast: .low,
+                    isLoading: isSending(.always),
                     action: {
-                        onAction(.alwaysAllowPermission(requestID: permission.requestID, sessionID: permission.sessionID))
+                        send(.always, .alwaysAllowPermission(requestID: permission.requestID, sessionID: permission.sessionID))
                     }
                 )
                 .openCodeFocusKey(OpenCodePromptFocusTarget.action(1))
@@ -1154,8 +1170,9 @@ struct OpenCodeSessionComposer: View {
             OpenCodeButton(
                 variant: .compactText(title: "component.composer.allow_once"),
                 enabled: actionsEnabled,
+                isLoading: isSending(.once),
                 action: {
-                    onAction(.allowPermissionOnce(requestID: permission.requestID, sessionID: permission.sessionID))
+                    send(.once, .allowPermissionOnce(requestID: permission.requestID, sessionID: permission.sessionID))
                 }
             )
             .openCodeFocusKey(OpenCodePromptFocusTarget.primaryAction)
@@ -1173,7 +1190,7 @@ struct OpenCodeSessionComposer: View {
                 icon: .close,
                 accessibilityIdentifier: "sessionChatPermissionDenyMenuDeny",
                 action: {
-                    onAction(.denyPermission(requestID: permission.requestID, sessionID: permission.sessionID))
+                    send(.deny, .denyPermission(requestID: permission.requestID, sessionID: permission.sessionID))
                 }
             ),
             OpenCodeOverflowMenuEntry(
@@ -1218,7 +1235,7 @@ struct OpenCodeSessionComposer: View {
                 onReturn: {
                     // Return sends; Shift+Return adds a line.
                     guard permission.noteSendEnabled else { return }
-                    onAction(.sendPermissionNote(requestID: permission.requestID, sessionID: permission.sessionID))
+                    send(.note, .sendPermissionNote(requestID: permission.requestID, sessionID: permission.sessionID))
                 },
                 onEscape: {
                     // Back to the prompt without answering; Tab then lands on Deny.
@@ -1247,7 +1264,7 @@ struct OpenCodeSessionComposer: View {
         }
         .padding(.horizontal, 4)
         .padding(.vertical, 4)
-        HStack(spacing: 8) {
+        DSActionRow {
             OpenCodeButton(
                 variant: .compactText(title: "common.cancel"),
                 enabled: !permission.submitting,
@@ -1256,15 +1273,12 @@ struct OpenCodeSessionComposer: View {
             )
             .openCodeFocusKey(OpenCodePromptFocusTarget.action(0))
             .accessibilityIdentifier("sessionChatPermissionNoteCancel")
-            Spacer(minLength: 0)
-            if permission.submitting {
-                ProgressView().controlSize(.small)
-            }
             OpenCodeButton(
                 variant: .compactText(title: "component.composer.send"),
                 enabled: permission.noteSendEnabled,
+                isLoading: isSending(.note),
                 action: {
-                    onAction(.sendPermissionNote(requestID: permission.requestID, sessionID: permission.sessionID))
+                    send(.note, .sendPermissionNote(requestID: permission.requestID, sessionID: permission.sessionID))
                 }
             )
             .openCodeFocusKey(OpenCodePromptFocusTarget.primaryAction)
@@ -1544,51 +1558,49 @@ struct OpenCodeSessionComposer: View {
             .id("\(question.requestID)#\(question.questionIndex)")
         }
 
-        HStack {
+        DSActionRow {
             OpenCodeButton(
                 variant: .compactText(title: "component.composer.dismiss"),
                 enabled: !question.submitting,
                 contrast: .low,
+                isLoading: isSending(.dismiss),
                 action: {
-                    onAction(.dismissQuestion(requestID: question.requestID, sessionID: question.sessionID))
+                    send(.dismiss, .dismissQuestion(requestID: question.requestID, sessionID: question.sessionID))
                 }
             )
             .openCodeFocusKey(OpenCodePromptFocusTarget.action(0))
-            Spacer(minLength: 0)
-            HStack(spacing: 8) {
-                if question.submitting {
-                    ProgressView().controlSize(.small)
-                }
-                if showBack {
-                    OpenCodeButton(
-                        variant: .compactText(title: "top_bar.back"),
-                        enabled: question.backEnabled && !question.submitting,
-                        contrast: .low,
-                        action: {
-                            onAction(.questionBack(requestID: question.requestID, sessionID: question.sessionID))
-                        }
-                    )
-                    .openCodeFocusKey(OpenCodePromptFocusTarget.action(1))
-                }
-                if showNext {
-                    OpenCodeButton(
-                        variant: .compactText(title: "component.composer.next"),
-                        enabled: question.nextEnabled && !question.submitting,
-                        action: {
-                            onAction(.questionNext(requestID: question.requestID, sessionID: question.sessionID))
-                        }
-                    )
-                    .openCodeFocusKey(OpenCodePromptFocusTarget.primaryAction)
-                } else {
-                    OpenCodeButton(
-                        variant: .compactText(title: "component.composer.submit"),
-                        enabled: question.submitEnabled && !question.submitting,
-                        action: {
-                            onAction(.submitQuestion(requestID: question.requestID, sessionID: question.sessionID))
-                        }
-                    )
-                    .openCodeFocusKey(OpenCodePromptFocusTarget.primaryAction)
-                }
+            if showBack {
+                OpenCodeButton(
+                    variant: .compactText(title: "top_bar.back"),
+                    enabled: question.backEnabled && !question.submitting,
+                    contrast: .low,
+                    isLoading: isSending(.back),
+                    action: {
+                        send(.back, .questionBack(requestID: question.requestID, sessionID: question.sessionID))
+                    }
+                )
+                .openCodeFocusKey(OpenCodePromptFocusTarget.action(1))
+            }
+            if showNext {
+                OpenCodeButton(
+                    variant: .compactText(title: "component.composer.next"),
+                    enabled: question.nextEnabled && !question.submitting,
+                    isLoading: isSending(.next),
+                    action: {
+                        send(.next, .questionNext(requestID: question.requestID, sessionID: question.sessionID))
+                    }
+                )
+                .openCodeFocusKey(OpenCodePromptFocusTarget.primaryAction)
+            } else {
+                OpenCodeButton(
+                    variant: .compactText(title: "component.composer.submit"),
+                    enabled: question.submitEnabled && !question.submitting,
+                    isLoading: isSending(.submit),
+                    action: {
+                        send(.submit, .submitQuestion(requestID: question.requestID, sessionID: question.sessionID))
+                    }
+                )
+                .openCodeFocusKey(OpenCodePromptFocusTarget.primaryAction)
             }
         }
         .openCodeFocusGroup(.horizontal)

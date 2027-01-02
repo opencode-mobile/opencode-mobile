@@ -38,6 +38,8 @@ struct OpenCodeButton: View {
     let size: OpenCodeButtonSize
     let enabled: Bool
     let contrast: OpenCodeButtonContrast
+    /// A spinner stands for the label of a text button, which keeps its width.
+    let isLoading: Bool
     let action: () -> Void
     let longPress: (() -> Void)?
     @Environment(\.openCodePressedPreview) private var pressedPreview
@@ -47,6 +49,7 @@ struct OpenCodeButton: View {
         size: OpenCodeButtonSize = .medium,
         enabled: Bool = true,
         contrast: OpenCodeButtonContrast = .high,
+        isLoading: Bool = false,
         longPress: (() -> Void)? = nil,
         action: @escaping () -> Void
     ) {
@@ -54,6 +57,7 @@ struct OpenCodeButton: View {
         self.size = size
         self.enabled = enabled
         self.contrast = contrast
+        self.isLoading = isLoading
         self.longPress = longPress
         self.action = action
     }
@@ -97,7 +101,7 @@ struct OpenCodeButton: View {
     ) -> some View {
         DSButton(
             title.resolved, emphasis: contrast.emphasis, size: size == .large ? .regular : .medium, width: width, shape: shape, maxLines: maxLines,
-            minScale: minScale, look: contrast == .subtle ? .quiet : nil, longPress: held, action: action
+            minScale: minScale, look: contrast == .subtle ? .quiet : nil, isLoading: isLoading, longPress: held, action: action
         )
     }
 

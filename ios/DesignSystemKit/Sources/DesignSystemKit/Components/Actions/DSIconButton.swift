@@ -32,6 +32,8 @@ public struct DSIconButton: View {
     var corners: RectangleCornerRadii?
     var hasArcs = false
     var halfWidth: CGFloat?
+    /// In an Action Row the half goes by the width it is offered, down to this.
+    var halfLeast: CGFloat?
     /// The radius of its outer corners, which its focus ring goes round.
     var halfRadius: CGFloat?
     var previewPart: DSSplitButtonHalf?
@@ -155,7 +157,8 @@ public struct DSIconButton: View {
         let (length, side) = side(style), box = settledBox(style)
         let button = DSButtonOrRoom { held.tap(press) } label: {
             face.modifier(DSCentredAgain(isOn: theme.drawsAsSystem, least: CGSize(width: halfWidth ?? side, height: side)))
-                .frame(width: halfWidth ?? side, height: side)
+                .frame(width: halfLeast == nil ? halfWidth ?? side : nil, height: side)
+                .frame(minWidth: halfLeast, idealWidth: halfLeast == nil ? nil : halfWidth ?? side, maxWidth: halfLeast == nil ? nil : .infinity)
                 .overlay { if let badgeOffset { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
         }
         return Group {
