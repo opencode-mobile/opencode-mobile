@@ -271,7 +271,9 @@ class LeafPartsTest {
 
     @Test
     fun anEmptyStateHasItsRoom() {
-        show {
+        // OpenCode's own has none above and below.
+        val roomy = """{ "components": { "emptyState": { "padY": "xl" } } }"""
+        show(openCodeOver(InstrumentationRegistry.getInstrumentation().targetContext, roomy)) {
             DSEmptyState(
                 title = "Nothing here",
                 modifier = Modifier.testTag("state"),
