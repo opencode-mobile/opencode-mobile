@@ -146,17 +146,17 @@
     id: "actionRow",
     wide: true,
     compare: [{}],
-    settings: [{ key: "gap", values: ["xs", "sm", "lg"] }, { key: "fit", props: { long: true } }, { key: "overflow", props: { long: true } }],
+    settings: [{ key: "gap", values: ["xs", "sm", "lg"] }, { key: "fit", props: { room: 280 } }, { key: "overflow", props: { room: 200 } }],
     extra: [
       { title: "buttons alone", items: [{ label: "", make: (ctx) => ({ actions: [ctx.render("button", { label: "Skip", emphasis: "tertiary" }), ctx.render("button", { label: "Later", emphasis: "secondary" }), ctx.render("button", { label: "Accept" })] }) }] },
       { title: "the first is loading", items: [{ label: "", make: (ctx) => ({ actions: answers(ctx, ["Decline", "Once", "Always"], { state: "loading" }) }) }] },
       { title: "too long for one line", items: [{ label: "", props: { long: true } }] },
       { title: "two, too long for one line", items: [{ label: "", make: (ctx) => ({ actions: answers(ctx, [LONG_ANSWERS[1], "Whenever the others can come too"]) }) }] },
     ],
-    // `actions` is a list of HTML strings, each a Button or a Split Button, or one of them inside what the page puts round it. `long` is a sample that needs two lines.
+    // `actions` is a list of HTML strings, each a Button or a Split Button, or one of them inside what the page puts round it. `long` is a sample that needs two lines, and `room` one that is no wider than this.
     render(p, ctx) {
       const actions = p.actions ?? answers(ctx, p.long ? LONG_ANSWERS : ["Decline", "Once", "Always"]);
-      return `<div ${ctx.attrs("actionRow", p)} role="group"${p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : ""}>${actions.join("")}</div>`;
+      return `<div ${ctx.attrs("actionRow", p, p.room ? { vars: { "--room": `${+p.room}px` } } : {})} role="group"${p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : ""}>${actions.join("")}</div>`;
     },
     /** Only widths change, so an open menu, the focus and a press live through a new width. */
     attach(el) {
@@ -192,6 +192,8 @@
           shape.toggleAttribute("data-wraps", whole && 2 * side + actions[i].word + actions[i].extra + (actions[i].halfGap ?? 0) + menu > width + 0.05);
           i += 1;
         }
+        // What a Grid asks an item: below this a label would leave its button.
+        if (+el.dataset.least !== lines.least) { el.dataset.least = lines.least; el.dispatchEvent(new CustomEvent("ds-least", { bubbles: true })); }
         el.toggleAttribute("data-under", lines.length > 1);
         el.toggleAttribute("data-settled", true);
       };
