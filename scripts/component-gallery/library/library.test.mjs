@@ -1026,15 +1026,33 @@ test("on a raised segment in dark the unseen dot is the label's colour only wher
 });
 
 test("an Action Row gives its actions the widths samples/actionRow.json says", () => {
-  const { defaults, cases } = JSON.parse(readFileSync(new URL("../../../shared/design-system/samples/actionRow.json", import.meta.url), "utf8")), round = (x) => +x.toFixed(2);
-  for (const { name, lines, menus, ...row } of cases) {
-    const drawn = plain(lib.actionRow({ ...defaults, ...row }));
+  const { defaults: { touch, ...defaults }, cases } = JSON.parse(readFileSync(new URL("../../../shared/design-system/samples/actionRow.json", import.meta.url), "utf8")), round = (x) => +x.toFixed(2);
+  // Only the first half of a joined Split Button has a least width.
+  for (const row of cases) for (const a of row.actions) if (a.menu && !a.halfGap) a.least = touch;
+  assert.equal(cases.length, 36);
+  // The cases hold whether or not the size of a pixel is known.
+  for (const pixel of [0, 1 / 4, 1 / 3, 1 / 2.625, 1 / 2, 1]) for (const { name, lines, menus, ...row } of cases) {
+    const drawn = plain(lib.actionRow({ ...defaults, ...row, pixel }));
     assert.deepEqual(drawn.map((line) => line.map((x) => round(x.width))), lines, name);
     assert.deepEqual(drawn.flat().filter((x) => x.menu).map((x) => round(x.menu)), menus, name);
   }
   // Without a word of the style the steps are those of the cases.
   const { padStep, padLeast, menuLeast, ...without } = defaults;
   for (const { name, lines, menus, ...row } of cases.filter((x) => !("padStep" in x))) assert.deepEqual(plain(lib.actionRow({ ...without, ...row })).map((line) => line.map((x) => round(x.width))), lines, name);
+  // Half a pixel that the room is short is none, and a little more is.
+  const { lines, menus, name, ...row } = cases[0], first = (room, pixel) => plain(lib.actionRow({ ...defaults, ...row, room, pixel }))[0].map((x) => x.width);
+  for (const pixel of [1 / 3, 1 / 2, 1]) {
+    assert.deepEqual(first(292 - pixel / 2 + 0.001, pixel), lines[0], `${pixel}`);
+    assert.deepEqual(first(292 - pixel / 2 - 0.001, pixel), [120, 60, 72], `${pixel}`);
+  }
+});
+
+test("a notice with iconUnlessNeutral has the picture of its kind, and a neutral one only its own", () => {
+  const draw = (accent, props) => ctx("hex").withSettings("inlineNotice", { accent }).render("inlineNotice", { title: "Late", ...props }), same = (html) => html.replace(/data-set-accent="\w+"/, "");
+  for (const tone of ["info", "success", "warning", "danger"]) assert.equal(same(draw("iconUnlessNeutral", { tone })), same(draw("icon", { tone })), tone);
+  assert.equal(same(draw("iconUnlessNeutral", { tone: "neutral" })), same(draw("none", { tone: "neutral" })));
+  assert.equal(same(draw("iconUnlessNeutral", { tone: "neutral", glyph: "clock" })), same(draw("icon", { tone: "neutral", glyph: "clock" })));
+  assert.match(draw("iconUnlessNeutral", { tone: "danger", emphasis: "plain" }), /ds-tone/);
 });
 
 test("a Split Button that is loading has its spinner and its label, and its second half is off", () => {
