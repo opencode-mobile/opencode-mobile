@@ -141,6 +141,7 @@ so a screen may ask for any of them in every style. `check` holds each like the 
 | `surfacePressed` | `surfaceSunken` | The fill of a tile while it is pressed, in an app that changes the ground and lays no tint over it: `press: ground` of Action Tile. `check` holds `text` on it |
 | `surfaceFloating` | `surfaceRaised` | The fill of a small button that floats over a page, in an app that lifts it off a dark page: `surfaceFill: floating` of Floating Action Button. `check` holds `text` on it |
 | `glyphFaint` | `borderStrong` | The ring of a choice that is not chosen, in an app that draws it fainter than the line of a field: `ringColor` of Selectable Card, and `chevronColor` of Tree Row. `check` holds it at 3 : 1 as it does `borderControl`, so it needs an accepted exception |
+| `sliderMark`, `sliderMarkPassed` | `border` | The dots of a stepped Slider with `tick: dot`, on the empty and on the filled part of its track, in a theme whose `border` is lost on its track. As with the track itself, `check` holds them to nothing |
 | `surfaceQuiet` | `surface` | A block that lies as flat as its page and is known by its line: `fill: quiet` of List Group, Picker, Card, Dialog and Modal |
 | `borderSoft` | `border` | A second, quieter hairline inside a block or round a field: `separatorColor` of List Group and Picker, `ruleColor` of Top Bar, `lineColor` of Text Input and Search Field, `color` of Divider |
 | `link` | `accentText` | Words that lead somewhere, in an app whose accent is no colour. Text and List Item with `tone: link` |
